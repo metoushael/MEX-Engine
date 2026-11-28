@@ -8,6 +8,7 @@
 #include "core/io/file_access.h"
 #include "core/string/ustring.h"
 #include "editor_project_icon.h"
+#include "main/mex_logo.gen.h"
 #include "editor_ui.h"
 #include "scene/resources/texture.h"
 #include "servers/display_server.h"
@@ -157,14 +158,21 @@ void EditorNode::_pm_refresh(ProjectEntry &p_project) {
 			texture.instantiate();
 			if (!bytes.empty() && texture->load_from_memory(bytes.data(), bytes.size()) == OK) {
 				p_project.icon = texture;
+				// Les versions précédentes écrivaient dans chaque projet un logo dessiné d'après
+				// son nom : il est reconnu, et remplacé à l'affichage par l'icône de MEX.
+				if (texture->get_width() == 128 && texture->get_height() == 128 && texture->get_rgba() == EditorProjectIcon::generate(p_project.name, 128)) {
+					p_project.icon.unref();
+				}
 			}
 		}
 	}
 	if (p_project.icon.is_null()) {
-		// Pas d'icône : un logo propre au projet (couleur et initiale tirées de son nom),
-		// seulement à l'affichage. Les fichiers du projet ne sont pas modifiés.
-		const std::vector<uint8_t> rgba = EditorProjectIcon::generate(p_project.name, 128);
-		p_project.icon = Texture2D::create_from_rgba(128, 128, rgba.data());
+		// Pas d'icône propre au projet : celle de MEX.
+		Ref<Texture2D> texture;
+		texture.instantiate();
+		if (texture->load_from_memory(MEX_ICON_PNG, MEX_ICON_PNG_SIZE) == OK) {
+			p_project.icon = texture;
+		}
 	}
 	p_project.icon_loaded = true;
 }
@@ -300,8 +308,7 @@ bool EditorNode::_create_project(const String &p_dir, const String &p_name, int 
 	}
 	// Logo du projet, comme l'icon.svg que Godot place dans chaque nouveau projet : il sert
 	// sur la page d'accueil et d'icône à la fenêtre du jeu. Remplacez le fichier par le vôtre.
-	const std::vector<uint8_t> icon = EditorProjectIcon::generate(p_name, 128);
-	const bool has_icon = EditorProjectIcon::write_png(path_join(p_dir, "icon.png"), 128, 128, icon.data());
+	const bool has_icon = FileAccess::write_bytes(path_join(p_dir, "icon.png"), std::vector<uint8_t>(MEX_ICON_PNG, MEX_ICON_PNG + MEX_ICON_PNG_SIZE)) == OK;
 	String project = "; Projet MEX\n\n[application]\nname = \"" + str_c_escape(p_name) + "\"\n";
 	if (has_icon) {
 		project += "icon = \"res://icon.png\"\n";
@@ -620,11 +627,16 @@ void EditorNode::_draw_project_manager() {
 	// Les boutons du bandeau se placent à gauche de ceux de la fenêtre, et se réduisent à
 	// leur icône quand le bandeau est étroit.
 	const float header_right = window_buttons_w > 0.0f ? window_w - window_buttons_w - ES(14) : window_w - ES(22);
-	const bool header_compact = header_right - ES(150) * 2 - style.ItemSpacing.x < brand_end + ES(20);
+	const bool header_compact = header_right - ES(150) * 3 - style.ItemSpacing.x * 2 < brand_end + ES(20);
 	const float header_button_w = header_compact ? ImGui::GetFrameHeight() + ES(10) : ES(150);
-	const float header_buttons_x = header_right - header_button_w * 2 - style.ItemSpacing.x;
+	const float header_buttons_x = header_right - header_button_w * 3 - style.ItemSpacing.x * 2;
 	const float header_buttons_y = (header_h - ImGui::GetFrameHeight()) * 0.5f;
 	ImGui::SetCursorPos(ImVec2(header_buttons_x, header_buttons_y));
+	if (ImGui::Button(header_compact ? ICON_HELP "###documentation" : ICON_HELP "  Documentation###documentation", ImVec2(header_button_w, 0))) {
+		_open_doc();
+	}
+	ImGui::SetItemTooltip("Documentation : tutoriel, manuel, guide de MexScript, référence des classes (F1)");
+	ImGui::SameLine();
 	if (ImGui::Button(header_compact ? ICON_PALETTE "###appearance" : ICON_PALETTE "  Apparence###appearance", ImVec2(header_button_w, 0))) {
 		prefs_open = true;
 	}
@@ -640,7 +652,7 @@ void EditorNode::_draw_project_manager() {
 		_draw_window_buttons(0.0f, window_buttons_h);
 		// Le bandeau déplace la fenêtre, sauf sur ses boutons.
 		const float x0 = window_pos.x, y0 = window_pos.y;
-		const float buttons_end = header_buttons_x + header_button_w * 2 + style.ItemSpacing.x;
+		const float buttons_end = header_buttons_x + header_button_w * 3 + style.ItemSpacing.x * 2;
 		_add_caption_area(x0, y0, x0 + header_buttons_x, y0 + header_h);
 		_add_caption_area(x0 + header_buttons_x, y0, x0 + buttons_end, y0 + header_buttons_y);
 		_add_caption_area(x0 + header_buttons_x, y0 + header_buttons_y + ImGui::GetFrameHeight(), x0 + buttons_end, y0 + header_h);
@@ -886,7 +898,11 @@ void EditorNode::_draw_project_manager() {
 		ImGui::TextColored(col(palette.error), ICON_WARNING "  %s", pm_error.c_str());
 	} else {
 		const int count = (int)pm_projects.size();
-		ImGui::TextDisabled("%d projet%s  ·  MEX %s", count, count > 1 ? "s" : "", MEX_VERSION);
+		if (count > 1) {
+			ImGui::TextDisabled("%d projets  ·  MEX %s", count, MEX_VERSION);
+		} else {
+			ImGui::TextDisabled("%d projet  ·  MEX %s", count, MEX_VERSION);
+		}
 	}
 	ImGui::End();
 

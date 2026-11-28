@@ -16,7 +16,7 @@
 
 struct ExportPreset {
 	String name;
-	String platform; // « Windows Desktop », « Linux », « macOS » (noms de Godot)
+	String platform; // « Windows Desktop », « Linux », « macOS », « Web », « Android » (noms de Godot)
 	// Exécutable produit (ou paquet .app), relatif au dossier du projet ou absolu.
 	String export_path;
 	// Listes séparées par des virgules, avec « * » et « ? » : « *.psd, brouillons/* ».
@@ -24,7 +24,18 @@ struct ExportPreset {
 	String exclude_filter;
 	String custom_template; // vide : modèle trouvé automatiquement
 	bool embed_pck = false; // archive incorporée à l'exécutable (un seul fichier à distribuer)
-	String bundle_identifier; // macOS : identifiant du paquet, « com.exemple.jeu »
+	String bundle_identifier; // macOS, Android : identifiant de l'application, « com.exemple.jeu »
+	// Identité du jeu exporté. Vide : valeur des paramètres du projet (nom, version, icône,
+	// société, droits d'auteur) ; un préréglage peut ainsi porter un autre nom ou une autre icône.
+	String app_name;
+	String app_version; // « 1.2.0 »
+	String app_icon; // image PNG ou JPEG : « res://... » ou chemin complet
+	String company;
+	String copyright;
+	String description; // Windows : « Description du fichier »
+	// Android
+	int version_code = 1; // numéro entier, à augmenter à chaque mise à jour publiée
+	String keystore; // fichier PEM (clé privée RSA et certificat) ; vide : clé de mise au point
 };
 
 class EditorExport {
@@ -43,6 +54,13 @@ public:
 	// templates/<système>/ à côté de l'éditeur, puis dans le dossier de préférences
 	// (export_templates/<système>/), puis à côté de l'éditeur si le système est le même.
 	static String find_template(const String &p_platform);
+	// Version inscrite dans un modèle d'export (repère « MEX-MODELE-VERSION ») ; vide si le
+	// fichier n'en porte pas (modèle antérieur à MEX 0.16).
+	static String get_template_version(const String &p_path);
+	// Vrai si ce modèle peut servir à cet éditeur ; sinon r_reason dit pourquoi.
+	static bool check_template_version(const String &p_platform, const String &p_path, String &r_reason);
+	// Modèles écartés par la dernière recherche (autre version), pour le message d'erreur.
+	static String get_rejected_templates(const String &p_platform);
 	// Paquet de modèles d'exportation (« .tpz », archive ZIP) : installation dans le dossier de
 	// préférences (export_templates/<système>/), suppression, état de chaque système.
 	struct TemplateInfo {
@@ -58,6 +76,12 @@ public:
 	// Page HTML d'un jeu exporté pour le web (repères « @...@ » remplacés à l'export).
 	static const char *get_web_shell();
 	static const char *get_web_platform();
+	static const char *get_android_platform();
+	// Identité effective d'un préréglage : ses champs, complétés par les paramètres du projet.
+	static String get_effective_name(const ExportPreset &p_preset);
+	static String get_effective_version(const ExportPreset &p_preset);
+	// Chemin complet de l'image d'icône ; vide s'il n'y en a pas (l'icône de MEX est gardée).
+	static String get_effective_icon(const String &p_project_dir, const ExportPreset &p_preset);
 	// Adresse « file:// » de la page produite par un préréglage web en un seul fichier ; vide
 	// si elle n'a pas encore été exportée.
 	static String get_web_page_url(const String &p_project_dir, const ExportPreset &p_preset);

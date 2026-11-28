@@ -1,0 +1,808 @@
+# Langue de l'éditeur MEX : Deutsch. Format décrit dans editor/langues/modele.txt.
+@code de
+@nom Deutsch
+
+Adresse	Adresse
+Afficher ou masquer la clé	Schlüssel ein- oder ausblenden
+Aucun modèle choisi. Ouvrez « Connexion » : saisissez le nom du modèle ou utilisez « Lister ».	Kein Modell gewählt. Öffne „Verbindung“: Gib den Modellnamen ein oder nutze „Auflisten“.
+Aucune adresse de service. Ouvrez « Connexion » et saisissez l'adresse du service.	Keine Dienstadresse. Öffne „Verbindung“ und gib die Adresse des Dienstes ein.
+Aucune adresse de service. Saisissez l'adresse du service avant de lister ses modèles.	Keine Dienstadresse. Gib die Adresse des Dienstes ein, bevor du seine Modelle auflistest.
+Clé d'API	API-Schlüssel
+Coché : chaque écriture de fichier et chaque réglage du projet attend votre accord.\nDécoché : MEX Agent écrit sans attendre.\nLe bouton « Annuler les changements » reste disponible.	Aktiviert: Jedes Schreiben einer Datei und jede Projekteinstellung wartet auf deine Zustimmung.\nDeaktiviert: MEX Agent schreibt, ohne zu warten.\nDie Schaltfläche „Änderungen rückgängig“ bleibt verfügbar.
+Demander au service la liste des modèles de votre compte	Den Dienst nach der Modellliste deines Kontos fragen
+Demander avant de modifier	Vor Änderungen fragen
+Impossible d'écrire la requête dans	Die Anfrage kann nicht geschrieben werden nach
+Impossible de lister les modèles	Die Modelle können nicht aufgelistet werden
+Interrompu.	Unterbrochen.
+Jetons max.	Max. Tokens
+Laisser vide pour l'adresse officielle. À changer pour un relais ou un serveur local.\nServeur local : http://localhost:1234 (LM Studio) ou http://localhost:11434 (Ollama) suffit, « /v1 » est ajouté tout seul.	Leer lassen für die offizielle Adresse. Für ein Relay oder einen lokalen Server ändern.\nLokaler Server: http://localhost:1234 (LM Studio) oder http://localhost:11434 (Ollama) genügt, „/v1“ wird automatisch angehängt.
+Longueur maximale d'une réponse du modèle (Claude). Trop bas, les longs fichiers sont coupés.	Maximale Länge einer Antwort des Modells (Claude). Ist sie zu niedrig, werden lange Dateien abgeschnitten.
+Longueur maximale d'une réponse, pour l'API d'Anthropic.\nLes autres services (OpenAI, LM Studio, Ollama...) appliquent leur propre limite :\nce réglage ne leur est pas envoyé.	Maximale Länge einer Antwort, für die API von Anthropic.\nAndere Dienste (OpenAI, LM Studio, Ollama...) wenden ihre eigene Grenze an:\ndiese Einstellung wird ihnen nicht gesendet.
+MEX Agent s'est arrêté après	MEX Agent hat angehalten nach
+Modèle	Modell
+%s\n%s. Cliquer pour l'ouvrir.	%s\n%s. Zum Öffnen klicken.
+Aller à la fin de la conversation	Zum Ende der Unterhaltung
+Animations	Animationen
+Apparition des messages, texte qui s'écrit, survols et défilement en douceur.	Einblenden der Nachrichten, Text, der sich schreibt, Hover-Effekte und weiches Scrollen.
+Arrêter	Stoppen
+Autoriser	Erlauben
+Compétences	Fähigkeiten
+Connexion	Verbindung
+copie	Kopie
+Envoyer (Entrée)	Senden (Eingabe)
+Fiches que MEX Agent consulte selon la demande.\nAjoutez les vôtres : des fichiers .md dans le dossier « competences » du projet.	Merkblätter, die MEX Agent je nach Anfrage liest.\nFüge eigene hinzu: .md-Dateien im Ordner „competences“ des Projekts.
+MEX Agent	
+Ne plus demander : MEX Agent modifie le projet sans attendre.\nSe règle d'un clic sous la zone de saisie.	Nicht mehr fragen: MEX Agent ändert das Projekt, ohne zu warten.\nLässt sich mit einem Klick unter dem Eingabefeld ändern.
+Refuser	Ablehnen
+Remettre ces fichiers dans leur état d'avant cette conversation.	Diese Dateien in den Zustand vor dieser Unterhaltung zurückversetzen.
+Service	Dienst
+Toujours autoriser	Immer erlauben
+Tout annuler	Alles rückgängig
+%s  -  planche de %d x %d = %d image(s)	%s  -  Bogen mit %d x %d = %d Bild(ern)
++ Animation	+ Animation
++ Clé	+ Schlüsselbild
+Ajouter	Hinzufügen
+Animation	Animation
+Aperçu	Vorschau
+Arrêter l'aperçu	Vorschau stoppen
+Au démarrage	Beim Start
+Aucune piste. Choisissez un nœud et une propriété ci-dessus, puis « Ajouter ».	Keine Spur. Wähle oben einen Knoten und eine Eigenschaft, dann „Hinzufügen“.
+Boucle	Schleife
+Cliquez sur une clé pour la modifier, glissez-la pour la déplacer. Cliquez sur la règle pour déplacer le curseur de temps.	Klicke auf ein Schlüsselbild, um es zu bearbeiten; ziehe es, um es zu verschieben. Klicke auf das Lineal, um den Zeitcursor zu bewegen.
+Clé %d de « %s »   Temps	Schlüsselbild %d von „%s“   Zeit
+Crée la piste et pose une première clé à l'instant courant,\navec la valeur actuelle de la propriété.	Erstellt die Spur und setzt ein erstes Schlüsselbild zum aktuellen Zeitpunkt,\nmit dem aktuellen Wert der Eigenschaft.
+Créer	Erstellen
+Créez une animation, puis ajoutez des pistes : chaque piste anime une propriété d'un nœud.	Erstelle eine Animation und füge Spuren hinzu: Jede Spur animiert eine Eigenschaft eines Knotens.
+Dernière	Letzte
+Durée (s)	Dauer (s)
+Début	Anfang
+Images/s	Bilder/s
+key_value	
+Le découpage de la texture se règle dans l'inspecteur (Hframes, Vframes).\nLes images sont numérotées de gauche à droite puis de haut en bas, à partir de 0.	Die Aufteilung der Textur wird im Inspektor eingestellt (Hframes, Vframes).\nDie Bilder werden von links nach rechts und von oben nach unten nummeriert, beginnend bei 0.
+Lire	Abspielen
+Nom	Name
+Nom de l'animation	Name der Animation
+Nouvelle	Neu
+Nouvelle piste	Neue Spur
+Nœud introuvable : la piste est ignorée.	Knoten nicht gefunden: Die Spur wird ignoriert.
+Pause	Pause
+Pendant l'aperçu, les propriétés animées prennent la valeur de l'animation.\nElles retrouvent leur valeur d'origine à la fin de l'aperçu (et ne sont jamais enregistrées ainsi).	Während der Vorschau nehmen animierte Eigenschaften den Wert der Animation an.\nAm Ende der Vorschau erhalten sie ihren ursprünglichen Wert zurück (und werden nie so gespeichert).
+Pose une clé à l'instant courant avec la valeur actuelle de la propriété.	Setzt ein Schlüsselbild zum aktuellen Zeitpunkt mit dem aktuellen Wert der Eigenschaft.
+Première	Erste
+Supprimer	Löschen
+Supprimer la clé	Schlüsselbild löschen
+Supprimer la piste	Spur löschen
+Sélectionnez un AnimationPlayer ou un AnimatedSprite2D pour modifier ses animations.	Wähle einen AnimationPlayer oder ein AnimatedSprite2D, um seine Animationen zu bearbeiten.
+Temps	Zeit
+Terminer l'aperçu	Vorschau beenden
+Valeur	Wert
+Affichage	Ansicht
+Agrandir le texte	Text vergrößern
+Aide	Hilfe
+Aller	Gehe
+Aller à la ligne	Gehe zu Zeile
+Aller à la ligne (1 à %d)	Gehe zu Zeile (1 bis %d)
+Alt+Haut / Bas : déplacer la ligne   Ctrl+/ : commenter	Alt+Auf / Ab: Zeile verschieben   Strg+/: kommentieren
+Annuler	Abbrechen
+Applique la correction proposée pour chaque problème.\nCtrl+Z annule tout d'un coup.	Wendet die vorgeschlagene Korrektur für jedes Problem an.\nStrg+Z macht alles auf einmal rückgängig.
+Appliquer les corrections sûres	Sichere Korrekturen anwenden
+Appliquer toutes les corrections proposées	Alle vorgeschlagenen Korrekturen anwenden
+Aucun fichier ouvert.	Keine Datei geöffnet.
+Aucune correction proposée pour cette ligne.	Keine Korrektur für diese Zeile vorgeschlagen.
+Automatique (suit le thème de l'éditeur)	Automatisch (folgt dem Editor-Design)
+Coller	Einfügen
+Commenter / décommenter	Kommentieren / Kommentar entfernen
+Complétion automatique	Autovervollständigung
+Copier	Kopieren
+Corriger	Korrigieren
+Couper	Ausschneiden
+Ctrl+. ou clic droit : %s	Strg+. oder Rechtsklick: %s
+Ctrl+D : mot suivant             Ctrl+clic : curseur de plus	Strg+D: nächstes Wort           Strg+Klick: weiterer Cursor
+Ctrl+Espace : propositions       Ctrl+. : corriger	Strg+Leertaste: Vorschläge      Strg+.: korrigieren
+Ctrl+molette : taille du texte   Maj+Alt+F : mettre en forme	Strg+Mausrad: Textgröße         Umschalt+Alt+F: formatieren
+Descendre la ligne	Zeile nach unten
+Double-cliquez sur un script dans le dock « Fichiers », ou faites un clic droit sur un nœud puis « Attacher un script ».	Doppelklicke auf ein Skript im Bereich „Dateien“ oder klicke mit rechts auf einen Knoten und dann auf „Skript anhängen“.
+Désindenter	Ausrücken
+Enregistrer	Speichern
+Espaces et tabulations visibles	Leerzeichen und Tabs sichtbar
+Fermer	Schließen
+Fermer les autres	Andere schließen
+Fermer les parenthèses et les guillemets	Klammern und Anführungszeichen schließen
+Fichier	Datei
+Guide de MexScript	MexScript-Anleitung
+Indentation : espaces vers tabulations	Einrückung: Leerzeichen zu Tabs
+Indentation : tabulations vers espaces	Einrückung: Tabs zu Leerzeichen
+Indenter	Einrücken
+L'éditeur colore MexScript (.mx), Lua, JavaScript, Python, C#, JSON, Markdown et les shaders ; il complète le code, signale les erreurs pendant la saisie et propose leurs corrections.	Der Editor färbt MexScript (.mx), Lua, JavaScript, Python, C#, JSON, Markdown und Shader ein; er vervollständigt den Code, meldet Fehler während der Eingabe und schlägt Korrekturen vor.
+Langages de script	Skriptsprachen
+Liste des problèmes	Problemliste
+Lua, JavaScript, Python et C#	Lua, JavaScript, Python und C#
+Mettre en forme le document	Dokument formatieren
+MexScript : indentation, espaces autour des opérateurs et après les virgules,\ncommentaires, lignes vides. JSON : réécrit avec une indentation régulière.\nAutres fichiers : espaces de fin de ligne retirés.	MexScript: Einrückung, Leerzeichen um Operatoren und nach Kommas,\nKommentare, Leerzeilen. JSON: mit gleichmäßiger Einrückung neu geschrieben.\nAndere Dateien: Leerzeichen am Zeilenende entfernt.
+Mini-carte	Minikarte
+Mise en forme	Formatierung
+Monter la ligne	Zeile nach oben
+Nettoyer les fins de ligne	Zeilenenden bereinigen
+Numéros de ligne	Zeilennummern
+Occurrence suivante	Nächstes Vorkommen
+Pliage des blocs	Blockfaltung
+Raccourcis utiles	Nützliche Tastenkürzel
+Rechercher et remplacer	Suchen und Ersetzen
+Retirer les espaces de fin de ligne	Leerzeichen am Zeilenende entfernen
+Retour à la ligne automatique	Automatischer Zeilenumbruch
+Réduire le texte	Text verkleinern
+Référence des classes	Klassenreferenz
+Rétablir	Wiederholen
+Script	Skript
+Script non enregistré	Skript nicht gespeichert
+Sélection en MAJUSCULES	Auswahl in GROSSBUCHSTABEN
+Sélection en minuscules	Auswahl in Kleinbuchstaben
+Sélectionner l'occurrence suivante du mot	Nächstes Vorkommen des Wortes auswählen
+Taille du texte de l'interface	Textgröße der Oberfläche
+Thème de couleurs	Farbschema
+Tout enregistrer	Alles speichern
+Tout sélectionner	Alles auswählen
+À l'enregistrement	Beim Speichern
+Édition	Bearbeiten
+%s = %lld	
+%s\n%d occurrence(s)%s%s	%s\n%d Vorkommen%s%s
+[image : %s]	[Bild: %s]
+Aucun résultat.	Keine Ergebnisse.
+Ces listes sont lues dans le moteur en cours d'exécution. Le manuel et le guide de MexScript, dans le sommaire à gauche, donnent les explications et les exemples.	Diese Listen werden aus der laufenden Engine gelesen. Das Handbuch und die MexScript-Anleitung im Inhalt links liefern Erklärungen und Beispiele.
+Cette classe n'ajoute aucun membre à ceux dont elle hérite.	Diese Klasse fügt den geerbten Mitgliedern keine hinzu.
+Citée dans	Erwähnt in
+Classe de base ou singleton : elle ne se crée pas avec .new().	Basisklasse oder Singleton: Sie wird nicht mit .new() erstellt.
+Classes	Klassen
+Cliquez pour agrandir	Zum Vergrößern klicken
+Copier ce code	Diesen Code kopieren
+Copier le texte de la page	Seitentext kopieren
+Documentation	Dokumentation
+Hérite de	Erbt von
+Héritée par	Geerbt von
+Page précédente de l'historique (Alt+Gauche)	Vorherige Seite im Verlauf (Alt+Links)
+Page suivante de l'historique (Alt+Droite)	Nächste Seite im Verlauf (Alt+Rechts)
+Pages	Seiten
+Sommaire	Inhalt
+Sommaire de la documentation	Inhalt der Dokumentation
+%d erreur(s), %d avertissement(s)	%d Fehler, %d Warnung(en)
+%lld	
+%s\nDouble-clic pour ouvrir le dossier	%s\nDoppelklick öffnet den Ordner
+Actualiser	Aktualisieren
+Actualiser la liste et les aperçus	Liste und Vorschauen aktualisieren
+Afficher l'arborescence	Baumansicht anzeigen
+Afficher une grille de miniatures	Raster mit Vorschaubildern anzeigen
+Ajouter un nœud enfant	Unterknoten hinzufügen
+Ajouter un nœud enfant au nœud sélectionné	Unterknoten zum ausgewählten Knoten hinzufügen
+Appels	Aufrufe
+Attacher un script	Skript anhängen
+Attacher un script (nouveau ou existant) : .mx, .lua, .js, .py ou .cs	Skript anhängen (neu oder vorhanden): .mx, .lua, .js, .py oder .cs
+Aucun fichier %s dans le projet.	Keine %s-Datei im Projekt.
+Aucun fichier ne correspond.	Keine Datei passt.
+Aucune fonction de script appelée pour l'instant.	Noch keine Skriptfunktion aufgerufen.
+Aussi enregistrées dans %sdiagnostic.txt	Auch gespeichert in %sdiagnostic.txt
+Autre nœud	Anderer Knoten
+Ce dossier est vide.	Dieser Ordner ist leer.
+Cochez « Mesurer les scripts », puis lancez le jeu.	Aktiviere „Skripte messen“ und starte dann das Spiel.
+Composants et licences	Komponenten und Lizenzen
+Contact du développeur	Kontakt zum Entwickler
+Control	
+Copier ces informations	Diese Informationen kopieren
+Copier le chemin	Pfad kopieren
+Créer un nœud	Knoten erstellen
+Dans : %s	In: %s
+Dans un terminal : mex --licences (valable aussi pour un jeu exporté).	In einem Terminal: mex --licences (gilt auch für ein exportiertes Spiel).
+Descendre	Nach unten
+Dossier parent	Übergeordneter Ordner
+Dupliquer	Duplizieren
+Définir comme scène principale	Als Hauptszene festlegen
+Déplacer %s	%s verschieben
+Détacher le script	Skript entfernen
+Effacer	Löschen
+Enregistrer la branche comme scène	Zweig als Szene speichern
+Fichiers	Dateien
+Filtrer les fichiers par nom	Dateien nach Namen filtern
+Fonction	Funktion
+Image	Bild
+Importer depuis l'ordinateur	Vom Computer importieren
+Importer des fichiers de l'ordinateur (images, sons, modèles 3D, polices...)\nOn peut aussi les glisser depuis l'explorateur de fichiers sur la fenêtre de MEX.	Dateien vom Computer importieren (Bilder, Klänge, 3D-Modelle, Schriften...)\nMan kann sie auch aus dem Dateimanager auf das MEX-Fenster ziehen.
+Informations d'affichage	Anzeigeinformationen
+Instancier	Instanziieren
+Instancier dans la scène	In der Szene instanziieren
+Instancier une scène	Szene instanziieren
+Instancier une scène enfant	Unterszene instanziieren
+Instancier une scène enregistrée comme enfant du nœud sélectionné	Eine gespeicherte Szene als Kind des ausgewählten Knotens instanziieren
+Interface	Oberfläche
+Jeu en cours	Spiel läuft
+La scène est vide. Choisissez un nœud racine	Die Szene ist leer. Wähle einen Wurzelknoten
+Lancez le jeu pour obtenir des mesures	Starte das Spiel, um Messwerte zu erhalten
+Maillage 3D	3D-Mesh
+Mesurer les scripts	Skripte messen
+MEX_FILE	
+MEX_NODE	
+Modifier le script	Skript bearbeiten
+Monter	Nach oben
+Node	
+Nouveau dossier	Neuer Ordner
+Nouveau script	Neues Skript
+Nœud	Knoten
+Nœud simple	Einfacher Knoten
+Ouvrir	Öffnen
+Ouvrir dans le navigateur	Im Browser öffnen
+Profileur	Profiler
+Propre (ms)	Eigen (ms)
+Remettre à zéro	Zurücksetzen
+Renommer	Umbenennen
+Scène	Szene
+Scène 2D	2D-Szene
+Son	Klang
+Sortie	Ausgabe
+Supprimer le fichier	Datei löschen
+Texte	Text
+Total (ms)	Gesamt (ms)
+Valider	Bestätigen
+Version	Version
+À propos	Über
+Champ vide : la valeur des paramètres du projet est prise (indiquée en gris dans le champ).	Leeres Feld: Der Wert aus den Projekteinstellungen wird verwendet (grau im Feld angezeigt).
+Champ vide : le paquet est signé avec la clé de mise au point de MEX, connue de tous. C'est suffisant pour essayer le jeu et le partager ; pour le publier, créez votre clé (hors du dossier du projet) et gardez-la. Le paquet s'installe sur Android 7.0 ou plus récent (téléphones ARM 32 et 64 bits, émulateurs x86-64). L'orientation et les commandes tactiles se règlent dans Projet > Paramètres du projet > Mobile.	Leeres Feld: Das Paket wird mit dem allgemein bekannten Debug-Schlüssel von MEX signiert. Das genügt, um das Spiel auszuprobieren und weiterzugeben; zum Veröffentlichen erstelle deinen eigenen Schlüssel (außerhalb des Projektordners) und bewahre ihn auf. Das Paket lässt sich auf Android 7.0 oder neuer installieren (ARM-Telefone mit 32 und 64 Bit, x86-64-Emulatoren). Ausrichtung und Touch-Steuerung werden unter Projekt > Projekteinstellungen > Mobil eingestellt.
+Choisir	Wählen
+Clé de signature	Signaturschlüssel
+Clé de signature (fichier .pem)	Signaturschlüssel (.pem-Datei)
+Cochée : un seul fichier .html, qui s'ouvre d'un double-clic.\nDécochée : la page, le moteur « .js » et l'archive « .pck » ; plus léger à télécharger,\nmais à placer sur un serveur web.	Aktiviert: eine einzige .html-Datei, die sich per Doppelklick öffnet.\nDeaktiviert: die Seite, die Engine „.js“ und das Archiv „.pck“; kleiner zum Herunterladen,\nmuss aber auf einem Webserver liegen.
+Cochée : un seul fichier à distribuer.\nDécochée : l'exécutable et une archive « .pck » du même nom, à garder ensemble.	Aktiviert: eine einzige Datei zum Weitergeben.\nDeaktiviert: die Programmdatei und ein gleichnamiges „.pck“-Archiv, die zusammenbleiben müssen.
+Crée une clé RSA de 2048 bits et son certificat (valable 30 ans).\nLe calcul prend quelques secondes.	Erstellt einen RSA-Schlüssel mit 2048 Bit und sein Zertifikat (30 Jahre gültig).\nDie Berechnung dauert einige Sekunden.
+Créer une clé	Schlüssel erstellen
+Description du fichier	Dateibeschreibung
+Droits d'auteur	Urheberrecht
+Enregistrer la nouvelle clé de signature	Neuen Signaturschlüssel speichern
+Exporter	Exportieren
+Exporter le jeu	Spiel exportieren
+Exportez d'abord le jeu avec « Tout réunir dans la page » cochée.	Exportiere das Spiel zuerst mit aktivierter Option „Alles in der Seite bündeln“.
+Exécutable à produire	Zu erzeugende Programmdatei
+Fichiers à exclure	Auszuschließende Dateien
+Fichiers à inclure quand même	Trotzdem einzuschließende Dateien
+Icône (image PNG ou JPEG, carrée de préférence)	Symbol (PNG- oder JPEG-Bild, möglichst quadratisch)
+Icône du jeu exporté	Symbol des exportierten Spiels
+Identifiant de l'application	Anwendungskennung
+Identifiant du paquet	Paketkennung
+Identifiant refusé par Android : %s.	Kennung von Android abgelehnt: %s.
+Incorporer l'archive à l'exécutable	Archiv in die Programmdatei einbetten
+Installer un paquet de modèles	Vorlagenpaket installieren
+introuvable : voir ci-dessous	nicht gefunden: siehe unten
+Jeux 2D et 3D (WebGL). Les scripts Lua, JavaScript, Python et C# ne fonctionnent pas dans le navigateur.	2D- und 3D-Spiele (WebGL). Lua-, JavaScript-, Python- und C#-Skripte funktionieren im Browser nicht.
+Le paquet n'est pas signé : au premier lancement, clic droit > Ouvrir.	Das Paket ist nicht signiert: beim ersten Start Rechtsklick > Öffnen.
+Modèle personnalisé (exécutable mex-jeu du système visé)	Eigene Vorlage (Programmdatei mex-jeu des Zielsystems)
+Modèle personnalisé (fichier mex-jeu.apk)	Eigene Vorlage (Datei mex-jeu.apk)
+Modèle personnalisé (fichier mex-jeu.js)	Eigene Vorlage (Datei mex-jeu.js)
+Modèles	Vorlagen
+Nom du jeu	Name des Spiels
+Nom, version et icône du jeu	Name, Version und Symbol des Spiels
+Numéro de version (entier)	Versionsnummer (ganze Zahl)
+Page à produire (.html)	Zu erzeugende Seite (.html)
+Paquet à produire (.apk)	Zu erzeugendes Paket (.apk)
+Paquet à produire (.app)	Zu erzeugendes Paket (.app)
+Préréglages	Voreinstellungen
+Relatif au dossier du projet, ou chemin complet.	Relativ zum Projektordner oder vollständiger Pfad.
+Société ou auteur	Firma oder Autor
+Système : %s	System: %s
+Tout exporter	Alles exportieren
+Tout le projet est exporté, sauf les fichiers et dossiers cachés, le dossier « export », les archives .pck et les dossiers qui contiennent un fichier « .mexignore ». Listes séparées par des virgules ; « * » remplace n'importe quelle suite de caractères.	Das ganze Projekt wird exportiert, außer versteckten Dateien und Ordnern, dem Ordner „export“, .pck-Archiven und Ordnern, die eine Datei „.mexignore“ enthalten. Durch Kommas getrennte Listen; „*“ steht für eine beliebige Zeichenfolge.
+Tout réunir dans la page	Alles in der Seite bündeln
+Un préréglage décrit un export : système visé, fichier à produire, fichiers à inclure. Ajoutez-en un par système (Windows, Linux, macOS, Web, Android), puis « Exporter » ou « Tout exporter ».	Eine Voreinstellung beschreibt einen Export: Zielsystem, zu erzeugende Datei, einzuschließende Dateien. Füge eine pro System hinzu (Windows, Linux, macOS, Web, Android), dann „Exportieren“ oder „Alles exportieren“.
+Unique à votre jeu et définitif : Android s'en sert pour reconnaître les mises à jour.	Einmalig für dein Spiel und endgültig: Android erkennt daran die Aktualisierungen.
+Windows : l'icône, le nom, la version, la société et les droits sont inscrits dans le fichier .exe (Explorateur, barre des tâches, clic droit > Propriétés > Détails).	Windows: Symbol, Name, Version, Firma und Urheberrecht werden in die .exe-Datei geschrieben (Explorer, Taskleiste, Rechtsklick > Eigenschaften > Details).
+À augmenter à chaque mise à jour : Android refuse d'installer un numéro plus petit\npar-dessus un jeu déjà installé.	Bei jeder Aktualisierung erhöhen: Android weigert sich, eine kleinere Nummer\nüber ein bereits installiertes Spiel zu installieren.
+État des modèles d'exportation, installation d'un paquet « .tpz »	Zustand der Exportvorlagen, Installation eines „.tpz“-Pakets
+Clé privée introuvable : il faut un bloc « -----BEGIN RSA PRIVATE KEY----- » ou « -----BEGIN PRIVATE KEY----- » (format PEM).	
+La clé est protégée par un mot de passe : enregistrez-la sans mot de passe (openssl rsa -in cle.pem -out cle-sans-mot-de-passe.pem).	
+Android	
+Linux	
+Mono (mcs et mono)	
+Web	
+Windows Desktop	
+Choisir le fichier mex-<version>-modeles-export.tpz	Die Datei mex-<version>-modeles-export.tpz wählen
+En ligne de commande : mex --installer-modeles <paquet.tpz>	Auf der Kommandozeile: mex --installer-modeles <paquet.tpz>
+Installer depuis un fichier	Aus Datei installieren
+Modèles d'exportation	Exportvorlagen
+Paquet de modèles d'exportation	Paket mit Exportvorlagen
+Paquet installé : %s	Installiertes Paket: %s
+Supprimer les modèles installés	Installierte Vorlagen entfernen
+Système	System
+Un modèle est l'exécutable « mex-jeu » d'un système : l'export y joint votre jeu. Le paquet « .tpz » d'une version de MEX les réunit tous ; il se télécharge avec l'éditeur, sur la page de la version.	Eine Vorlage ist die Programmdatei „mex-jeu“ eines Systems: Der Export hängt dein Spiel daran an. Das „.tpz“-Paket einer MEX-Version enthält sie alle; es wird mit dieser Version von derselben Seite wie der Editor heruntergeladen.
+Version de l'éditeur : %s	Editor-Version: %s
+%d éléments sélectionnés	%d Elemente ausgewählt
+Ajouter à la scène	Zur Szene hinzufügen
+Aperçu 3D	3D-Vorschau
+Aucun fichier de ce type dans ce dossier.	Keine Datei dieses Typs in diesem Ordner.
+Ce modèle n'a pas d'animation.	Dieses Modell hat keine Animation.
+Chemin du dossier : on peut le coller ici, puis Entrée	Ordnerpfad: hier einfügen und dann Eingabe drücken
+Choisir une image sur l'ordinateur	Bild auf dem Computer wählen
+Copier le nom de l'animation	Namen der Animation kopieren
+Crée un MeshInstance3D (ou un Skeleton3D et son maillage pour un modèle animé)\nsous le nœud sélectionné.	Erstellt ein MeshInstance3D (oder ein Skeleton3D mit seinem Mesh bei einem animierten Modell)\nunter dem ausgewählten Knoten.
+En boucle	In Schleife
+En script : $Squelette.play(\"%s\")	Im Skript: $Squelette.play(\"%s\")
+Glisser : tourner   ·   Molette : zoom	Ziehen: drehen   ·   Mausrad: Zoom
+Importer	Importieren
+Importer dans	Importieren nach
+Os du squelette	Knochen des Skeletts
+Propriétés	Eigenschaften
+Recadrer	Neu ausrichten
+Rotation automatique	Automatische Drehung
+Un BoneAttachment3D suit un os (arme dans la main...).	Ein BoneAttachment3D folgt einem Knochen (Waffe in der Hand...).
+Utiliser	Verwenden
+(fichier partagé)	(gemeinsame Datei)
+Ce nœud n'a aucun signal.	Dieser Knoten hat kein Signal.
+Ce nœud n'appartient à aucun groupe.	Dieser Knoten gehört zu keiner Gruppe.
+Charger	Laden
+Charger un fichier	Datei laden
+Choisir un fichier	Datei wählen
+Connecter	Verbinden
+Connecter un signal	Signal verbinden
+Déconnecter	Trennen
+Enregistrer dans un fichier	In Datei speichern
+Enregistrer la ressource	Ressource speichern
+Exemples : [1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\nValider avec Entrée.	Beispiele: [1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\nMit Eingabe bestätigen.
+Groupes	Gruppen
+Inspecteur	Inspektor
+Instance de %s	Instanz von %s
+La fonction sera ajoutée à la fin du script cible.	Die Funktion wird am Ende des Zielskripts hinzugefügt.
+Le nœud cible n'a pas de script : attachez-en un contenant cette méthode.	Der Zielknoten hat kein Skript: Hänge eines an, das diese Methode enthält.
+Les groupes servent à retrouver des nœuds :\nget_tree().get_nodes_in_group(\"ennemis\")	Gruppen dienen dazu, Knoten zu finden:\nget_tree().get_nodes_in_group(\"ennemis\")
+Méthode	Methode
+Nœud cible	Zielknoten
+Rendre unique (copie)	Eindeutig machen (Kopie)
+Réinitialiser à la valeur par défaut	Auf Standardwert zurücksetzen
+Signal : %s(%s)	Signal: %s(%s)
+Signaux	Signale
+Sélectionnez un nœud pour modifier ses propriétés.	Wähle einen Knoten, um seine Eigenschaften zu bearbeiten.
+Vider	Leeren
+x, y, largeur, hauteur	x, y, Breite, Höhe
+Émis par : %s	Gesendet von: %s
+Après une installation, appuyez sur « Rechercher à nouveau ». Les scripts de ces langages sont vérifiés à chaque enregistrement ; pour C#, tous les fichiers .cs du projet sont compilés ensemble.	Drücke nach einer Installation auf „Erneut suchen“. Skripte dieser Sprachen werden bei jedem Speichern geprüft; bei C# werden alle .cs-Dateien des Projekts zusammen kompiliert.
+compilateur : recherche automatique	Compiler: automatische Suche
+Emplacement de l'outil, pour l'imposer	Pfad des Werkzeugs, um ihn vorzugeben
+Guide des langages	Sprachenanleitung
+Langage	Sprache
+MexScript (.mx) est intégré à MEX et n'a besoin de rien. Pour Lua, JavaScript, Python et C#, MEX lance les outils installés sur cet ordinateur : le jeu, une fois exporté, en a besoin aussi sur l'ordinateur du joueur.	MexScript (.mx) ist in MEX eingebaut und braucht nichts. Für Lua, JavaScript, Python und C# startet MEX die auf diesem Computer installierten Werkzeuge: Das exportierte Spiel braucht sie auch auf dem Computer des Spielers.
+Outil trouvé	Werkzeug gefunden
+recherche automatique	automatische Suche
+Rechercher à nouveau	Erneut suchen
+À installer : %s. %s	Zu installieren: %s. %s
+Appels de dessin 3D	3D-Zeichenaufrufe
+Arrêter ou reprendre le défilement des courbes	Das Scrollen der Kurven anhalten oder fortsetzen
+Cadence d'affichage de l'éditeur (jeu compris quand il tourne)	Bildrate des Editors (einschließlich des Spiels, wenn es läuft)
+Durée d'une image	Dauer eines Bildes
+Envoi des dessins du jeu à la carte graphique	Senden der Zeichnungen des Spiels an die Grafikkarte
+Figer	Einfrieren
+Images par seconde	Bilder pro Sekunde
+Jeu : rendu	Spiel: Rendering
+Jeu : simulation	Spiel: Simulation
+Jeu en cours : les mesures « Jeu » sont actives.	Spiel läuft: Die Messwerte „Spiel“ sind aktiv.
+Lancez le jeu (F5) pour mesurer sa simulation et son rendu.	Starte das Spiel (F5), um Simulation und Rendering zu messen.
+Le jeu tourne dans sa propre fenêtre : pour le mesurer ici, lancez-le dans le panneau « Jeu » (Éditeur > Préférences).	Das Spiel läuft im eigenen Fenster: Um es hier zu messen, starte es im Bereich „Spiel“ (Editor > Einstellungen).
+Lots envoyés à la carte graphique pour la dernière vue 3D rendue	Stapel, die für die zuletzt gerenderte 3D-Ansicht an die Grafikkarte gesendet wurden
+Moniteur	Monitor
+Nœuds	Knoten
+Nœuds du jeu en cours, sinon de la scène éditée	Knoten des laufenden Spiels, sonst der bearbeiteten Szene
+Nœuds et ressources vivants : une valeur qui monte sans cesse signale une fuite	Lebende Knoten und Ressourcen: Ein ständig steigender Wert weist auf ein Leck hin
+Objets en mémoire	Objekte im Speicher
+Reprendre	Fortsetzen
+Scripts, physique et animations du jeu en cours	Skripte, Physik und Animationen des laufenden Spiels
+Sprites, textes, formes : vue d'édition et jeu	Sprites, Texte, Formen: Bearbeitungsansicht und Spiel
+Temps total entre deux images	Gesamtzeit zwischen zwei Bildern
+Triangles 3D	3D-Dreiecke
+Triangles de la dernière vue 3D rendue	Dreiecke der zuletzt gerenderten 3D-Ansicht
+Éléments 2D dessinés	Gezeichnete 2D-Elemente
+Actualiser les fichiers	Dateien aktualisieren
+Agent	
+Aimanter à la grille	Am Raster ausrichten
+Arrêter le jeu (F8)	Spiel stoppen (F8)
+Aucune scène principale	Keine Hauptszene
+Automatique (%d %%)	Automatisch (%d %%)
+Dupliquer le nœud	Knoten duplizieren
+Définir la scène courante comme scène principale	Die aktuelle Szene als Hauptszene festlegen
+Enregistrer la scène	Szene \nspeichern
+Enregistrer la scène avant de la lancer	Szene vor dem Start speichern
+Enregistrer la scène sous	Szene speichern unter
+Formes de collision	Kollisionsformen
+Grille	Raster
+Importer des fichiers	Dateien importieren
+Jeu	Spiel
+Lancer la scène ouverte (F6)	Geöffnete Szene starten (F6)
+Lancer le projet (F5)	Projekt starten (F5)
+Langue	Sprache
+Le jeu en cours d'exécution	Das laufende Spiel
+Manuel	Handbuch
+Menu	Menü
+Mettre en pause	Pausieren
+MexDockSpace	
+Mobile et commandes tactiles	Mobil und Touch-Steuerung
+Mode Agent : décrivez votre jeu, MEX Agent le construit (Ctrl+Maj+A)	Agent-Modus: Beschreibe dein Spiel, MEX Agent baut es (Strg+Umschalt+A)
+Modifications non enregistrées	Nicht gespeicherte Änderungen
+Moniteur de performances	Leistungsmonitor
+Ne pas enregistrer	Nicht speichern
+Nouvelle scène	Neue Szene
+Ouvrir le dossier du projet	Projektordner öffnen
+Ouvrir une scène	Szene öffnen
+Paramètres du projet	Projekteinstellungen
+Projet	Projekt
+Préférences	Einstellungen
+Quitter	Beenden
+Recentrer la vue	Ansicht zentrieren
+Retourner à la liste des projets	Zurück zur Projektliste
+Réglages personnalisés	Eigene Einstellungen
+Réinitialiser la disposition	Layout zurücksetzen
+Supprimer le nœud	Knoten löschen
+Thème	Design
+Tutoriel : votre premier jeu	Tutorial: dein erstes Spiel
+Vue 2D	2D-Ansicht
+Vue 2D : canvas, sprites, interface	2D-Ansicht: Canvas, Sprites, Oberfläche
+Vue 3D : maillages, lumières, caméras	3D-Ansicht: Meshes, Lichter, Kameras
+À propos de MEX	Über MEX
+Échelle de l'interface	Skalierung der Oberfläche
+Écran de démarrage	Startbildschirm
+Éditeur	Editor
+Éditeur de script	Skript-Editor
+Glissez pour faire tourner l'aperçu	Ziehen, um die Vorschau zu drehen
+%d projet  ·  MEX %s	%d Projekt  ·  MEX %s
+%d projets  ·  MEX %s	%d Projekte  ·  MEX %s
+Afficher le dossier	Ordner anzeigen
+Afficher le dossier du projet	Projektordner anzeigen
+Ajouter aux favoris (affiché en tête de liste)	Zu Favoriten hinzufügen (oben in der Liste angezeigt)
+Ajouter à la liste un projet présent sur ce poste	Ein auf diesem Computer vorhandenes Projekt zur Liste hinzufügen
+Apparence	Erscheinungsbild
+Apparence : thème, échelle de l'interface, taille du texte, barre de titre	Erscheinungsbild: Design, Skalierung der Oberfläche, Textgröße, Titelleiste
+Aucun projet ne correspond au filtre	Kein Projekt passt zum Filter
+Aucun projet pour l'instant	Noch kein Projekt
+Aucune scène : vous partez d'une page blanche.	Keine Szene: Du beginnst mit einem leeren Blatt.
+Ce dossier ne contient aucun sous-dossier.	Dieser Ordner enthält keine Unterordner.
+Chemin	Pfad
+Chercher tous les projets d'un dossier et de ses sous-dossiers	Alle Projekte eines Ordners und seiner Unterordner suchen
+Choisir ce dossier	Diesen Ordner wählen
+Créer un nouveau projet	Neues Projekt erstellen
+Créer un projet	Projekt erstellen
+Créez votre premier projet, ou importez un dossier contenant un fichier project.mex.	Erstelle dein erstes Projekt oder importiere einen Ordner, der eine Datei project.mex enthält.
+Dernière ouverture	Zuletzt geöffnet
+Documentation : tutoriel, manuel, guide de MexScript, référence des classes (F1)	Dokumentation: Tutorial, Handbuch, MexScript-Anleitung, Klassenreferenz (F1)
+Dossier du projet	Projektordner
+Dossier du projet à importer	Ordner des zu importierenden Projekts
+Dossier où créer le projet	Ordner, in dem das Projekt erstellt wird
+Dossier personnel	Persönlicher Ordner
+Dossier à parcourir à la recherche de projets	Ordner, der nach Projekten durchsucht wird
+Définition : %d x %d	Auflösung: %d x %d
+Emplacement	Speicherort
+Exécuter	Starten
+Exécuter : ouvrir le projet et lancer sa scène principale	Starten: das Projekt öffnen und seine Hauptszene starten
+Importer un projet	Projekt importieren
+Indiquez le dossier du projet (celui qui contient le fichier %s).	Gib den Projektordner an (den Ordner, der die Datei %s enthält).
+Jeu 2D	2D-Spiel
+Jeu 3D	3D-Spiel
+Le projet sera créé dans : %s	Das Projekt wird erstellt in: %s
+Modifier	Bearbeiten
+Modifier : ouvrir le projet dans l'éditeur (double-clic sur la ligne)	Bearbeiten: das Projekt im Editor öffnen (Doppelklick auf die Zeile)
+Modifiez ou effacez le texte du champ de recherche.	Ändere oder lösche den Text im Suchfeld.
+Modèle de départ	Startvorlage
+Nom du projet	Projektname
+Nouveau nom	Neuer Name
+Parcourir	Durchsuchen
+projet MEX	MEX-Projekt
+Projet vide	Leeres Projekt
+Renommer le projet	Projekt umbenennen
+Retirer de la liste	Aus der Liste entfernen
+Retirer des favoris	Aus Favoriten entfernen
+Retirer le projet de la liste	Projekt aus der Liste entfernen
+Retirer le projet de la liste (ses fichiers sont conservés)	Das Projekt aus der Liste entfernen (seine Dateien bleiben erhalten)
+Scanner	Durchsuchen
+Scène principale : %s	Hauptszene: %s
+Seul le nom affiché change : le dossier du projet garde le sien.	Nur der angezeigte Name ändert sich: Der Projektordner behält seinen.
+Trier par	Sortieren nach
+Un sol, un cube, une caméra, un soleil et un ciel.	Ein Boden, ein Würfel, eine Kamera, eine Sonne und ein Himmel.
+Une scène 2D avec une caméra et un titre.	Eine 2D-Szene mit einer Kamera und einem Titel.
+(en dessous, le stick est ignoré)	(darunter wird der Stick ignoriert)
++ Manette	+ Gamepad
++ Souris	+ Maus
++ Touche	+ Taste
+0 : pas de limite (la synchronisation verticale suffit en général)	0: keine Begrenzung (die vertikale Synchronisation genügt meist)
+Afficher les formes de collision en jeu	Kollisionsformen im Spiel anzeigen
+Agrandie au démarrage	Beim Start maximiert
+Ajouter l'action	Aktion hinzufügen
+Application	Anwendung
+Appuyez sur une touche... (Échap)	Taste drücken... (Esc)
+Aucune touche assignée.	Keine Taste zugewiesen.
+Barre de titre de la fenêtre du jeu en version sombre (Windows 10 et 11, GNOME et environnements proches)	Dunkle Titelleiste für das Spielfenster (Windows 10 und 11, GNOME und ähnliche Umgebungen)
+Barre de titre sombre	Dunkle Titelleiste
+Bouton droit	Rechte Taste
+Bouton du milieu	Mittlere Taste
+Bouton gauche	Linke Taste
+Chargement automatique	Automatisches Laden
+Choisir dans le projet	Aus dem Projekt wählen
+Choisit une image sur l'ordinateur (logo du jeu), la copie dans le projet\net en fait l'icône du jeu. Une image carrée de 256 pixels ou plus convient.	Wählt ein Bild auf dem Computer (Logo des Spiels), kopiert es ins Projekt\nund macht es zum Symbol des Spiels. Ein quadratisches Bild mit 256 Pixeln oder mehr ist geeignet.
+Contrôles	Steuerung
+Couleur de fond	Hintergrundfarbe
+Description	Beschreibung
+Démarrage	Start
+Fenêtre du jeu sans barre de titre ni cadre	Spielfenster ohne Titelleiste und Rahmen
+Fenêtre redimensionnable	Fenstergröße änderbar
+Filtre des textures	Texturfilter
+Gravité (px/s²)	Schwerkraft (px/s²)
+Général	Allgemein
+Hauteur	Höhe
+Hauteur minimale	Mindesthöhe
+Icône du jeu	Symbol des Spiels
+Image du projet, par exemple res://icon.png : logo dans le gestionnaire de projets\net icône de la fenêtre du jeu. Vide : icône de MEX.	Bild des Projekts, zum Beispiel res://icon.png: Logo in der Projektverwaltung\nund Symbol des Spielfensters. Leer: MEX-Symbol.
+Images par seconde au plus	Höchstens Bilder pro Sekunde
+Importer de l'ordinateur	Vom Computer importieren
+Largeur	Breite
+Largeur minimale	Mindestbreite
+Le clic gauche agit comme un doigt : pour essayer sur un ordinateur les\ncommandes tactiles (TouchScreenButton, VirtualJoystick). À décocher avant de publier.	Der Linksklick wirkt wie ein Finger: um die Touch-Steuerung\n(TouchScreenButton, VirtualJoystick) am Computer auszuprobieren. Vor dem Veröffentlichen deaktivieren.
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette hauteur (0 : pas de limite)	Der Spieler kann das Spielfenster nicht unter diese Höhe verkleinern (0: keine Begrenzung)
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette largeur (0 : pas de limite)	Der Spieler kann das Spielfenster nicht unter diese Breite verkleinern (0: keine Begrenzung)
+Les actions s'utilisent dans les scripts : Input.is_action_pressed(\"sauter\"), Input.get_axis(\"gauche\", \"droite\")	Aktionen werden in Skripten verwendet: Input.is_action_pressed(\"sauter\"), Input.get_axis(\"gauche\", \"droite\")
+Lissé (linear)	Geglättet (linear)
+Manette : A (croix sur PlayStation)	Gamepad: A (Kreuz auf PlayStation)
+Manette : B (rond)	Gamepad: B (Kreis)
+Manette : Back / Select	Gamepad: Back / Select
+Manette : bouton central	Gamepad: mittlere Taste
+Manette : clic du stick droit	Gamepad: Klick des rechten Sticks
+Manette : clic du stick gauche	Gamepad: Klick des linken Sticks
+Manette : croix bas	Gamepad: Steuerkreuz unten
+Manette : croix droite	Gamepad: Steuerkreuz rechts
+Manette : croix gauche	Gamepad: Steuerkreuz links
+Manette : croix haut	Gamepad: Steuerkreuz oben
+Manette : gâchette droite (RT)	Gamepad: rechter Trigger (RT)
+Manette : gâchette gauche (LT)	Gamepad: linker Trigger (LT)
+Manette : gâchette haute droite (RB)	Gamepad: rechte Schultertaste (RB)
+Manette : gâchette haute gauche (LB)	Gamepad: linke Schultertaste (LB)
+Manette : Start	Gamepad: Start
+Manette : stick droit vers la droite	Gamepad: rechter Stick nach rechts
+Manette : stick droit vers la gauche	Gamepad: rechter Stick nach links
+Manette : stick droit vers le bas	Gamepad: rechter Stick nach unten
+Manette : stick droit vers le haut	Gamepad: rechter Stick nach oben
+Manette : stick gauche vers la droite	Gamepad: linker Stick nach rechts
+Manette : stick gauche vers la gauche	Gamepad: linker Stick nach links
+Manette : stick gauche vers le bas	Gamepad: linker Stick nach unten
+Manette : stick gauche vers le haut	Gamepad: linker Stick nach oben
+Manette : X (carré)	Gamepad: X (Quadrat)
+Manette : Y (triangle)	Gamepad: Y (Dreieck)
+Mobile	Mobil
+Nom affiché dans les propriétés du jeu exporté.	Name, der in den Eigenschaften des exportierten Spiels angezeigt wird.
+Par exemple : © 2026 Mon Studio	Zum Beispiel: © 2026 Mein Studio
+Pas de physique par seconde	Physikschritte pro Sekunde
+Personnalisés	Eigene
+Physique	Physik
+Pixels nets (nearest)	Scharfe Pixel (nearest)
+Plein écran	Vollbild
+Rendu	Rendering
+Retirer ce chargement automatique (le fichier n'est pas supprimé)	Dieses automatische Laden entfernen (die Datei wird nicht gelöscht)
+Sans bordure	Rahmenlos
+Scène lancée par F5 et au démarrage du jeu	Szene, die mit F5 und beim Spielstart geladen wird
+Scène principale	Hauptszene
+Simuler l'écran tactile avec la souris	Touchscreen mit der Maus simulieren
+Studio ou auteur	Studio oder Autor
+Sur un écran tactile, les boutons de l'interface répondent au doigt.	Auf einem Touchscreen reagieren die Schaltflächen der Oberfläche auf den Finger.
+Synchronisation verticale	Vertikale Synchronisation
+Toujours au premier plan	Immer im Vordergrund
+Un script ou une scène chargé au lancement du jeu et gardé d'une scène à l'autre (score, musique, sauvegarde). Tous les scripts l'appellent par son nom : Partie.score += 1	Ein Skript oder eine Szene, die beim Spielstart geladen und von Szene zu Szene behalten wird (Punktestand, Musik, Spielstand). Alle Skripte rufen es über seinen Namen auf: Partie.score += 1
+Un toucher agit aussi comme un clic	Eine Berührung wirkt auch als Klick
+Version du jeu, par exemple 1.0.0. Lisible en script :\nProjectSettings.get_setting(\"application/version\")	Version des Spiels, zum Beispiel 1.0.0. Im Skript lesbar:\nProjectSettings.get_setting(\"application/version\")
+Zone morte	Totzone
+« Pixels nets » convient au pixel art.\nS'applique aux textures chargées ensuite.	„Scharfe Pixel“ eignet sich für Pixel-Art.\nGilt für danach geladene Texturen.
+Écran tactile	Touchscreen
+(désactivée)	(deaktiviert)
+<aucune>	<keine>
+Action déclenchée	Ausgelöste Aktion
+Action vers la droite	Aktion nach rechts
+Action vers la gauche	Aktion nach links
+Action vers le bas	Aktion nach unten
+Action vers le haut	Aktion nach oben
+Active la manette gauche (déplacement) et le bouton A.	Aktiviert den linken Stick (Bewegung) und die Taste A.
+Activée	Aktiviert
+Afficher l'écran de démarrage	Startbildschirm anzeigen
+Aucun réglage personnalisé pour l'instant.	Noch keine eigenen Einstellungen.
+Bouton A	Taste A
+Bouton B	Taste B
+Bouton C	Taste C
+Bouton D	Taste D
+Commande	Steuerung
+Commandes tactiles à l'écran	Touch-Steuerung auf dem Bildschirm
+Copier le code qui lit ce réglage	Code kopieren, der diese Einstellung liest
+Couleur	Farbe
+Couleur du fond	Hintergrundfarbe
+Depuis l'éditeur : Éditeur > Préférences > Fenêtre du jeu permet de le passer pendant le travail.	Im Editor: Editor > Einstellungen > Spielfenster erlaubt, ihn während der Arbeit zu überspringen.
+Des manettes et des boutons dessinés par-dessus le jeu, sans rien ajouter aux scènes. Chacun déclenche une action du projet (onglet Contrôles) : le même script sert au clavier, à la manette et au tactile.	Sticks und Tasten, die über das Spiel gezeichnet werden, ohne den Szenen etwas hinzuzufügen. Jede löst eine Aktion des Projekts aus (Reiter Steuerung): Dasselbe Skript dient für Tastatur, Gamepad und Touch.
+Diamètre, en fraction de la hauteur de l'écran.	Durchmesser, als Bruchteil der Bildschirmhöhe.
+Disposition (glissez une commande pour la placer)	Anordnung (ziehe ein Steuerelement, um es zu platzieren)
+Durée d'affichage	Anzeigedauer
+Décoché : le jeu ouvre directement sa première scène.	Deaktiviert: Das Spiel öffnet direkt seine erste Szene.
+Déplacement (quatre actions)	Bewegung (vier Aktionen)
+Déplacement : la manette appuie sur quatre actions, avec leur intensité (Input.get_vector).\nRegard : elle déplace la souris, comme pour tourner la caméra d'un jeu en vue subjective.	Bewegung: Der Stick drückt vier Aktionen mit ihrer Stärke (Input.get_vector).\nBlick: Er bewegt die Maus, wie beim Drehen der Kamera in einem Spiel aus der Ego-Perspektive.
+En script : ProjectSettings.get_setting(\"jeu/vies\", 3)	Im Skript: ProjectSettings.get_setting(\"jeu/vies\", 3)
+Garder l'écran allumé	Bildschirm eingeschaltet lassen
+Image affichée au centre de l'écran, par exemple res://demarrage.png.\nVide : le logo de MEX.	Bild, das in der Bildschirmmitte angezeigt wird, zum Beispiel res://demarrage.png.\nLeer: das MEX-Logo.
+Image de l'écran de démarrage	Bild des Startbildschirms
+Jamais	Nie
+Jeu de plateforme : manette + saut	Jump 'n' Run: Stick + Sprung
+L'appareil ne se met pas en veille pendant le jeu.	Das Gerät geht während des Spiels nicht in den Ruhezustand.
+L'écran de démarrage s'affiche un instant au lancement du jeu, avant la première scène : le logo de MEX, ou votre image.	Der Startbildschirm erscheint kurz beim Spielstart, vor der ersten Szene: das MEX-Logo oder dein Bild.
+Logo de MEX	MEX-Logo
+Manette droite	Rechter Stick
+Manette gauche	Linker Stick
+Manette gauche pour avancer, manette droite pour regarder, boutons A et B.	Linker Stick zum Laufen, rechter Stick zum Umsehen, Tasten A und B.
+Masque la barre d'état et les boutons du système (Android).	Blendet die Statusleiste und die Systemtasten aus (Android).
+Nombre décimal	Dezimalzahl
+Nombre entier	Ganze Zahl
+Opacité	Deckkraft
+Orientation	Ausrichtung
+Oui / Non	Ja / Nein
+Paysage	Querformat
+Paysage, dans les deux sens	Querformat, beide Richtungen
+Plein écran immersif	Immersives Vollbild
+Portrait	Hochformat
+Portrait, dans les deux sens	Hochformat, beide Richtungen
+Pour essayer les commandes tactiles sur un ordinateur : le clic gauche agit comme un doigt.	Um die Touch-Steuerung am Computer auszuprobieren: Der Linksklick wirkt wie ein Finger.
+Pour essayer sur l'ordinateur : Affichage « Toujours », puis F5.	Zum Ausprobieren am Computer: Anzeige „Immer“, dann F5.
+Regard (comme la souris)	Blick (wie die Maus)
+Rôle	Rolle
+Sens de l'écran sur téléphone et tablette (export Android).	Bildschirmausrichtung auf Telefon und Tablet (Android-Export).
+Sensibilité	Empfindlichkeit
+Suit la position de l'appareil	Folgt der Lage des Geräts
+Supprimer ce réglage	Diese Einstellung löschen
+Sur écran tactile seulement	Nur auf Touchscreens
+Taille	Größe
+Temps pendant lequel l'écran reste affiché (en millisecondes).\nLe jeu se charge pendant ce temps.	Zeit, in der der Bildschirm angezeigt bleibt (in Millisekunden).\nDas Spiel wird währenddessen geladen.
+Texte du bouton	Text der Schaltfläche
+Toujours (aussi sur ordinateur)	Immer (auch am Computer)
+Vos propres réglages, enregistrés dans project.mex et lus par les scripts : nombre de vies, vitesse, mode de difficulté, adresse d'un serveur	Deine eigenen Einstellungen, gespeichert in project.mex und von Skripten gelesen: Anzahl der Leben, Geschwindigkeit, Schwierigkeitsgrad, Adresse eines Servers
+Vue subjective : deux manettes	Ego-Perspektive: zwei Sticks
+Écran	Bildschirm
+(clair)	(hell)
+(sombre)	(dunkel)
+Affichage du code	Code-Anzeige
+Agrandie	Maximiert
+Aide à la saisie	Eingabehilfe
+Aperçus des fichiers	Dateivorschauen
+Ardoise bleue	Blauer Schiefer
+Arrondi des angles	Eckenrundung
+Assistant	Assistent
+Au centre de l'écran	In der Bildschirmmitte
+Aurore	Morgenröte
+Automatique	Automatisch
+Avant de lancer le jeu	Vor dem Spielstart
+Barre de titre du système et pilote de rendu le plus sûr.\nÀ utiliser si l'image est décalée, coupée, lente ou scintille.	Titelleiste des Systems und sicherster Rendering-Treiber.\nVerwenden, wenn das Bild verschoben, abgeschnitten, langsam ist oder flackert.
+Barre de titre intégrée	Integrierte Titelleiste
+Button	
+Celle du projet	Die des Projekts
+Celle du système	Die des Systems
+Clair	Hell
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée (par défaut sous Windows) : barre de titre du système, sombre avec un thème sombre.\n\nAttention : avec certaines cartes graphiques Intel, la barre intégrée décale l'image et les clics\nne tombent plus au bon endroit. Si cela arrive, lancez « mex-sans-echec.bat » puis décochez cette case.	Aktiviert: Die Schaltflächen Minimieren, Maximieren und Schließen liegen in der oberen Leiste des Editors.\nDeaktiviert (Standard unter Windows): Titelleiste des Systems, dunkel bei dunklem Design.\n\nAchtung: Bei manchen Intel-Grafikkarten verschiebt die integrierte Leiste das Bild, und Klicks\nlanden nicht mehr an der richtigen Stelle. Starte in diesem Fall „mex-sans-echec.bat“ und deaktiviere dieses Kästchen.
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée : barre de titre du système, sombre avec un thème sombre.	Aktiviert: Die Schaltflächen Minimieren, Maximieren und Schließen liegen in der oberen Leiste des Editors.\nDeaktiviert: Titelleiste des Systems, dunkel bei dunklem Design.
+Comme l'interface	Wie die Oberfläche
+Container	
+Contraste élevé	Hoher Kontrast
+Couleur d'accent	Akzentfarbe
+Couleur d'accent personnalisée	Eigene Akzentfarbe
+Dans le panneau « Jeu » de l'éditeur	Im Bereich „Spiel“ des Editors
+Dans sa propre fenêtre	Im eigenen Fenster
+Dans sa propre fenêtre : le jeu tourne comme une fois exporté, à côté de l'éditeur.\nDans le panneau « Jeu » : il est affiché dans l'éditeur (pause, moniteur, MEX Agent).	Im eigenen Fenster: Das Spiel läuft wie nach dem Export, neben dem Editor.\nIm Bereich „Spiel“: Es wird im Editor angezeigt (Pause, Monitor, MEX Agent).
+Direct3D 11 (sans 3D)	Direct3D 11 (ohne 3D)
+Direct3D 9 (le plus compatible, sans 3D)	Direct3D 9 (am kompatibelsten, ohne 3D)
+Décoché : le jeu lancé depuis l'éditeur démarre tout de suite.\nLe jeu exporté suit le réglage du projet (Projet > Paramètres du projet > Démarrage).	Deaktiviert: Das aus dem Editor gestartete Spiel beginnt sofort.\nDas exportierte Spiel folgt der Projekteinstellung (Projekt > Projekteinstellungen > Start).
+Décoché : le jeu se lance avec les fichiers tels qu'ils sont sur le disque.	Deaktiviert: Das Spiel startet mit den Dateien, wie sie auf der Festplatte liegen.
+En haut à gauche	Oben links
+Enregistrer la scène et le script	Szene und Skript speichern
+Espaces visibles	Leerzeichen sichtbar
+Fenêtre	Fenster
+Fenêtre du jeu	Spielfenster
+Fenêtrée	Fenster
+Fermer parenthèses et guillemets	Klammern und Anführungszeichen schließen
+Fond clair, pièces lumineuses	Heller Hintergrund, helle Räume
+Forêt	Wald
+Fournisseur, clé d'API et modèle	Anbieter, API-Schlüssel und Modell
+Graphite	
+Gris neutre, couleurs fidèles	Neutrales Grau, farbtreu
+Gris-bleu doux, façon Godot	Sanftes Blaugrau im Godot-Stil
+Indigo et orange	Indigo und Orange
+Label	
+Langue de l'interface	Sprache der Oberfläche
+Largeur d'une tabulation	Tab-Breite
+Le jeu se lance	Das Spiel startet
+Le vider à chaque lancement	Bei jedem Start leeren
+Les textes non traduits restent en français.\nAjouter une langue : un fichier <code>.txt dans le dossier « langues » à côté de l'éditeur\n(modèle : editor/langues/modele.txt, voir le manuel).	Nicht übersetzte Texte bleiben französisch.\nSprache hinzufügen: eine Datei <code>.txt im Ordner „langues“ neben dem Editor\n(Vorlage: editor/langues/modele.txt, siehe Handbuch).
+Liste des problèmes sous le code	Problemliste unter dem Code
+Logiciel (lent, sans 3D)	Software (langsam, ohne 3D)
+MEX Nuit	MEX Nacht
+MEX Vert	MEX Grün
+MexScript : deux-points oublié, point-virgule en trop, « function » au lieu de « func »...\nLes corrections qui pourraient changer le sens du code ne sont jamais automatiques.	MexScript: vergessener Doppelpunkt, überflüssiges Semikolon, „function“ statt „func“...\nKorrekturen, die den Sinn des Codes ändern könnten, erfolgen nie automatisch.
+MexScript : indentation, espaces autour des opérateurs, lignes vides entre les fonctions.	MexScript: Einrückung, Leerzeichen um Operatoren, Leerzeilen zwischen Funktionen.
+Minuit	Mitternacht
+Mode	Modus
+Mode de compatibilité	Kompatibilitätsmodus
+Noir et vert du logo	Schwarz und Grün des Logos
+Noir profond et bleu vif	Tiefes Schwarz und leuchtendes Blau
+Noir, blanc, bordures marquées	Schwarz, Weiß, kräftige Ränder
+OpenGL (3D, shaders, lumières 2D)	OpenGL (3D, Shader, 2D-Lichter)
+Ouvre le panneau MEX Agent sur ses réglages de connexion.\nLes clés sont enregistrées sur cet ordinateur, jamais dans le projet.	Öffnet den Bereich MEX Agent mit seinen Verbindungseinstellungen.\nSchlüssel werden auf diesem Computer gespeichert, nie im Projekt.
+Panel	
+Panneau « Sortie »	Bereich „Ausgabe“
+Personnalisé	Benutzerdefiniert
+Personnalisée	Benutzerdefiniert
+Pilote de rendu	Rendering-Treiber
+Position	Position
+Préférences de l'éditeur	Editor-Einstellungen
+Retire les espaces en fin de ligne et termine le fichier par une seule ligne vide.	Entfernt Leerzeichen am Zeilenende und beendet die Datei mit genau einer Leerzeile.
+Rétablir les réglages d'origine	Ursprüngliche Einstellungen wiederherstellen
+Script et jeu	Skript und Spiel
+Taille des miniatures	Größe der Vorschaubilder
+Taille du texte	Textgröße
+Taille du texte du code	Textgröße des Codes
+Thème du code	Code-Design
+Timer	
+Toujours au-dessus des autres fenêtres	Immer über anderen Fenstern
+Utilisé en ce moment : %s%s. Un autre choix est pris en compte au prochain démarrage de MEX. « Automatique » prend OpenGL si le pilote de la carte graphique est fiable.	Derzeit verwendet: %s%s. Eine andere Wahl gilt ab dem nächsten Start von MEX. „Automatisch“ nimmt OpenGL, wenn der Grafiktreiber zuverlässig ist.
+Vert sombre	Dunkelgrün
+Violet et rose	Violett und Rosa
+Vos couleurs de fond et d'accent	Deine Hintergrund- und Akzentfarben
+X, Y en pixels	X, Y in Pixeln
+« Automatique » suit la densité de l'écran et réduit l'interface (jusqu'à 75 %%) quand la fenêtre ou l'écran sont petits. Le texte et les icônes sont vectoriels : ils restent nets à toutes les échelles.	„Automatisch“ folgt der Bildschirmdichte und verkleinert die Oberfläche (bis auf 75 %%), wenn Fenster oder Bildschirm klein sind. Text und Symbole sind vektorbasiert: Sie bleiben in jeder Größe scharf.
+%s   %.0f i/s   %d éléments dessinés	%s   %.0f B/s   %d Elemente gezeichnet
+Arrêter (F8)	Stoppen (F8)
+Aucune texture : tuiles de couleur. Assignez une image d'atlas à la propriété « texture ».	Keine Textur: farbige Kacheln. Weise der Eigenschaft „texture“ ein Atlasbild zu.
+Centrer	Zentrieren
+Centrer la vue sur la sélection (F)	Ansicht auf Auswahl zentrieren (F)
+Déplacer	Verschieben
+Effacer les tuiles	Kacheln löschen
+Gauche : poser\nDroit : effacer\nMolette : zoom\nMilieu : déplacer la vue	Links: setzen\nRechts: löschen\nMausrad: Zoom\nMitte: Ansicht verschieben
+Lancer la scène courante (F6)	Aktuelle Szene starten (F6)
+Le jeu n'est pas lancé.	Das Spiel läuft nicht.
+Le jeu tourne dans sa propre fenêtre.	Das Spiel läuft in einem eigenen Fenster.
+Pas de la grille	Rasterabstand
+Peindre les tuiles	Kacheln malen
+Pivoter	Drehen
+Relancer	Neu starten
+Tout effacer	Alles löschen
+Tuile %d	Kachel %d
+Tuile %d  (%d x %d px)	Kachel %d  (%d x %d px)
+Tuiles	Kacheln
+Vue 3D	3D-Ansicht
+Zoom 100 %%	Zoom 100 %%
+Échelle	Skalieren
+Éditeur > Préférences : taille, position et mode de la fenêtre du jeu.	Editor > Einstellungen: Größe, Position und Modus des Spielfensters.
+Activer OpenGL	OpenGL aktivieren
+Arrière	Hinten
+Clic : vue arrière (-Z)	Klick: Ansicht von hinten (-Z)
+Clic : vue de dessous (-Y)	Klick: Ansicht von unten (-Y)
+Clic : vue de dessus (+Y)	Klick: Ansicht von oben (+Y)
+Clic : vue de droite (+X)	Klick: Ansicht von rechts (+X)
+Clic : vue de face (+Z)	Klick: Ansicht von vorne (+Z)
+Clic : vue de gauche (-X)	Klick: Ansicht von links (-X)
+Clic droit : orbite   Maj + clic droit : déplacer   Molette : zoom	Rechtsklick: umkreisen   Umschalt + Rechtsklick: verschieben   Mausrad: Zoom
+Dessous	Unten
+Dessus	Oben
+Droite	Rechts
+Enregistre le pilote de rendu OpenGL dans les préférences.\nIl est pris en compte au prochain démarrage de MEX.	Speichert den Rendering-Treiber OpenGL in den Einstellungen.\nEr gilt ab dem nächsten Start von MEX.
+Face	Vorne
+Gauche	Links
+Glisser : tourner la vue	Ziehen: Ansicht drehen
+Glisser : tourner la vue   Clic sur un axe : vue alignée sur cet axe	Ziehen: Ansicht drehen   Klick auf eine Achse: Ansicht an dieser Achse ausrichten
+Local	Lokal
+Orthogonale	Orthogonal
+Pas de l'aimant	Schrittweite des Magneten
+Perspective	Perspektive
+Projection et vues prédéfinies	Projektion und vordefinierte Ansichten
+Repère d'orientation	Orientierungsanzeige
+Si l'image devient mauvaise avec OpenGL : Éditeur > Préférences > Mode de compatibilité, ou lancez MEX avec l'option --sans-echec.	Wenn das Bild mit OpenGL schlecht wird: Editor > Einstellungen > Kompatibilitätsmodus, oder starte MEX mit der Option --sans-echec.
+Vue	Ansicht
+Agrandir	Maximieren
+du système	
+Image décalée, coupée, lente ou qui scintille : passez en mode de compatibilité (barre de titre du système, rendu le plus sûr).	Bild verschoben, abgeschnitten, langsam oder flackernd: Wechsle in den Kompatibilitätsmodus (Titelleiste des Systems, sicherstes Rendering).
+intégrée	
+L'affichage est-il correct ?	Ist die Anzeige korrekt?
+La barre de titre du système est en place.	Die Titelleiste des Systems ist aktiv.
+La vue 3D, les shaders et les lumières 2D ont besoin d'OpenGL : ils restent désactivés dans ce mode. Tout se règle dans Éditeur > Préférences.	Die 3D-Ansicht, Shader und 2D-Lichter brauchen OpenGL: Sie bleiben in diesem Modus deaktiviert. Alles lässt sich unter Editor > Einstellungen ändern.
+Le pilote de rendu le plus sûr sera utilisé au prochain démarrage : fermez MEX puis relancez-le.	Der sicherste Rendering-Treiber wird beim nächsten Start verwendet: Schließe MEX und starte es neu.
+Oui, tout va bien	Ja, alles in Ordnung
+Plus tard	Später
+Préférences : pilote de rendu «	
+Quitter MEX	MEX beenden
+Restaurer	Wiederherstellen
+Réduire	Minimieren
+», barre de titre	

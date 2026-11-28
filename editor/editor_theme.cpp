@@ -1,11 +1,14 @@
 // Apparence de l'éditeur : thèmes, échelle de l'interface, préférences de l'utilisateur.
 #include "editor_node.h"
 
+#include "editor_code_tools.h"
+
 #include "core/io/config_file.h"
 #include "core/io/file_access.h"
 #include "core/object/class_db.h"
 #include "core/string/ustring.h"
 #include "editor_agent.h"
+#include "editor_i18n.h"
 #include "editor_ui.h"
 #include "servers/display_server.h"
 
@@ -103,8 +106,32 @@ void EditorNode::_load_prefs() {
 			pref_thumbnail_size = (float)config.get_value("fichiers", "taille_des_miniatures", Variant((double)pref_thumbnail_size)).as_float();
 			pref_files_grid = config.get_value("fichiers", "grille", Variant(pref_files_grid)).as_bool();
 			pref_code_font_size = (float)config.get_value("script", "taille_du_texte", Variant((double)pref_code_font_size)).as_float();
+			pref_code_theme = config.get_value("script", "theme", Variant(pref_code_theme)).as_string();
+			pref_code_line_numbers = config.get_value("script", "numeros_de_ligne", Variant(pref_code_line_numbers)).as_bool();
+			pref_code_minimap = config.get_value("script", "mini_carte", Variant(pref_code_minimap)).as_bool();
+			pref_code_word_wrap = config.get_value("script", "retour_a_la_ligne", Variant(pref_code_word_wrap)).as_bool();
+			pref_code_whitespace = config.get_value("script", "espaces_visibles", Variant(pref_code_whitespace)).as_bool();
+			pref_code_folding = config.get_value("script", "pliage", Variant(pref_code_folding)).as_bool();
+			pref_code_pairs = config.get_value("script", "fermer_les_paires", Variant(pref_code_pairs)).as_bool();
+			pref_code_autocomplete = config.get_value("script", "completion", Variant(pref_code_autocomplete)).as_bool();
+			pref_code_problems = config.get_value("script", "liste_des_problemes", Variant(pref_code_problems)).as_bool();
+			pref_code_tab_size = (int)config.get_value("script", "largeur_de_tabulation", Variant((int64_t)pref_code_tab_size)).as_int();
+			pref_code_tidy_on_save = config.get_value("script", "nettoyer_a_l_enregistrement", Variant(pref_code_tidy_on_save)).as_bool();
+			pref_code_fix_on_save = config.get_value("script", "corriger_a_l_enregistrement", Variant(pref_code_fix_on_save)).as_bool();
+			pref_code_format_on_save = config.get_value("script", "mettre_en_forme_a_l_enregistrement", Variant(pref_code_format_on_save)).as_bool();
 			pref_save_on_run = config.get_value("execution", "enregistrer_avant_de_lancer", Variant(pref_save_on_run)).as_bool();
 			pref_clear_output_on_run = config.get_value("execution", "vider_la_sortie", Variant(pref_clear_output_on_run)).as_bool();
+			pref_run_mode = (int)config.get_value("execution", "mode", Variant((int64_t)pref_run_mode)).as_int();
+			pref_run_size = (int)config.get_value("execution", "taille", Variant((int64_t)pref_run_size)).as_int();
+			pref_run_width = (int)config.get_value("execution", "largeur", Variant((int64_t)pref_run_width)).as_int();
+			pref_run_height = (int)config.get_value("execution", "hauteur", Variant((int64_t)pref_run_height)).as_int();
+			pref_run_placement = (int)config.get_value("execution", "placement", Variant((int64_t)pref_run_placement)).as_int();
+			pref_run_x = (int)config.get_value("execution", "x", Variant((int64_t)pref_run_x)).as_int();
+			pref_run_y = (int)config.get_value("execution", "y", Variant((int64_t)pref_run_y)).as_int();
+			pref_run_window_mode = (int)config.get_value("execution", "mode_de_fenetre", Variant((int64_t)pref_run_window_mode)).as_int();
+			pref_run_on_top = config.get_value("execution", "toujours_visible", Variant(pref_run_on_top)).as_bool();
+			pref_run_splash = config.get_value("execution", "ecran_de_demarrage", Variant(pref_run_splash)).as_bool();
+			pref_language = config.get_value("interface", "langue", Variant(pref_language)).as_string();
 			pref_display_checked = config.get_value("affichage", "configuration_validee", Variant(pref_display_checked)).as_string();
 		}
 	}
@@ -150,8 +177,32 @@ void EditorNode::_save_prefs() {
 	config.set_value("fichiers", "taille_des_miniatures", Variant((double)pref_thumbnail_size));
 	config.set_value("fichiers", "grille", Variant(pref_files_grid));
 	config.set_value("script", "taille_du_texte", Variant((double)pref_code_font_size));
+	config.set_value("script", "theme", Variant(pref_code_theme));
+	config.set_value("script", "numeros_de_ligne", Variant(pref_code_line_numbers));
+	config.set_value("script", "mini_carte", Variant(pref_code_minimap));
+	config.set_value("script", "retour_a_la_ligne", Variant(pref_code_word_wrap));
+	config.set_value("script", "espaces_visibles", Variant(pref_code_whitespace));
+	config.set_value("script", "pliage", Variant(pref_code_folding));
+	config.set_value("script", "fermer_les_paires", Variant(pref_code_pairs));
+	config.set_value("script", "completion", Variant(pref_code_autocomplete));
+	config.set_value("script", "liste_des_problemes", Variant(pref_code_problems));
+	config.set_value("script", "largeur_de_tabulation", Variant((int64_t)pref_code_tab_size));
+	config.set_value("script", "nettoyer_a_l_enregistrement", Variant(pref_code_tidy_on_save));
+	config.set_value("script", "corriger_a_l_enregistrement", Variant(pref_code_fix_on_save));
+	config.set_value("script", "mettre_en_forme_a_l_enregistrement", Variant(pref_code_format_on_save));
 	config.set_value("execution", "enregistrer_avant_de_lancer", Variant(pref_save_on_run));
 	config.set_value("execution", "vider_la_sortie", Variant(pref_clear_output_on_run));
+	config.set_value("execution", "mode", Variant((int64_t)pref_run_mode));
+	config.set_value("execution", "taille", Variant((int64_t)pref_run_size));
+	config.set_value("execution", "largeur", Variant((int64_t)pref_run_width));
+	config.set_value("execution", "hauteur", Variant((int64_t)pref_run_height));
+	config.set_value("execution", "placement", Variant((int64_t)pref_run_placement));
+	config.set_value("execution", "x", Variant((int64_t)pref_run_x));
+	config.set_value("execution", "y", Variant((int64_t)pref_run_y));
+	config.set_value("execution", "mode_de_fenetre", Variant((int64_t)pref_run_window_mode));
+	config.set_value("execution", "toujours_visible", Variant(pref_run_on_top));
+	config.set_value("execution", "ecran_de_demarrage", Variant(pref_run_splash));
+	config.set_value("interface", "langue", Variant(pref_language));
 	config.set_value("fenetre", get_title_bar_preference_key(), Variant(pref_custom_title_bar));
 	config.set_value("affichage", "pilote_de_rendu", Variant(pref_render_driver));
 	if (pref_display_checked != "*") {
@@ -289,6 +340,10 @@ void EditorNode::_apply_style() {
 	// jusqu'à les faire disparaître en tirant sur une séparation.
 	style.WindowMinSize = ImVec2(150, 96);
 	style.ScaleAllSizes(ui_scale);
+	// Dear ImGui trace la croix de fermeture des fenêtres et quelques traits avec une épaisseur
+	// de « (int)_MainScale » pixels : sous 100 % d'échelle (80 % sur un petit écran), cela donne
+	// zéro et la croix disparaît. On garde donc au moins 1.
+	style._MainScale = std::max(style._MainScale, 1.0f);
 	style.FontSizeBase = pref_font_size;
 	style.FontScaleDpi = ui_scale;
 
@@ -423,6 +478,7 @@ const char *EditorNode::_class_icon(const String &p_class) {
 		{ "Marker3D", ICON_NODE_MARKER },
 		{ "MeshInstance3D", ICON_NODE_MESH },
 		{ "Skeleton3D", ICON_NODE_MESH },
+		{ "BoneAttachment3D", ICON_NODE_MESH },
 		{ "OmniLight3D", ICON_NODE_OMNI },
 		{ "Panel", ICON_NODE_PANEL },
 		{ "PanelContainer", ICON_NODE_PANEL },
@@ -472,8 +528,8 @@ static int _file_kind(const String &p_path) {
 	if (ext == "scn") {
 		return 1;
 	}
-	if (ext == "mx") {
-		return 2;
+	if (ext == "mx" || ext == "lua" || ext == "js" || ext == "py" || ext == "cs") {
+		return 2; // scripts : MexScript et les langages du pont
 	}
 	if (ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "bmp" || ext == "tga" || ext == "gif") {
 		return 3;
@@ -579,11 +635,11 @@ void EditorNode::_draw_preferences() {
 			dl->AddRectFilled(ImVec2(pos.x + ES(7), y), ImVec2(pos.x + ES(19), y + ES(3)), u32(fg, line == 0 ? 0.9f : 0.35f), ES(2));
 		}
 		dl->AddRectFilled(ImVec2(end.x - ES(46), pos.y + ES(10)), ImVec2(end.x - ES(10), pos.y + ES(24)), u32(p_accent), ES(4));
-		dl->AddText(ImVec2(pos.x + ES(36), pos.y + ES(30)), u32(fg), p_name);
+		dl->AddText(ImVec2(pos.x + ES(36), pos.y + ES(30)), u32(fg), TR(p_name).c_str());
 		if (p_description) {
 			ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 0.82f);
 			const ImVec4 clip(pos.x + ES(36), pos.y, end.x - ES(6), end.y);
-			dl->AddText(nullptr, 0.0f, ImVec2(pos.x + ES(36), pos.y + ES(50)), u32(fg, 0.6f), p_description, nullptr, 0.0f, &clip);
+			dl->AddText(nullptr, 0.0f, ImVec2(pos.x + ES(36), pos.y + ES(50)), u32(fg, 0.6f), TR(p_description).c_str(), nullptr, 0.0f, &clip);
 			ImGui::PopFont();
 		}
 		if (current || hovered) {
@@ -601,7 +657,8 @@ void EditorNode::_draw_preferences() {
 	for (const ThemeDef &theme : _themes()) {
 		theme_card(theme.name, theme.description, theme.base, theme.accent);
 	}
-	theme_card(THEME_CUSTOM, "Vos couleurs de fond et d'accent", pref_custom_base, pref_accent);
+	const String custom_description = TR("Vos couleurs de fond et d'accent");
+	theme_card(THEME_CUSTOM, custom_description.c_str(), pref_custom_base, pref_accent);
 
 	ImGui::Spacing();
 	const float label_w = ES(210);
@@ -638,7 +695,7 @@ void EditorNode::_draw_preferences() {
 	row("Échelle de l'interface");
 	const float automatic = _get_auto_ui_scale();
 	const float scales[] = { 0.0f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f };
-	const String auto_label = vformat("Automatique (%d %%)", (int)std::lround(automatic * 100.0f));
+	const String auto_label = vformat(TR("Automatique (%d %%)").c_str(), (int)std::lround(automatic * 100.0f));
 	const String current_label = pref_ui_scale <= 0.0f ? auto_label : vformat("%d %%", (int)std::lround(pref_ui_scale * 100.0f));
 	ImGui::SetNextItemWidth(ES(260));
 	if (ImGui::BeginCombo("##scale", current_label.c_str())) {
@@ -746,11 +803,149 @@ void EditorNode::_draw_preferences() {
 			changed |= ImGui::IsItemDeactivatedAfterEdit();
 		}
 	}
+	row("Thème du code");
+	{
+		const bool automatic = pref_code_theme.empty() || pref_code_theme == "Automatique" || !CodeTools::find_theme(pref_code_theme);
+		ImGui::SetNextItemWidth(ES(260));
+		if (ImGui::BeginCombo("##code_theme", automatic ? "Automatique" : pref_code_theme.c_str())) {
+			if (ImGui::Selectable("Automatique (suit le thème de l'éditeur)", automatic)) {
+				pref_code_theme = "Automatique";
+				changed = true;
+			}
+			for (const CodeTools::Theme &theme : CodeTools::get_themes()) {
+				if (ImGui::Selectable((String(theme.name) + "   " + (theme.dark ? TR("(sombre)") : TR("(clair)"))).c_str(), pref_code_theme == theme.name)) {
+					pref_code_theme = theme.name;
+					changed = true;
+				}
+			}
+			ImGui::EndCombo();
+		}
+	}
+	row("Affichage du code");
+	changed |= ImGui::Checkbox("Numéros de ligne##code_ln", &pref_code_line_numbers);
+	ImGui::SameLine();
+	changed |= ImGui::Checkbox("Mini-carte##code_mm", &pref_code_minimap);
+	ImGui::SameLine();
+	changed |= ImGui::Checkbox("Pliage des blocs##code_fold", &pref_code_folding);
+	row("");
+	changed |= ImGui::Checkbox("Retour à la ligne automatique##code_wrap", &pref_code_word_wrap);
+	ImGui::SameLine();
+	changed |= ImGui::Checkbox("Espaces visibles##code_ws", &pref_code_whitespace);
+	row("Largeur d'une tabulation");
+	ImGui::SetNextItemWidth(ES(140));
+	ImGui::SliderInt("##code_tab", &pref_code_tab_size, 2, 8, "%d colonnes");
+	changed |= ImGui::IsItemDeactivatedAfterEdit();
+	row("Aide à la saisie");
+	changed |= ImGui::Checkbox("Complétion automatique##code_ac", &pref_code_autocomplete);
+	ImGui::SameLine();
+	changed |= ImGui::Checkbox("Fermer parenthèses et guillemets##code_pairs", &pref_code_pairs);
+	row("");
+	changed |= ImGui::Checkbox("Liste des problèmes sous le code##code_pb", &pref_code_problems);
+	row("À l'enregistrement");
+	changed |= ImGui::Checkbox("Nettoyer les fins de ligne##code_tidy", &pref_code_tidy_on_save);
+	ImGui::SetItemTooltip("Retire les espaces en fin de ligne et termine le fichier par une seule ligne vide.");
+	row("");
+	changed |= ImGui::Checkbox("Appliquer les corrections sûres##code_fix", &pref_code_fix_on_save);
+	ImGui::SetItemTooltip("MexScript : deux-points oublié, point-virgule en trop, « function » au lieu de « func »...\nLes corrections qui pourraient changer le sens du code ne sont jamais automatiques.");
+	row("");
+	changed |= ImGui::Checkbox("Mettre en forme le document##code_fmt", &pref_code_format_on_save);
+	ImGui::SetItemTooltip("MexScript : indentation, espaces autour des opérateurs, lignes vides entre les fonctions.");
 	row("Avant de lancer le jeu");
 	changed |= ImGui::Checkbox("Enregistrer la scène et le script##save_on_run", &pref_save_on_run);
 	ImGui::SetItemTooltip("Décoché : le jeu se lance avec les fichiers tels qu'ils sont sur le disque.");
 	row("Panneau « Sortie »");
 	changed |= ImGui::Checkbox("Le vider à chaque lancement##clear_output", &pref_clear_output_on_run);
+
+	// --- Fenêtre du jeu ---
+	ImGui::SeparatorText(ICON_DOCK_GAME "  Fenêtre du jeu");
+	row("Le jeu se lance");
+	ImGui::SetNextItemWidth(ES(300));
+	changed |= ImGui::Combo("##run_mode", &pref_run_mode, "Dans sa propre fenêtre\0Dans le panneau « Jeu » de l'éditeur\0");
+	ImGui::SetItemTooltip("Dans sa propre fenêtre : le jeu tourne comme une fois exporté, à côté de l'éditeur.\nDans le panneau « Jeu » : il est affiché dans l'éditeur (pause, moniteur, MEX Agent).");
+	if (pref_run_mode == 0) {
+		row("Taille");
+		ImGui::SetNextItemWidth(ES(300));
+		changed |= ImGui::Combo("##run_size", &pref_run_size, "Celle du projet\0Personnalisée\0");
+		if (pref_run_size == 1) {
+			row("");
+			ImGui::SetNextItemWidth(ES(110));
+			changed |= ImGui::InputInt("##run_w", &pref_run_width, 0);
+			ImGui::SameLine();
+			ImGui::TextUnformatted("×");
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(ES(110));
+			changed |= ImGui::InputInt("##run_h", &pref_run_height, 0);
+			ImGui::SameLine();
+			if (ImGui::BeginCombo("##run_presets", "Tailles courantes", ImGuiComboFlags_NoPreview)) {
+				static const int sizes[][2] = { { 640, 360 }, { 960, 540 }, { 1280, 720 }, { 1600, 900 }, { 1920, 1080 }, { 720, 1280 }, { 1080, 1920 }, { 2340, 1080 } };
+				for (const int *size : sizes) {
+					if (ImGui::Selectable(vformat("%d × %d", size[0], size[1]).c_str())) {
+						pref_run_width = size[0];
+						pref_run_height = size[1];
+						changed = true;
+					}
+				}
+				ImGui::EndCombo();
+			}
+			pref_run_width = std::clamp(pref_run_width, 160, 7680);
+			pref_run_height = std::clamp(pref_run_height, 120, 4320);
+		}
+		row("Mode");
+		ImGui::SetNextItemWidth(ES(300));
+		changed |= ImGui::Combo("##run_window_mode", &pref_run_window_mode, "Fenêtrée\0Agrandie\0Plein écran\0");
+		row("Position");
+		ImGui::SetNextItemWidth(ES(300));
+		changed |= ImGui::Combo("##run_placement", &pref_run_placement, "Au centre de l'écran\0En haut à gauche\0Personnalisée\0");
+		if (pref_run_placement == 2) {
+			row("");
+			ImGui::SetNextItemWidth(ES(110));
+			changed |= ImGui::InputInt("##run_x", &pref_run_x, 0);
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(ES(110));
+			changed |= ImGui::InputInt("##run_y", &pref_run_y, 0);
+			ImGui::SameLine();
+			ImGui::TextDisabled("X, Y en pixels");
+		}
+		row("");
+		changed |= ImGui::Checkbox("Toujours au-dessus des autres fenêtres##run_top", &pref_run_on_top);
+		row("");
+		changed |= ImGui::Checkbox("Afficher l'écran de démarrage##run_splash", &pref_run_splash);
+		ImGui::SetItemTooltip("Décoché : le jeu lancé depuis l'éditeur démarre tout de suite.\nLe jeu exporté suit le réglage du projet (Projet > Paramètres du projet > Démarrage).");
+	}
+
+	// --- Langue ---
+	ImGui::SeparatorText(ICON_GLOBE "  Langue");
+	row("Langue de l'interface");
+	ImGui::SetNextItemWidth(ES(300));
+	{
+		String current_name = pref_language == "auto" ? String("Celle du système") : pref_language;
+		for (const EditorI18n::Language &language : EditorI18n::get_languages()) {
+			if (language.code == pref_language) {
+				current_name = language.name;
+			}
+		}
+		if (ImGui::BeginCombo("##language", current_name.c_str())) {
+			String chosen;
+			if (ImGui::Selectable("Celle du système", pref_language == "auto")) {
+				chosen = "auto";
+			}
+			for (const EditorI18n::Language &language : EditorI18n::get_languages()) {
+				const String label = language.code == "fr" ? language.name : vformat("%s   (%d textes)", language.name.c_str(), language.count);
+				if (ImGui::Selectable(label.c_str(), pref_language == language.code)) {
+					chosen = language.code;
+				}
+			}
+			ImGui::EndCombo();
+			if (!chosen.empty()) {
+				_defer([this, chosen]() {
+					pref_language = chosen;
+					_apply_language();
+					_save_prefs();
+				});
+			}
+		}
+	}
+	ImGui::SetItemTooltip("Les textes non traduits restent en français.\nAjouter une langue : un fichier <code>.txt dans le dossier « langues » à côté de l'éditeur\n(modèle : editor/langues/modele.txt, voir le manuel).");
 
 	// --- MEX Agent ---
 	ImGui::SeparatorText(ICON_CHATBOT "  MEX Agent");
@@ -774,8 +969,31 @@ void EditorNode::_draw_preferences() {
 		pref_thumbnails = true;
 		pref_thumbnail_size = 72.0f;
 		pref_code_font_size = 0.0f;
+		pref_code_theme = "Automatique";
+		pref_code_line_numbers = true;
+		pref_code_minimap = true;
+		pref_code_word_wrap = false;
+		pref_code_whitespace = false;
+		pref_code_folding = true;
+		pref_code_pairs = true;
+		pref_code_autocomplete = true;
+		pref_code_problems = true;
+		pref_code_tab_size = 4;
+		pref_code_tidy_on_save = true;
+		pref_code_fix_on_save = false;
+		pref_code_format_on_save = false;
 		pref_save_on_run = true;
 		pref_clear_output_on_run = false;
+		pref_run_mode = 0;
+		pref_run_size = 0;
+		pref_run_width = 1280;
+		pref_run_height = 720;
+		pref_run_placement = 0;
+		pref_run_x = 80;
+		pref_run_y = 80;
+		pref_run_window_mode = 0;
+		pref_run_on_top = false;
+		pref_run_splash = true;
 		pref_render_driver = "auto";
 		{
 			// Barre de titre : réglage d'origine du système (intégrée sous Windows et Linux).

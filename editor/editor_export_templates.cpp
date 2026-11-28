@@ -134,10 +134,10 @@ bool extract_zip_entry(const std::vector<uint8_t> &p_data, const ZipEntry &p_ent
 	return true;
 }
 
-const char *const TEMPLATE_IDS[] = { "windows-x86_64", "linux-x86_64", "macos-universal", "web-wasm32" };
+const char *const TEMPLATE_IDS[] = { "windows-x86_64", "linux-x86_64", "macos-universal", "web-wasm32", "android" };
 
 String template_file_name(const String &p_id) {
-	return p_id == "windows-x86_64" ? "mex-jeu.exe" : (p_id == "web-wasm32" ? "mex-jeu.js" : "mex-jeu");
+	return p_id == "windows-x86_64" ? "mex-jeu.exe" : (p_id == "web-wasm32" ? "mex-jeu.js" : (p_id == "android" ? "mex-jeu.apk" : "mex-jeu"));
 }
 
 } // namespace

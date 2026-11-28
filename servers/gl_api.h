@@ -1,4 +1,6 @@
 // Accès minimal à OpenGL 2.1 (+ framebuffer objects), sans en-têtes système ni bibliothèque
+// (Le même accès sert à OpenGL ES 2 et à WebGL : navigateur, Android. Les fonctions propres
+// au bureau sont alors absentes, le moteur 3D s'en passe.)
 // à lier : les fonctions sont résolues à l'exécution par SDL_GL_GetProcAddress, dans le
 // contexte créé par le moteur de rendu « opengl » de SDL. Le même code tourne ainsi sous
 // Windows (WGL), Linux (GLX/EGL) et macOS (profil 2.1 « legacy »).
@@ -144,7 +146,7 @@ enum : GLenum {
 	X(void, Viewport, (GLint, GLint, GLsizei, GLsizei)) \
 	X(void, Scissor, (GLint, GLint, GLsizei, GLsizei)) \
 	X(void, ClearColor, (GLfloat, GLfloat, GLfloat, GLfloat)) \
-	X(void, ClearDepth, (GLdouble)) \
+	O(void, ClearDepth, (GLdouble)) \
 	X(void, Clear, (GLbitfield)) \
 	X(void, DepthFunc, (GLenum)) \
 	X(void, DepthMask, (GLboolean)) \
@@ -156,12 +158,12 @@ enum : GLenum {
 	X(void, LineWidth, (GLfloat)) \
 	X(void, DrawArrays, (GLenum, GLint, GLsizei)) \
 	X(void, DrawElements, (GLenum, GLsizei, GLenum, const void *)) \
-	X(void, DrawBuffer, (GLenum)) \
-	X(void, ReadBuffer, (GLenum)) \
-	X(void, PushAttrib, (GLbitfield)) \
-	X(void, PopAttrib, (void)) \
-	X(void, PushClientAttrib, (GLbitfield)) \
-	X(void, PopClientAttrib, (void)) \
+	O(void, DrawBuffer, (GLenum)) \
+	O(void, ReadBuffer, (GLenum)) \
+	O(void, PushAttrib, (GLbitfield)) \
+	O(void, PopAttrib, (void)) \
+	O(void, PushClientAttrib, (GLbitfield)) \
+	O(void, PopClientAttrib, (void)) \
 	X(void, PixelStorei, (GLenum, GLint)) \
 	X(void, GenTextures, (GLsizei, GLuint *)) \
 	X(void, DeleteTextures, (GLsizei, const GLuint *)) \
@@ -211,6 +213,9 @@ enum : GLenum {
 	F(void, BindRenderbuffer, (GLenum, GLuint)) \
 	F(void, RenderbufferStorage, (GLenum, GLenum, GLsizei, GLsizei)) \
 	O(void, GenerateMipmap, (GLenum)) \
+	O(void, ClearDepthf, (GLfloat)) \
+	O(GLboolean, IsEnabled, (GLenum)) \
+	O(void, GetFloatv, (GLenum, GLfloat *)) \
 	O(void, BlendFuncSeparate, (GLenum, GLenum, GLenum, GLenum)) \
 	O(void, BlendEquation, (GLenum)) \
 	O(void, GetActiveUniform, (GLuint, GLuint, GLsizei, GLsizei *, GLint *, GLenum *, GLchar *)) \

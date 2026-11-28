@@ -1,4 +1,4 @@
-# Compile MEX pour Linux, Windows, macOS et le web, puis publie les fichiers dans les
+# Compile MEX pour Linux, Windows, macOS, le web et Android, puis publie les fichiers dans les
 # « Releases » du dépôt GitHub : sous Windows et Linux, l'éditeur tient en un seul fichier.
 #
 # - Envoi sur la branche principale (main ou master) : les archives remplacent celles
@@ -148,8 +148,9 @@ jobs:
           cmake --build build
           mkdir -p dist
           cp build/bin/mex* dist/
-          # Le programme d'essais du protocole de MEX Agent n'est pas publié.
-          rm -f dist/mex-essais-agent*
+          # Les programmes d'essais (protocole de MEX Agent, outils de l'éditeur de code) ne
+          # sont pas publiés.
+          rm -f dist/mex-essais-*
           # Retire les symboles de débogage : exécutables plus légers.
           strip dist/mex*
 
@@ -181,6 +182,38 @@ jobs:
           "$essais" > essais-agent.log 2>&1 || { cat essais-agent.log; echo "::error::Échec des essais du protocole de MEX Agent"; exit 1; }
           tail -n 1 essais-agent.log
           rm -f essais-agent.log
+
+      # Éditeur de code : mise en forme, vérification, corrections, complétion, thèmes. Les
+      # scripts des projets d'exemple sont relus : mis en forme, ils doivent encore compiler.
+      - name: Essais des outils de l'éditeur de code
+        run: |
+          essais=build/bin/mex-essais-code
+          [ "$RUNNER_OS" = "macOS" ] && essais="build-$(uname -m)/bin/mex-essais-code"
+          "$essais" projects tests/essais > essais-code.log 2>&1 || { cat essais-code.log; echo "::error::Échec des essais de l'éditeur de code"; exit 1; }
+          tail -n 1 essais-code.log
+          rm -f essais-code.log
+
+      # Outils d'exportation : SHA-256, CRC-32, signature RSA des paquets Android, création de
+      # clé, images PNG, icônes ICO et ICNS, identifiants de paquet.
+      - name: Essais des outils d'exportation
+        run: |
+          essais=build/bin/mex-essais-export
+          [ "$RUNNER_OS" = "macOS" ] && essais="build-$(uname -m)/bin/mex-essais-export"
+          "$essais" > essais-export.log 2>&1 || { cat essais-export.log; echo "::error::Échec des essais des outils d'exportation"; exit 1; }
+          tail -n 1 essais-export.log
+          rm -f essais-export.log
+
+      # Scripts Lua, JavaScript, Python et C# : chaque langage dont l'outil est installé sur la
+      # machine est essayé, les autres sont signalés « ABSENT ». Un échec donne un
+      # avertissement et n'arrête pas la publication.
+      - name: Essais des langages de script (outils de la machine)
+        continue-on-error: true
+        run: |
+          essais=build/bin/mex-essais-pont
+          [ "$RUNNER_OS" = "macOS" ] && essais="build-$(uname -m)/bin/mex-essais-pont"
+          "$essais" tests/pont > essais-pont.log 2>&1 || { cat essais-pont.log; echo "::warning::Échec des essais des langages de script"; }
+          grep -a "OUTIL\|ABSENT\|BILAN" essais-pont.log || true
+          rm -f essais-pont.log
 
       - name: Dépendances de l'exécutable
         run: |
@@ -218,6 +251,8 @@ jobs:
           # Sans écran il n'y a pas d'OpenGL : la démo 3D doit tourner quand même (scripts et
           # physique), le moteur se contentant d'avertir que le rendu 3D est désactivé.
           essai dist/mex-jeu --path projects/demo3d --quit-after 120
+          # « La Crypte » : modèles glTF texturés, squelettes animés, scripts du jeu de tir.
+          essai dist/mex-jeu --path projects/fps --quit-after 120
           essai dist/mex -e --path projects/demo3d --quit-after 30
           # Éditeur lancé hors d'un projet : page d'accueil (gestionnaire de projets).
           mkdir -p vide
@@ -239,6 +274,16 @@ jobs:
           fi
           test -s demo3d.bmp
           rm -f demo3d.bmp essai3d.log
+          # Le jeu de tir : personnages animés, textures des modèles, attaches d'os.
+          xvfb-run -a -s "-screen 0 1280x720x24" dist/mex-jeu --path projects/fps \
+            --quit-after 90 --screenshot crypte.bmp > essai-crypte.log 2>&1 || { cat essai-crypte.log; exit 1; }
+          cat essai-crypte.log
+          if grep -Eq "ERREUR|OpenGL indisponible" essai-crypte.log; then
+            echo "::error::« La Crypte » ne s'est pas lancée correctement"
+            exit 1
+          fi
+          test -s crypte.bmp
+          rm -f crypte.bmp essai-crypte.log
 
       # L'éditeur converse avec un faux service qui imite LM Studio, Ollama, OpenAI et Anthropic :
       # adresses saisies de toutes les façons, modèles sans outils, pannes, scénario avec outils.
@@ -296,11 +341,69 @@ jobs:
           path: dist/mex-jeu.js
           if-no-files-found: error
 
+  # Modèle d'export Android : un paquet « mex-jeu.apk » non signé (moteur et SDL2 pour ARM 64 et
+  # 32 bits et x86-64, activité Java). L'éditeur y ajoute le jeu puis le signe, sans outil Android.
+  android:
+    name: Android (modèle d'export)
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Récupération des sources
+        uses: actions/checkout@v7
+
+      # d8 (build-tools 34.0.0) refuse les classes du javac d'un JDK 21 : JDK 17.
+      - name: Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Le SDK et le NDK sont fournis avec la machine ; ce qui manque est installé.
+      - name: SDK et NDK Android
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build zip
+          : "${ANDROID_HOME:=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt2" ]; then
+            yes | "$sdkmanager" --licenses > /dev/null || true
+            "$sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+          fi
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [ -z "$ndk" ] || [ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]; then
+            "$sdkmanager" "ndk;26.3.11579264"
+            ndk="$ANDROID_HOME/ndk/26.3.11579264"
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "SDK : $ANDROID_HOME ; NDK : $ndk"
+
+      - name: Compilation
+        run: |
+          MEX_VERSION="$VERSION" bash platform/android/construire_modele.sh "$PWD/build-android"
+          mkdir -p dist
+          cp build-android/mex-jeu.apk dist/
+          ls -l dist
+          unzip -l dist/mex-jeu.apk
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l dist/mex-jeu.apk | grep -q "lib/$abi/libmain.so" || { echo "::error::libmain.so manque pour $abi"; exit 1; }
+          done
+
+      - name: Envoi du modèle Android
+        uses: actions/upload-artifact@v7
+        with:
+          name: binaires-android
+          path: dist/mex-jeu.apk
+          if-no-files-found: error
+
   # Réunit les exécutables de tous les systèmes : l'éditeur de Windows et celui de Linux
   # reçoivent les modèles d'export de tous les systèmes et tiennent chacun en un seul fichier.
   package:
     name: Assemblage
-    needs: [prepare, build, web]
+    needs: [prepare, build, web, android]
     # Un système qui n'a pas compilé est laissé de côté ; les autres sont assemblés.
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-24.04
@@ -323,12 +426,13 @@ jobs:
           bash tools/assembler_publication.sh binaires "$LABEL" publication
 
       # L'éditeur Linux en un seul fichier, seul dans un dossier vide, exporte le jeu d'exemple
-      # (Linux, web, Windows) puis le jeu exporté est lancé.
+      # (Linux, web, Windows, Android) puis le jeu exporté est lancé.
       - name: Essai de l'éditeur en un seul fichier
         run: |
           systemes=""
           if [ -f binaires/binaires-web-wasm32/mex-jeu.js ]; then systemes="$systemes web"; fi
           if [ -f binaires/binaires-windows-x86_64/mex-jeu.exe ]; then systemes="$systemes windows"; fi
+          if [ -f binaires/binaires-android/mex-jeu.apk ]; then systemes="$systemes android"; fi
           bash tools/essai_fichier_unique.sh "publication/mex-$LABEL-linux-x86_64" $systemes
 
       # L'archive complète : l'éditeur sans modèles incorporés les trouve dans « templates ».
@@ -338,6 +442,7 @@ jobs:
           if [ -f binaires/binaires-web-wasm32/mex-jeu.js ]; then systemes="$systemes web"; fi
           if [ -f binaires/binaires-windows-x86_64/mex-jeu.exe ]; then systemes="$systemes windows"; fi
           if [ -f binaires/binaires-macos-universal/mex-jeu ]; then systemes="$systemes macos"; fi
+          if [ -f binaires/binaires-android/mex-jeu.apk ]; then systemes="$systemes android"; fi
           bash tools/essai_archive_complete.sh "publication/mex-$LABEL-linux-x86_64.tar.gz" $systemes
 
       - name: Envoi des fichiers à publier
@@ -400,7 +505,7 @@ jobs:
             echo "| Linux x86_64 (glibc 2.39 ou plus récente : Ubuntu 24.04, Debian 13, Fedora 40...) | \`mex-$LABEL-linux-x86_64\` : un seul fichier |"
             echo "| macOS 11 ou plus récent (Intel et Apple Silicon) | \`mex-$LABEL-macos-universal.tar.gz\` |"
             echo
-            echo "Tous ces fichiers contiennent les modèles d'export de tous les systèmes (Windows, Linux, macOS, web)."
+            echo "Tous ces fichiers contiennent les modèles d'export de tous les systèmes (Windows, Linux, macOS, web, Android)."
             echo
             echo "## Archives complètes"
             echo
@@ -421,7 +526,7 @@ jobs:
             echo "| Projets d'exemple | \`mex-$LABEL-exemples.zip\` |"
             echo "| Sommes de contrôle | \`SHA256SUMS.txt\` |"
             echo
-            echo "**Windows :** téléchargez le fichier \`.exe\` et lancez-le. Il contient l'éditeur et les modèles d'export (Windows, Linux, macOS, web)."
+            echo "**Windows :** téléchargez le fichier \`.exe\` et lancez-le. Il contient l'éditeur et les modèles d'export (Windows, Linux, macOS, web, Android)."
             echo
             echo "**Linux :** après le téléchargement, rendez le fichier exécutable puis lancez-le :"
             echo
@@ -436,6 +541,7 @@ jobs:
             [ -f "mex-$LABEL-linux-x86_64" ] || missing="$missing Linux"
             [ -f "mex-$LABEL-macos-universal.tar.gz" ] || missing="$missing macOS"
             [ -f "mex-$LABEL-web-wasm32.zip" ] || missing="$missing web"
+            unzip -l "mex-$LABEL-modeles-export.tpz" 2> /dev/null | grep -q "templates/android/mex-jeu.apk" || missing="$missing Android"
             if [ -n "$missing" ]; then
               echo
               echo "> **Attention :** la compilation a échoué pour :$missing. Ces fichiers manquent dans cette publication."

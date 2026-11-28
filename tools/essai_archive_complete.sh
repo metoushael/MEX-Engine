@@ -3,11 +3,11 @@
 # installés sur la machine, son éditeur doit trouver les modèles du dossier « templates »,
 # exporter le jeu d'exemple, puis le jeu Linux exporté doit tourner.
 #
-#   tools/essai_archive_complete.sh <mex-...-linux-x86_64.tar.gz> [web] [windows] [macos]
+#   tools/essai_archive_complete.sh <mex-...-linux-x86_64.tar.gz> [web] [windows] [macos] [android]
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-	echo "Usage : $0 <archive complète pour Linux> [web] [windows] [macos]" >&2
+	echo "Usage : $0 <archive complète pour Linux> [web] [windows] [macos] [android]" >&2
 	exit 2
 fi
 systemes="${*:2}"
@@ -48,6 +48,8 @@ export_path="$2"
 
 [preset.$numero.options]
 
+${3:-}
+
 PRESETS
 	numero=$((numero + 1))
 }
@@ -59,6 +61,7 @@ for systeme in $systemes; do
 		web) prereglage "Web" "export/web/jeu.html"; attendus+=("export/web/jeu.html") ;;
 		windows) prereglage "Windows Desktop" "export/windows/jeu.exe"; attendus+=("export/windows/jeu.exe") ;;
 		macos) prereglage "macOS" "export/macos/jeu"; attendus+=("export/macos/jeu.app/Contents/Info.plist") ;;
+		android) prereglage "Android" "export/android/jeu.apk" 'application/bundle_identifier="org.metoushela.essai.archive"'; attendus+=("export/android/jeu.apk") ;;
 		*) echo "Système inconnu : $systeme" >&2; exit 2 ;;
 	esac
 done
@@ -75,6 +78,13 @@ for fichier in "${attendus[@]}"; do
 		exit 1
 	fi
 done
+
+# Paquet Android : archive intacte, jeu et signature présents.
+if [ -f "$essai/jeu/export/android/jeu.apk" ]; then
+	unzip -tq "$essai/jeu/export/android/jeu.apk"
+	unzip -l "$essai/jeu/export/android/jeu.apk" | grep -q "assets/jeu.pck"
+	grep -aq "APK Sig Block 42" "$essai/jeu/export/android/jeu.apk"
+fi
 
 # Le jeu Linux exporté, déplacé seul ailleurs, tourne sans fenêtre.
 mkdir -p "$essai/ailleurs"

@@ -1,0 +1,808 @@
+# Langue de l'éditeur MEX : Dansk. Format décrit dans editor/langues/modele.txt.
+@code da
+@nom Dansk
+
+Adresse	Adresse
+Afficher ou masquer la clé	Vis eller skjul nøglen
+Aucun modèle choisi. Ouvrez « Connexion » : saisissez le nom du modèle ou utilisez « Lister ».	Ingen model valgt. Åbn »Forbindelse«: skriv modellens navn eller brug »Vis liste«.
+Aucune adresse de service. Ouvrez « Connexion » et saisissez l'adresse du service.	Ingen tjenesteadresse. Åbn »Forbindelse« og angiv tjenestens adresse.
+Aucune adresse de service. Saisissez l'adresse du service avant de lister ses modèles.	Ingen tjenesteadresse. Angiv tjenestens adresse, før modellerne vises.
+Clé d'API	API-nøgle
+Coché : chaque écriture de fichier et chaque réglage du projet attend votre accord.\nDécoché : MEX Agent écrit sans attendre.\nLe bouton « Annuler les changements » reste disponible.	Markeret: hver filskrivning og hver projektindstilling venter på din godkendelse.\nIkke markeret: MEX Agent skriver uden at vente.\nKnappen »Fortryd ændringerne« er stadig tilgængelig.
+Demander au service la liste des modèles de votre compte	Bed tjenesten om listen over modeller på din konto
+Demander avant de modifier	Spørg før ændringer
+Impossible d'écrire la requête dans	Kan ikke skrive forespørgslen til
+Impossible de lister les modèles	Kan ikke vise modellerne
+Interrompu.	Afbrudt.
+Jetons max.	Maks. tokens
+Laisser vide pour l'adresse officielle. À changer pour un relais ou un serveur local.\nServeur local : http://localhost:1234 (LM Studio) ou http://localhost:11434 (Ollama) suffit, « /v1 » est ajouté tout seul.	Lad feltet være tomt for den officielle adresse. Ændres for et relæ eller en lokal server.\nLokal server: http://localhost:1234 (LM Studio) eller http://localhost:11434 (Ollama) er nok, »/v1« tilføjes automatisk.
+Longueur maximale d'une réponse du modèle (Claude). Trop bas, les longs fichiers sont coupés.	Maksimal længde på et svar fra modellen (Claude). Er den for lav, bliver lange filer afkortet.
+Longueur maximale d'une réponse, pour l'API d'Anthropic.\nLes autres services (OpenAI, LM Studio, Ollama...) appliquent leur propre limite :\nce réglage ne leur est pas envoyé.	Maksimal længde på et svar, til Anthropics API.\nAndre tjenester (OpenAI, LM Studio, Ollama...) bruger deres egen grænse:\ndenne indstilling sendes ikke til dem.
+MEX Agent s'est arrêté après	MEX Agent stoppede efter
+Modèle	Model
+%s\n%s. Cliquer pour l'ouvrir.	%s\n%s. Klik for at åbne.
+Aller à la fin de la conversation	Gå til slutningen af samtalen
+Animations	Animationer
+Apparition des messages, texte qui s'écrit, survols et défilement en douceur.	Beskeder der toner frem, tekst der skrives, effekter ved mus over og blød rulning.
+Arrêter	Stop
+Autoriser	Tillad
+Compétences	Færdigheder
+Connexion	Forbindelse
+copie	kopi
+Envoyer (Entrée)	Send (Enter)
+Fiches que MEX Agent consulte selon la demande.\nAjoutez les vôtres : des fichiers .md dans le dossier « competences » du projet.	Ark, som MEX Agent læser afhængigt af forespørgslen.\nTilføj dine egne: .md-filer i projektets mappe »competences«.
+MEX Agent	
+Ne plus demander : MEX Agent modifie le projet sans attendre.\nSe règle d'un clic sous la zone de saisie.	Spørg ikke mere: MEX Agent ændrer projektet uden at vente.\nKan ændres med et klik under indtastningsfeltet.
+Refuser	Afvis
+Remettre ces fichiers dans leur état d'avant cette conversation.	Bring disse filer tilbage til tilstanden før denne samtale.
+Service	Tjeneste
+Toujours autoriser	Tillad altid
+Tout annuler	Fortryd alt
+%s  -  planche de %d x %d = %d image(s)	%s  -  ark på %d x %d = %d billede(r)
++ Animation	+ Animation
++ Clé	+ Nøgle
+Ajouter	Tilføj
+Animation	Animation
+Aperçu	Forhåndsvisning
+Arrêter l'aperçu	Stop forhåndsvisning
+Au démarrage	Ved start
+Aucune piste. Choisissez un nœud et une propriété ci-dessus, puis « Ajouter ».	Intet spor. Vælg en node og en egenskab ovenfor, derefter »Tilføj«.
+Boucle	Løkke
+Cliquez sur une clé pour la modifier, glissez-la pour la déplacer. Cliquez sur la règle pour déplacer le curseur de temps.	Klik på en nøgle for at redigere den, træk den for at flytte den. Klik på linealen for at flytte tidsmarkøren.
+Clé %d de « %s »   Temps	Nøgle %d af »%s«   Tid
+Crée la piste et pose une première clé à l'instant courant,\navec la valeur actuelle de la propriété.	Opretter sporet og sætter en første nøgle på det aktuelle tidspunkt,\nmed egenskabens aktuelle værdi.
+Créer	Opret
+Créez une animation, puis ajoutez des pistes : chaque piste anime une propriété d'un nœud.	Opret en animation, og tilføj spor: hvert spor animerer en egenskab på en node.
+Dernière	Sidste
+Durée (s)	Varighed (s)
+Début	Start
+Images/s	Billeder/s
+key_value	
+Le découpage de la texture se règle dans l'inspecteur (Hframes, Vframes).\nLes images sont numérotées de gauche à droite puis de haut en bas, à partir de 0.	Opdelingen af teksturen indstilles i inspektøren (Hframes, Vframes).\nBillederne nummereres fra venstre mod højre og oppefra og ned, begyndende med 0.
+Lire	Afspil
+Nom	Navn
+Nom de l'animation	Animationens navn
+Nouvelle	Ny
+Nouvelle piste	Nyt spor
+Nœud introuvable : la piste est ignorée.	Node ikke fundet: sporet ignoreres.
+Pause	Pause
+Pendant l'aperçu, les propriétés animées prennent la valeur de l'animation.\nElles retrouvent leur valeur d'origine à la fin de l'aperçu (et ne sont jamais enregistrées ainsi).	Under forhåndsvisningen får animerede egenskaber animationens værdi.\nDe får deres oprindelige værdi tilbage, når forhåndsvisningen slutter (og gemmes aldrig sådan).
+Pose une clé à l'instant courant avec la valeur actuelle de la propriété.	Sætter en nøgle på det aktuelle tidspunkt med egenskabens aktuelle værdi.
+Première	Første
+Supprimer	Slet
+Supprimer la clé	Slet nøglen
+Supprimer la piste	Slet sporet
+Sélectionnez un AnimationPlayer ou un AnimatedSprite2D pour modifier ses animations.	Vælg en AnimationPlayer eller en AnimatedSprite2D for at redigere dens animationer.
+Temps	Tid
+Terminer l'aperçu	Afslut forhåndsvisning
+Valeur	Værdi
+Affichage	Vis
+Agrandir le texte	Forstør teksten
+Aide	Hjælp
+Aller	Gå
+Aller à la ligne	Gå til linje
+Aller à la ligne (1 à %d)	Gå til linje (1 til %d)
+Alt+Haut / Bas : déplacer la ligne   Ctrl+/ : commenter	Alt+Op / Ned: flyt linjen   Ctrl+/: kommentér
+Annuler	Annuller
+Applique la correction proposée pour chaque problème.\nCtrl+Z annule tout d'un coup.	Anvender den foreslåede rettelse for hvert problem.\nCtrl+Z fortryder det hele på én gang.
+Appliquer les corrections sûres	Anvend sikre rettelser
+Appliquer toutes les corrections proposées	Anvend alle foreslåede rettelser
+Aucun fichier ouvert.	Ingen fil åben.
+Aucune correction proposée pour cette ligne.	Ingen rettelse foreslået for denne linje.
+Automatique (suit le thème de l'éditeur)	Automatisk (følger editorens tema)
+Coller	Indsæt
+Commenter / décommenter	Kommentér / fjern kommentar
+Complétion automatique	Autofuldførelse
+Copier	Kopiér
+Corriger	Ret
+Couper	Klip
+Ctrl+. ou clic droit : %s	Ctrl+. eller højreklik: %s
+Ctrl+D : mot suivant             Ctrl+clic : curseur de plus	Ctrl+D: næste ord               Ctrl+klik: ekstra markør
+Ctrl+Espace : propositions       Ctrl+. : corriger	Ctrl+Mellemrum: forslag         Ctrl+.: ret
+Ctrl+molette : taille du texte   Maj+Alt+F : mettre en forme	Ctrl+hjul: tekststørrelse       Skift+Alt+F: formatér
+Descendre la ligne	Flyt linjen ned
+Double-cliquez sur un script dans le dock « Fichiers », ou faites un clic droit sur un nœud puis « Attacher un script ».	Dobbeltklik på et script i panelet »Filer«, eller højreklik på en node og vælg »Tilknyt et script«.
+Désindenter	Fjern indrykning
+Enregistrer	Gem
+Espaces et tabulations visibles	Synlige mellemrum og tabulatorer
+Fermer	Luk
+Fermer les autres	Luk de andre
+Fermer les parenthèses et les guillemets	Luk parenteser og anførselstegn
+Fichier	Fil
+Guide de MexScript	MexScript-guide
+Indentation : espaces vers tabulations	Indrykning: mellemrum til tabulatorer
+Indentation : tabulations vers espaces	Indrykning: tabulatorer til mellemrum
+Indenter	Indryk
+L'éditeur colore MexScript (.mx), Lua, JavaScript, Python, C#, JSON, Markdown et les shaders ; il complète le code, signale les erreurs pendant la saisie et propose leurs corrections.	Editoren farver MexScript (.mx), Lua, JavaScript, Python, C#, JSON, Markdown og shadere; den fuldfører koden, melder fejl mens du skriver og foreslår rettelser.
+Langages de script	Scriptsprog
+Liste des problèmes	Problemliste
+Lua, JavaScript, Python et C#	Lua, JavaScript, Python og C#
+Mettre en forme le document	Formatér dokumentet
+MexScript : indentation, espaces autour des opérateurs et après les virgules,\ncommentaires, lignes vides. JSON : réécrit avec une indentation régulière.\nAutres fichiers : espaces de fin de ligne retirés.	MexScript: indrykning, mellemrum omkring operatorer og efter kommaer,\nkommentarer, tomme linjer. JSON: skrevet om med ensartet indrykning.\nAndre filer: mellemrum i slutningen af linjer fjernes.
+Mini-carte	Minikort
+Mise en forme	Formatering
+Monter la ligne	Flyt linjen op
+Nettoyer les fins de ligne	Rens linjeafslutninger
+Numéros de ligne	Linjenumre
+Occurrence suivante	Næste forekomst
+Pliage des blocs	Blokfoldning
+Raccourcis utiles	Nyttige genveje
+Rechercher et remplacer	Søg og erstat
+Retirer les espaces de fin de ligne	Fjern mellemrum i slutningen af linjer
+Retour à la ligne automatique	Automatisk linjeskift
+Réduire le texte	Formindsk teksten
+Référence des classes	Klassereference
+Rétablir	Gentag
+Script	Script
+Script non enregistré	Script ikke gemt
+Sélection en MAJUSCULES	Markering til STORE BOGSTAVER
+Sélection en minuscules	Markering til små bogstaver
+Sélectionner l'occurrence suivante du mot	Vælg næste forekomst af ordet
+Taille du texte de l'interface	Tekststørrelse i grænsefladen
+Thème de couleurs	Farvetema
+Tout enregistrer	Gem alt
+Tout sélectionner	Vælg alt
+À l'enregistrement	Ved gemning
+Édition	Redigér
+%s = %lld	
+%s\n%d occurrence(s)%s%s	%s\n%d forekomst(er)%s%s
+[image : %s]	[billede: %s]
+Aucun résultat.	Ingen resultater.
+Ces listes sont lues dans le moteur en cours d'exécution. Le manuel et le guide de MexScript, dans le sommaire à gauche, donnent les explications et les exemples.	Disse lister læses fra den kørende motor. Manualen og MexScript-guiden, i indholdet til venstre, giver forklaringer og eksempler.
+Cette classe n'ajoute aucun membre à ceux dont elle hérite.	Denne klasse tilføjer ingen medlemmer til dem, den arver.
+Citée dans	Nævnt i
+Classe de base ou singleton : elle ne se crée pas avec .new().	Basisklasse eller singleton: den oprettes ikke med .new().
+Classes	Klasser
+Cliquez pour agrandir	Klik for at forstørre
+Copier ce code	Kopiér denne kode
+Copier le texte de la page	Kopiér sidens tekst
+Documentation	Dokumentation
+Hérite de	Arver fra
+Héritée par	Nedarvet af
+Page précédente de l'historique (Alt+Gauche)	Forrige side i historikken (Alt+Venstre)
+Page suivante de l'historique (Alt+Droite)	Næste side i historikken (Alt+Højre)
+Pages	Sider
+Sommaire	Indhold
+Sommaire de la documentation	Dokumentationens indhold
+%d erreur(s), %d avertissement(s)	%d fejl, %d advarsel/advarsler
+%lld	
+%s\nDouble-clic pour ouvrir le dossier	%s\nDobbeltklik for at åbne mappen
+Actualiser	Opdatér
+Actualiser la liste et les aperçus	Opdatér listen og forhåndsvisningerne
+Afficher l'arborescence	Vis træet
+Afficher une grille de miniatures	Vis et gitter af miniaturer
+Ajouter un nœud enfant	Tilføj en undernode
+Ajouter un nœud enfant au nœud sélectionné	Tilføj en undernode til den valgte node
+Appels	Kald
+Attacher un script	Tilknyt et script
+Attacher un script (nouveau ou existant) : .mx, .lua, .js, .py ou .cs	Tilknyt et script (nyt eller eksisterende): .mx, .lua, .js, .py eller .cs
+Aucun fichier %s dans le projet.	Ingen %s-fil i projektet.
+Aucun fichier ne correspond.	Ingen filer matcher.
+Aucune fonction de script appelée pour l'instant.	Ingen scriptfunktion kaldt endnu.
+Aussi enregistrées dans %sdiagnostic.txt	Også gemt i %sdiagnostic.txt
+Autre nœud	Anden node
+Ce dossier est vide.	Denne mappe er tom.
+Cochez « Mesurer les scripts », puis lancez le jeu.	Markér »Mål scripts«, og kør derefter spillet.
+Composants et licences	Komponenter og licenser
+Contact du développeur	Kontakt til udvikleren
+Control	
+Copier ces informations	Kopiér disse oplysninger
+Copier le chemin	Kopiér stien
+Créer un nœud	Opret en node
+Dans : %s	I: %s
+Dans un terminal : mex --licences (valable aussi pour un jeu exporté).	I en terminal: mex --licences (gælder også for et eksporteret spil).
+Descendre	Flyt ned
+Dossier parent	Overmappe
+Dupliquer	Duplikér
+Définir comme scène principale	Angiv som hovedscene
+Déplacer %s	Flyt %s
+Détacher le script	Fjern scriptet
+Effacer	Ryd
+Enregistrer la branche comme scène	Gem grenen som scene
+Fichiers	Filer
+Filtrer les fichiers par nom	Filtrér filer efter navn
+Fonction	Funktion
+Image	Billede
+Importer depuis l'ordinateur	Importér fra computeren
+Importer des fichiers de l'ordinateur (images, sons, modèles 3D, polices...)\nOn peut aussi les glisser depuis l'explorateur de fichiers sur la fenêtre de MEX.	Importér filer fra computeren (billeder, lyde, 3D-modeller, skrifttyper...)\nDu kan også trække dem fra stifinderen over på MEX-vinduet.
+Informations d'affichage	Skærmoplysninger
+Instancier	Instansiér
+Instancier dans la scène	Instansiér i scenen
+Instancier une scène	Instansiér en scene
+Instancier une scène enfant	Instansiér en underscene
+Instancier une scène enregistrée comme enfant du nœud sélectionné	Instansiér en gemt scene som barn af den valgte node
+Interface	Grænseflade
+Jeu en cours	Spillet kører
+La scène est vide. Choisissez un nœud racine	Scenen er tom. Vælg en rodnode
+Lancez le jeu pour obtenir des mesures	Kør spillet for at få målinger
+Maillage 3D	3D-mesh
+Mesurer les scripts	Mål scripts
+MEX_FILE	
+MEX_NODE	
+Modifier le script	Redigér scriptet
+Monter	Flyt op
+Node	
+Nouveau dossier	Ny mappe
+Nouveau script	Nyt script
+Nœud	Node
+Nœud simple	Simpel node
+Ouvrir	Åbn
+Ouvrir dans le navigateur	Åbn i browseren
+Profileur	Profiler
+Propre (ms)	Egen (ms)
+Remettre à zéro	Nulstil
+Renommer	Omdøb
+Scène	Scene
+Scène 2D	2D-scene
+Son	Lyd
+Sortie	Output
+Supprimer le fichier	Slet filen
+Texte	Tekst
+Total (ms)	I alt (ms)
+Valider	Bekræft
+Version	Version
+À propos	Om
+Champ vide : la valeur des paramètres du projet est prise (indiquée en gris dans le champ).	Tomt felt: værdien fra projektindstillingerne bruges (vist med gråt i feltet).
+Champ vide : le paquet est signé avec la clé de mise au point de MEX, connue de tous. C'est suffisant pour essayer le jeu et le partager ; pour le publier, créez votre clé (hors du dossier du projet) et gardez-la. Le paquet s'installe sur Android 7.0 ou plus récent (téléphones ARM 32 et 64 bits, émulateurs x86-64). L'orientation et les commandes tactiles se règlent dans Projet > Paramètres du projet > Mobile.	Tomt felt: pakken signeres med MEX' fejlfindingsnøgle, som alle kender. Det er nok til at prøve spillet og dele det; for at udgive det skal du oprette din egen nøgle (uden for projektmappen) og gemme den. Pakken kan installeres på Android 7.0 eller nyere (ARM-telefoner med 32 og 64 bit, x86-64-emulatorer). Retning og berøringsstyring indstilles i Projekt > Projektindstillinger > Mobil.
+Choisir	Vælg
+Clé de signature	Signeringsnøgle
+Clé de signature (fichier .pem)	Signeringsnøgle (.pem-fil)
+Cochée : un seul fichier .html, qui s'ouvre d'un double-clic.\nDécochée : la page, le moteur « .js » et l'archive « .pck » ; plus léger à télécharger,\nmais à placer sur un serveur web.	Markeret: en enkelt .html-fil, som åbnes med et dobbeltklik.\nIkke markeret: siden, motoren ».js« og arkivet ».pck«; lettere at hente,\nmen skal ligge på en webserver.
+Cochée : un seul fichier à distribuer.\nDécochée : l'exécutable et une archive « .pck » du même nom, à garder ensemble.	Markeret: en enkelt fil at distribuere.\nIkke markeret: programfilen og et ».pck«-arkiv med samme navn, som skal blive sammen.
+Crée une clé RSA de 2048 bits et son certificat (valable 30 ans).\nLe calcul prend quelques secondes.	Opretter en RSA-nøgle på 2048 bit og dens certifikat (gyldigt i 30 år).\nBeregningen tager nogle sekunder.
+Créer une clé	Opret en nøgle
+Description du fichier	Filbeskrivelse
+Droits d'auteur	Ophavsret
+Enregistrer la nouvelle clé de signature	Gem den nye signeringsnøgle
+Exporter	Eksportér
+Exporter le jeu	Eksportér spillet
+Exportez d'abord le jeu avec « Tout réunir dans la page » cochée.	Eksportér først spillet med »Saml alt i siden« markeret.
+Exécutable à produire	Programfil, der skal laves
+Fichiers à exclure	Filer, der skal udelades
+Fichiers à inclure quand même	Filer, der skal med alligevel
+Icône (image PNG ou JPEG, carrée de préférence)	Ikon (PNG- eller JPEG-billede, helst kvadratisk)
+Icône du jeu exporté	Det eksporterede spils ikon
+Identifiant de l'application	Programmets id
+Identifiant du paquet	Pakkens id
+Identifiant refusé par Android : %s.	Id afvist af Android: %s.
+Incorporer l'archive à l'exécutable	Indlejr arkivet i programfilen
+Installer un paquet de modèles	Installér en skabelonpakke
+introuvable : voir ci-dessous	ikke fundet: se nedenfor
+Jeux 2D et 3D (WebGL). Les scripts Lua, JavaScript, Python et C# ne fonctionnent pas dans le navigateur.	2D- og 3D-spil (WebGL). Lua-, JavaScript-, Python- og C#-scripts virker ikke i browseren.
+Le paquet n'est pas signé : au premier lancement, clic droit > Ouvrir.	Pakken er ikke signeret: ved første start, højreklik > Åbn.
+Modèle personnalisé (exécutable mex-jeu du système visé)	Egen skabelon (programfilen mex-jeu til målsystemet)
+Modèle personnalisé (fichier mex-jeu.apk)	Egen skabelon (filen mex-jeu.apk)
+Modèle personnalisé (fichier mex-jeu.js)	Egen skabelon (filen mex-jeu.js)
+Modèles	Skabeloner
+Nom du jeu	Spillets navn
+Nom, version et icône du jeu	Spillets navn, version og ikon
+Numéro de version (entier)	Versionsnummer (heltal)
+Page à produire (.html)	Side, der skal laves (.html)
+Paquet à produire (.apk)	Pakke, der skal laves (.apk)
+Paquet à produire (.app)	Pakke, der skal laves (.app)
+Préréglages	Forudindstillinger
+Relatif au dossier du projet, ou chemin complet.	Relativt til projektmappen, eller en fuld sti.
+Société ou auteur	Firma eller forfatter
+Système : %s	System: %s
+Tout exporter	Eksportér alt
+Tout le projet est exporté, sauf les fichiers et dossiers cachés, le dossier « export », les archives .pck et les dossiers qui contiennent un fichier « .mexignore ». Listes séparées par des virgules ; « * » remplace n'importe quelle suite de caractères.	Hele projektet eksporteres, undtagen skjulte filer og mapper, mappen »export«, .pck-arkiver og mapper, der indeholder en fil ».mexignore«. Lister adskilt med kommaer; »*« står for en vilkårlig tegnfølge.
+Tout réunir dans la page	Saml alt i siden
+Un préréglage décrit un export : système visé, fichier à produire, fichiers à inclure. Ajoutez-en un par système (Windows, Linux, macOS, Web, Android), puis « Exporter » ou « Tout exporter ».	En forudindstilling beskriver en eksport: målsystem, fil der skal laves, filer der skal med. Tilføj én pr. system (Windows, Linux, macOS, Web, Android), og vælg så »Eksportér« eller »Eksportér alt«.
+Unique à votre jeu et définitif : Android s'en sert pour reconnaître les mises à jour.	Unikt for dit spil og endeligt: Android bruger det til at genkende opdateringer.
+Windows : l'icône, le nom, la version, la société et les droits sont inscrits dans le fichier .exe (Explorateur, barre des tâches, clic droit > Propriétés > Détails).	Windows: ikon, navn, version, firma og ophavsret skrives ind i .exe-filen (Stifinder, proceslinje, højreklik > Egenskaber > Detaljer).
+À augmenter à chaque mise à jour : Android refuse d'installer un numéro plus petit\npar-dessus un jeu déjà installé.	Skal øges ved hver opdatering: Android nægter at installere et mindre nummer\noven på et spil, der allerede er installeret.
+État des modèles d'exportation, installation d'un paquet « .tpz »	Status for eksportskabelonerne, installation af en ».tpz«-pakke
+Clé privée introuvable : il faut un bloc « -----BEGIN RSA PRIVATE KEY----- » ou « -----BEGIN PRIVATE KEY----- » (format PEM).	
+La clé est protégée par un mot de passe : enregistrez-la sans mot de passe (openssl rsa -in cle.pem -out cle-sans-mot-de-passe.pem).	
+Android	
+Linux	
+Mono (mcs et mono)	
+Web	
+Windows Desktop	
+Choisir le fichier mex-<version>-modeles-export.tpz	Vælg filen mex-<version>-modeles-export.tpz
+En ligne de commande : mex --installer-modeles <paquet.tpz>	På kommandolinjen: mex --installer-modeles <paquet.tpz>
+Installer depuis un fichier	Installér fra en fil
+Modèles d'exportation	Eksportskabeloner
+Paquet de modèles d'exportation	Pakke med eksportskabeloner
+Paquet installé : %s	Installeret pakke: %s
+Supprimer les modèles installés	Fjern installerede skabeloner
+Système	System
+Un modèle est l'exécutable « mex-jeu » d'un système : l'export y joint votre jeu. Le paquet « .tpz » d'une version de MEX les réunit tous ; il se télécharge avec l'éditeur, sur la page de la version.	En skabelon er programfilen »mex-jeu« til et system: eksporten føjer dit spil til den. Pakken ».tpz« til en MEX-version samler dem alle; den hentes sammen med den version, fra samme side som editoren.
+Version de l'éditeur : %s	Editorens version: %s
+%d éléments sélectionnés	%d elementer valgt
+Ajouter à la scène	Tilføj til scenen
+Aperçu 3D	3D-forhåndsvisning
+Aucun fichier de ce type dans ce dossier.	Ingen filer af denne type i denne mappe.
+Ce modèle n'a pas d'animation.	Denne model har ingen animation.
+Chemin du dossier : on peut le coller ici, puis Entrée	Mappens sti: du kan indsætte den her og trykke Enter
+Choisir une image sur l'ordinateur	Vælg et billede på computeren
+Copier le nom de l'animation	Kopiér animationens navn
+Crée un MeshInstance3D (ou un Skeleton3D et son maillage pour un modèle animé)\nsous le nœud sélectionné.	Opretter en MeshInstance3D (eller en Skeleton3D med sit mesh for en animeret model)\nunder den valgte node.
+En boucle	I løkke
+En script : $Squelette.play(\"%s\")	I et script: $Squelette.play(\"%s\")
+Glisser : tourner   ·   Molette : zoom	Træk: rotér   ·   Hjul: zoom
+Importer	Importér
+Importer dans	Importér til
+Os du squelette	Skelettets knogler
+Propriétés	Egenskaber
+Recadrer	Centrér visning
+Rotation automatique	Automatisk rotation
+Un BoneAttachment3D suit un os (arme dans la main...).	En BoneAttachment3D følger en knogle (våben i hånden...).
+Utiliser	Brug
+(fichier partagé)	(delt fil)
+Ce nœud n'a aucun signal.	Denne node har ingen signaler.
+Ce nœud n'appartient à aucun groupe.	Denne node tilhører ingen gruppe.
+Charger	Indlæs
+Charger un fichier	Indlæs en fil
+Choisir un fichier	Vælg en fil
+Connecter	Forbind
+Connecter un signal	Forbind et signal
+Déconnecter	Afbryd
+Enregistrer dans un fichier	Gem i en fil
+Enregistrer la ressource	Gem ressourcen
+Exemples : [1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\nValider avec Entrée.	Eksempler: [1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\nBekræft med Enter.
+Groupes	Grupper
+Inspecteur	Inspektør
+Instance de %s	Instans af %s
+La fonction sera ajoutée à la fin du script cible.	Funktionen tilføjes i slutningen af målscriptet.
+Le nœud cible n'a pas de script : attachez-en un contenant cette méthode.	Målnoden har intet script: tilknyt et, der indeholder denne metode.
+Les groupes servent à retrouver des nœuds :\nget_tree().get_nodes_in_group(\"ennemis\")	Grupper bruges til at finde noder:\nget_tree().get_nodes_in_group(\"ennemis\")
+Méthode	Metode
+Nœud cible	Målnode
+Rendre unique (copie)	Gør unik (kopi)
+Réinitialiser à la valeur par défaut	Nulstil til standardværdien
+Signal : %s(%s)	Signal: %s(%s)
+Signaux	Signaler
+Sélectionnez un nœud pour modifier ses propriétés.	Vælg en node for at redigere dens egenskaber.
+Vider	Tøm
+x, y, largeur, hauteur	x, y, bredde, højde
+Émis par : %s	Udsendt af: %s
+Après une installation, appuyez sur « Rechercher à nouveau ». Les scripts de ces langages sont vérifiés à chaque enregistrement ; pour C#, tous les fichiers .cs du projet sont compilés ensemble.	Tryk på »Søg igen« efter en installation. Scripts i disse sprog kontrolleres ved hver gemning; for C# kompileres alle projektets .cs-filer sammen.
+compilateur : recherche automatique	compiler: automatisk søgning
+Emplacement de l'outil, pour l'imposer	Værktøjets placering, for at tvinge den
+Guide des langages	Sprogguide
+Langage	Sprog
+MexScript (.mx) est intégré à MEX et n'a besoin de rien. Pour Lua, JavaScript, Python et C#, MEX lance les outils installés sur cet ordinateur : le jeu, une fois exporté, en a besoin aussi sur l'ordinateur du joueur.	MexScript (.mx) er indbygget i MEX og kræver intet. Til Lua, JavaScript, Python og C# starter MEX de værktøjer, der er installeret på denne computer: det eksporterede spil har også brug for dem på spillerens computer.
+Outil trouvé	Værktøj fundet
+recherche automatique	automatisk søgning
+Rechercher à nouveau	Søg igen
+À installer : %s. %s	Skal installeres: %s. %s
+Appels de dessin 3D	3D-tegnekald
+Arrêter ou reprendre le défilement des courbes	Stop eller genoptag kurvernes rulning
+Cadence d'affichage de l'éditeur (jeu compris quand il tourne)	Editorens billedhastighed (inklusive spillet, når det kører)
+Durée d'une image	Varighed af et billede
+Envoi des dessins du jeu à la carte graphique	Afsendelse af spillets tegninger til grafikkortet
+Figer	Frys
+Images par seconde	Billeder pr. sekund
+Jeu : rendu	Spil: rendering
+Jeu : simulation	Spil: simulering
+Jeu en cours : les mesures « Jeu » sont actives.	Spillet kører: målingerne »Spil« er aktive.
+Lancez le jeu (F5) pour mesurer sa simulation et son rendu.	Kør spillet (F5) for at måle dets simulering og rendering.
+Le jeu tourne dans sa propre fenêtre : pour le mesurer ici, lancez-le dans le panneau « Jeu » (Éditeur > Préférences).	Spillet kører i sit eget vindue: for at måle det her skal det køres i panelet »Spil« (Editor > Indstillinger).
+Lots envoyés à la carte graphique pour la dernière vue 3D rendue	Partier sendt til grafikkortet for den sidst renderede 3D-visning
+Moniteur	Monitor
+Nœuds	Noder
+Nœuds du jeu en cours, sinon de la scène éditée	Noder i det kørende spil, ellers i den redigerede scene
+Nœuds et ressources vivants : une valeur qui monte sans cesse signale une fuite	Levende noder og ressourcer: en værdi, der bliver ved med at stige, tyder på en lækage
+Objets en mémoire	Objekter i hukommelsen
+Reprendre	Fortsæt
+Scripts, physique et animations du jeu en cours	Scripts, fysik og animationer i det kørende spil
+Sprites, textes, formes : vue d'édition et jeu	Sprites, tekster, former: redigeringsvisning og spil
+Temps total entre deux images	Samlet tid mellem to billeder
+Triangles 3D	3D-trekanter
+Triangles de la dernière vue 3D rendue	Trekanter i den sidst renderede 3D-visning
+Éléments 2D dessinés	2D-elementer tegnet
+Actualiser les fichiers	Opdatér filer
+Agent	
+Aimanter à la grille	Fastgør til gitter
+Arrêter le jeu (F8)	Stop spillet (F8)
+Aucune scène principale	Ingen hovedscene
+Automatique (%d %%)	Automatisk (%d %%)
+Dupliquer le nœud	Duplikér noden
+Définir la scène courante comme scène principale	Angiv den aktuelle scene som hovedscene
+Enregistrer la scène	Gem \nscenen
+Enregistrer la scène avant de la lancer	Gem scenen, før den køres
+Enregistrer la scène sous	Gem scenen som
+Formes de collision	Kollisionsformer
+Grille	Gitter
+Importer des fichiers	Importér filer
+Jeu	Spil
+Lancer la scène ouverte (F6)	Kør den åbne scene (F6)
+Lancer le projet (F5)	Kør projektet (F5)
+Langue	Sprog
+Le jeu en cours d'exécution	Det kørende spil
+Manuel	Manual
+Menu	Menu
+Mettre en pause	Sæt på pause
+MexDockSpace	
+Mobile et commandes tactiles	Mobil og berøringsstyring
+Mode Agent : décrivez votre jeu, MEX Agent le construit (Ctrl+Maj+A)	Agenttilstand: beskriv dit spil, MEX Agent bygger det (Ctrl+Skift+A)
+Modifications non enregistrées	Ændringer ikke gemt
+Moniteur de performances	Ydelsesmonitor
+Ne pas enregistrer	Gem ikke
+Nouvelle scène	Ny scene
+Ouvrir le dossier du projet	Åbn projektmappen
+Ouvrir une scène	Åbn en scene
+Paramètres du projet	Projektindstillinger
+Projet	Projekt
+Préférences	Indstillinger
+Quitter	Afslut
+Recentrer la vue	Centrér visningen
+Retourner à la liste des projets	Tilbage til projektlisten
+Réglages personnalisés	Egne indstillinger
+Réinitialiser la disposition	Nulstil layoutet
+Supprimer le nœud	Slet noden
+Thème	Tema
+Tutoriel : votre premier jeu	Vejledning: dit første spil
+Vue 2D	2D-visning
+Vue 2D : canvas, sprites, interface	2D-visning: lærred, sprites, grænseflade
+Vue 3D : maillages, lumières, caméras	3D-visning: meshes, lys, kameraer
+À propos de MEX	Om MEX
+Échelle de l'interface	Grænsefladens skalering
+Écran de démarrage	Startskærm
+Éditeur	Editor
+Éditeur de script	Scripteditor
+Glissez pour faire tourner l'aperçu	Træk for at rotere forhåndsvisningen
+%d projet  ·  MEX %s	%d projekt  ·  MEX %s
+%d projets  ·  MEX %s	%d projekter  ·  MEX %s
+Afficher le dossier	Vis mappen
+Afficher le dossier du projet	Vis projektmappen
+Ajouter aux favoris (affiché en tête de liste)	Føj til favoritter (vises øverst på listen)
+Ajouter à la liste un projet présent sur ce poste	Tilføj et projekt, der findes på denne computer, til listen
+Apparence	Udseende
+Apparence : thème, échelle de l'interface, taille du texte, barre de titre	Udseende: tema, grænsefladens skalering, tekststørrelse, titellinje
+Aucun projet ne correspond au filtre	Ingen projekter matcher filteret
+Aucun projet pour l'instant	Ingen projekter endnu
+Aucune scène : vous partez d'une page blanche.	Ingen scene: du starter fra en blank side.
+Ce dossier ne contient aucun sous-dossier.	Denne mappe har ingen undermapper.
+Chemin	Sti
+Chercher tous les projets d'un dossier et de ses sous-dossiers	Søg efter alle projekter i en mappe og dens undermapper
+Choisir ce dossier	Vælg denne mappe
+Créer un nouveau projet	Opret et nyt projekt
+Créer un projet	Opret et projekt
+Créez votre premier projet, ou importez un dossier contenant un fichier project.mex.	Opret dit første projekt, eller importér en mappe, der indeholder en fil project.mex.
+Dernière ouverture	Sidst åbnet
+Documentation : tutoriel, manuel, guide de MexScript, référence des classes (F1)	Dokumentation: vejledning, manual, MexScript-guide, klassereference (F1)
+Dossier du projet	Projektmappe
+Dossier du projet à importer	Mappen med projektet, der skal importeres
+Dossier où créer le projet	Mappe, hvor projektet skal oprettes
+Dossier personnel	Hjemmemappe
+Dossier à parcourir à la recherche de projets	Mappe, der skal gennemsøges for projekter
+Définition : %d x %d	Opløsning: %d x %d
+Emplacement	Placering
+Exécuter	Kør
+Exécuter : ouvrir le projet et lancer sa scène principale	Kør: åbn projektet og start dets hovedscene
+Importer un projet	Importér et projekt
+Indiquez le dossier du projet (celui qui contient le fichier %s).	Angiv projektmappen (den, der indeholder filen %s).
+Jeu 2D	2D-spil
+Jeu 3D	3D-spil
+Le projet sera créé dans : %s	Projektet oprettes i: %s
+Modifier	Redigér
+Modifier : ouvrir le projet dans l'éditeur (double-clic sur la ligne)	Redigér: åbn projektet i editoren (dobbeltklik på rækken)
+Modifiez ou effacez le texte du champ de recherche.	Ret eller slet teksten i søgefeltet.
+Modèle de départ	Startskabelon
+Nom du projet	Projektnavn
+Nouveau nom	Nyt navn
+Parcourir	Gennemse
+projet MEX	MEX-projekt
+Projet vide	Tomt projekt
+Renommer le projet	Omdøb projektet
+Retirer de la liste	Fjern fra listen
+Retirer des favoris	Fjern fra favoritter
+Retirer le projet de la liste	Fjern projektet fra listen
+Retirer le projet de la liste (ses fichiers sont conservés)	Fjern projektet fra listen (dets filer bevares)
+Scanner	Scan
+Scène principale : %s	Hovedscene: %s
+Seul le nom affiché change : le dossier du projet garde le sien.	Kun det viste navn ændres: projektmappen beholder sit.
+Trier par	Sortér efter
+Un sol, un cube, une caméra, un soleil et un ciel.	Et gulv, en terning, et kamera, en sol og en himmel.
+Une scène 2D avec une caméra et un titre.	En 2D-scene med et kamera og en titel.
+(en dessous, le stick est ignoré)	(under dette ignoreres pinden)
++ Manette	+ Controller
++ Souris	+ Mus
++ Touche	+ Tast
+0 : pas de limite (la synchronisation verticale suffit en général)	0: ingen grænse (lodret synkronisering er som regel nok)
+Afficher les formes de collision en jeu	Vis kollisionsformer i spillet
+Agrandie au démarrage	Maksimeret ved start
+Ajouter l'action	Tilføj handlingen
+Application	Program
+Appuyez sur une touche... (Échap)	Tryk på en tast... (Esc)
+Aucune touche assignée.	Ingen tast tildelt.
+Barre de titre de la fenêtre du jeu en version sombre (Windows 10 et 11, GNOME et environnements proches)	Mørk titellinje til spilvinduet (Windows 10 og 11, GNOME og lignende miljøer)
+Barre de titre sombre	Mørk titellinje
+Bouton droit	Højre knap
+Bouton du milieu	Midterste knap
+Bouton gauche	Venstre knap
+Chargement automatique	Automatisk indlæsning
+Choisir dans le projet	Vælg fra projektet
+Choisit une image sur l'ordinateur (logo du jeu), la copie dans le projet\net en fait l'icône du jeu. Une image carrée de 256 pixels ou plus convient.	Vælger et billede på computeren (spillets logo), kopierer det ind i projektet\nog gør det til spillets ikon. Et kvadratisk billede på 256 pixels eller mere passer.
+Contrôles	Styring
+Couleur de fond	Baggrundsfarve
+Description	Beskrivelse
+Démarrage	Start
+Fenêtre du jeu sans barre de titre ni cadre	Spilvindue uden titellinje og ramme
+Fenêtre redimensionnable	Vindue, der kan ændre størrelse
+Filtre des textures	Teksturfilter
+Gravité (px/s²)	Tyngdekraft (px/s²)
+Général	Generelt
+Hauteur	Højde
+Hauteur minimale	Mindste højde
+Icône du jeu	Spillets ikon
+Image du projet, par exemple res://icon.png : logo dans le gestionnaire de projets\net icône de la fenêtre du jeu. Vide : icône de MEX.	Projektets billede, for eksempel res://icon.png: logo i projektstyringen\nog ikon for spilvinduet. Tomt: MEX-ikonet.
+Images par seconde au plus	Højst billeder pr. sekund
+Importer de l'ordinateur	Importér fra computeren
+Largeur	Bredde
+Largeur minimale	Mindste bredde
+Le clic gauche agit comme un doigt : pour essayer sur un ordinateur les\ncommandes tactiles (TouchScreenButton, VirtualJoystick). À décocher avant de publier.	Venstreklik virker som en finger: for at prøve berøringsstyringen\n(TouchScreenButton, VirtualJoystick) på en computer. Fjern markeringen før udgivelse.
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette hauteur (0 : pas de limite)	Spilleren kan ikke gøre spilvinduet mindre end denne højde (0: ingen grænse)
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette largeur (0 : pas de limite)	Spilleren kan ikke gøre spilvinduet mindre end denne bredde (0: ingen grænse)
+Les actions s'utilisent dans les scripts : Input.is_action_pressed(\"sauter\"), Input.get_axis(\"gauche\", \"droite\")	Handlinger bruges i scripts: Input.is_action_pressed(\"sauter\"), Input.get_axis(\"gauche\", \"droite\")
+Lissé (linear)	Udglattet (linear)
+Manette : A (croix sur PlayStation)	Controller: A (kryds på PlayStation)
+Manette : B (rond)	Controller: B (cirkel)
+Manette : Back / Select	Controller: Back / Select
+Manette : bouton central	Controller: midterknap
+Manette : clic du stick droit	Controller: klik på højre pind
+Manette : clic du stick gauche	Controller: klik på venstre pind
+Manette : croix bas	Controller: retningskryds ned
+Manette : croix droite	Controller: retningskryds højre
+Manette : croix gauche	Controller: retningskryds venstre
+Manette : croix haut	Controller: retningskryds op
+Manette : gâchette droite (RT)	Controller: højre aftrækker (RT)
+Manette : gâchette gauche (LT)	Controller: venstre aftrækker (LT)
+Manette : gâchette haute droite (RB)	Controller: højre skulderknap (RB)
+Manette : gâchette haute gauche (LB)	Controller: venstre skulderknap (LB)
+Manette : Start	Controller: Start
+Manette : stick droit vers la droite	Controller: højre pind mod højre
+Manette : stick droit vers la gauche	Controller: højre pind mod venstre
+Manette : stick droit vers le bas	Controller: højre pind ned
+Manette : stick droit vers le haut	Controller: højre pind op
+Manette : stick gauche vers la droite	Controller: venstre pind mod højre
+Manette : stick gauche vers la gauche	Controller: venstre pind mod venstre
+Manette : stick gauche vers le bas	Controller: venstre pind ned
+Manette : stick gauche vers le haut	Controller: venstre pind op
+Manette : X (carré)	Controller: X (firkant)
+Manette : Y (triangle)	Controller: Y (trekant)
+Mobile	Mobil
+Nom affiché dans les propriétés du jeu exporté.	Navn, der vises i det eksporterede spils egenskaber.
+Par exemple : © 2026 Mon Studio	For eksempel: © 2026 Mit Studie
+Pas de physique par seconde	Fysiktrin pr. sekund
+Personnalisés	Egne
+Physique	Fysik
+Pixels nets (nearest)	Skarpe pixels (nearest)
+Plein écran	Fuld skærm
+Rendu	Rendering
+Retirer ce chargement automatique (le fichier n'est pas supprimé)	Fjern denne automatiske indlæsning (filen slettes ikke)
+Sans bordure	Uden kant
+Scène lancée par F5 et au démarrage du jeu	Scene, der startes med F5 og når spillet starter
+Scène principale	Hovedscene
+Simuler l'écran tactile avec la souris	Simulér berøringsskærmen med musen
+Studio ou auteur	Studie eller forfatter
+Sur un écran tactile, les boutons de l'interface répondent au doigt.	På en berøringsskærm reagerer grænsefladens knapper på fingeren.
+Synchronisation verticale	Lodret synkronisering
+Toujours au premier plan	Altid øverst
+Un script ou une scène chargé au lancement du jeu et gardé d'une scène à l'autre (score, musique, sauvegarde). Tous les scripts l'appellent par son nom : Partie.score += 1	Et script eller en scene, der indlæses når spillet starter og bevares fra scene til scene (point, musik, gemt spil). Alle scripts kalder det ved navn: Partie.score += 1
+Un toucher agit aussi comme un clic	En berøring virker også som et klik
+Version du jeu, par exemple 1.0.0. Lisible en script :\nProjectSettings.get_setting(\"application/version\")	Spillets version, for eksempel 1.0.0. Kan læses i et script:\nProjectSettings.get_setting(\"application/version\")
+Zone morte	Dødzone
+« Pixels nets » convient au pixel art.\nS'applique aux textures chargées ensuite.	»Skarpe pixels« passer til pixelkunst.\nGælder for teksturer, der indlæses bagefter.
+Écran tactile	Berøringsskærm
+(désactivée)	(deaktiveret)
+<aucune>	<ingen>
+Action déclenchée	Udløst handling
+Action vers la droite	Handling mod højre
+Action vers la gauche	Handling mod venstre
+Action vers le bas	Handling nedad
+Action vers le haut	Handling opad
+Active la manette gauche (déplacement) et le bouton A.	Aktiverer venstre pind (bevægelse) og A-knappen.
+Activée	Aktiveret
+Afficher l'écran de démarrage	Vis startskærmen
+Aucun réglage personnalisé pour l'instant.	Ingen egne indstillinger endnu.
+Bouton A	Knap A
+Bouton B	Knap B
+Bouton C	Knap C
+Bouton D	Knap D
+Commande	Styring
+Commandes tactiles à l'écran	Berøringsstyring på skærmen
+Copier le code qui lit ce réglage	Kopiér koden, der læser denne indstilling
+Couleur	Farve
+Couleur du fond	Baggrundsfarve
+Depuis l'éditeur : Éditeur > Préférences > Fenêtre du jeu permet de le passer pendant le travail.	Fra editoren: Editor > Indstillinger > Spilvindue gør det muligt at springe den over under arbejdet.
+Des manettes et des boutons dessinés par-dessus le jeu, sans rien ajouter aux scènes. Chacun déclenche une action du projet (onglet Contrôles) : le même script sert au clavier, à la manette et au tactile.	Pinde og knapper tegnet oven på spillet, uden at tilføje noget til scenerne. Hver udløser en projekthandling (fanen Styring): det samme script bruges til tastatur, controller og berøring.
+Diamètre, en fraction de la hauteur de l'écran.	Diameter, som en brøkdel af skærmens højde.
+Disposition (glissez une commande pour la placer)	Placering (træk et styreelement for at placere det)
+Durée d'affichage	Visningstid
+Décoché : le jeu ouvre directement sa première scène.	Ikke markeret: spillet åbner sin første scene direkte.
+Déplacement (quatre actions)	Bevægelse (fire handlinger)
+Déplacement : la manette appuie sur quatre actions, avec leur intensité (Input.get_vector).\nRegard : elle déplace la souris, comme pour tourner la caméra d'un jeu en vue subjective.	Bevægelse: pinden trykker på fire handlinger med deres styrke (Input.get_vector).\nBlik: den flytter musen, som når kameraet drejes i et førstepersonsspil.
+En script : ProjectSettings.get_setting(\"jeu/vies\", 3)	I et script: ProjectSettings.get_setting(\"jeu/vies\", 3)
+Garder l'écran allumé	Hold skærmen tændt
+Image affichée au centre de l'écran, par exemple res://demarrage.png.\nVide : le logo de MEX.	Billede vist midt på skærmen, for eksempel res://demarrage.png.\nTomt: MEX-logoet.
+Image de l'écran de démarrage	Startskærmens billede
+Jamais	Aldrig
+Jeu de plateforme : manette + saut	Platformspil: pind + hop
+L'appareil ne se met pas en veille pendant le jeu.	Enheden går ikke i dvale under spillet.
+L'écran de démarrage s'affiche un instant au lancement du jeu, avant la première scène : le logo de MEX, ou votre image.	Startskærmen vises et øjeblik, når spillet starter, før den første scene: MEX-logoet eller dit billede.
+Logo de MEX	MEX-logo
+Manette droite	Højre pind
+Manette gauche	Venstre pind
+Manette gauche pour avancer, manette droite pour regarder, boutons A et B.	Venstre pind til at gå, højre pind til at se sig omkring, knapperne A og B.
+Masque la barre d'état et les boutons du système (Android).	Skjuler statuslinjen og systemknapperne (Android).
+Nombre décimal	Decimaltal
+Nombre entier	Heltal
+Opacité	Gennemsigtighed
+Orientation	Retning
+Oui / Non	Ja / Nej
+Paysage	Liggende
+Paysage, dans les deux sens	Liggende, begge veje
+Plein écran immersif	Fordybende fuld skærm
+Portrait	Stående
+Portrait, dans les deux sens	Stående, begge veje
+Pour essayer les commandes tactiles sur un ordinateur : le clic gauche agit comme un doigt.	For at prøve berøringsstyringen på en computer: venstreklik virker som en finger.
+Pour essayer sur l'ordinateur : Affichage « Toujours », puis F5.	For at prøve på computeren: Visning »Altid«, derefter F5.
+Regard (comme la souris)	Blik (som musen)
+Rôle	Rolle
+Sens de l'écran sur téléphone et tablette (export Android).	Skærmens retning på telefon og tablet (Android-eksport).
+Sensibilité	Følsomhed
+Suit la position de l'appareil	Følger enhedens stilling
+Supprimer ce réglage	Slet denne indstilling
+Sur écran tactile seulement	Kun på berøringsskærm
+Taille	Størrelse
+Temps pendant lequel l'écran reste affiché (en millisecondes).\nLe jeu se charge pendant ce temps.	Tid, hvor skærmen bliver vist (i millisekunder).\nSpillet indlæses imens.
+Texte du bouton	Knappens tekst
+Toujours (aussi sur ordinateur)	Altid (også på computer)
+Vos propres réglages, enregistrés dans project.mex et lus par les scripts : nombre de vies, vitesse, mode de difficulté, adresse d'un serveur	Dine egne indstillinger, gemt i project.mex og læst af scripts: antal liv, hastighed, sværhedsgrad, adressen på en server
+Vue subjective : deux manettes	Førsteperson: to pinde
+Écran	Skærm
+(clair)	(lys)
+(sombre)	(mørk)
+Affichage du code	Kodevisning
+Agrandie	Maksimeret
+Aide à la saisie	Skrivehjælp
+Aperçus des fichiers	Filforhåndsvisninger
+Ardoise bleue	Blå skifer
+Arrondi des angles	Afrunding af hjørner
+Assistant	Assistent
+Au centre de l'écran	Midt på skærmen
+Aurore	Daggry
+Automatique	Automatisk
+Avant de lancer le jeu	Før spillet startes
+Barre de titre du système et pilote de rendu le plus sûr.\nÀ utiliser si l'image est décalée, coupée, lente ou scintille.	Systemets titellinje og den sikreste renderingsdriver.\nBruges, hvis billedet er forskudt, afskåret, langsomt eller flimrer.
+Barre de titre intégrée	Integreret titellinje
+Button	
+Celle du projet	Projektets
+Celle du système	Systemets
+Clair	Lys
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée (par défaut sous Windows) : barre de titre du système, sombre avec un thème sombre.\n\nAttention : avec certaines cartes graphiques Intel, la barre intégrée décale l'image et les clics\nne tombent plus au bon endroit. Si cela arrive, lancez « mex-sans-echec.bat » puis décochez cette case.	Markeret: knapperne Minimér, Maksimér og Luk ligger i editorens øverste linje.\nIkke markeret (standard i Windows): systemets titellinje, mørk med et mørkt tema.\n\nBemærk: med nogle Intel-grafikkort forskyder den integrerede linje billedet, og klik\nrammer ikke længere det rigtige sted. Sker det, så kør »mex-sans-echec.bat« og fjern denne markering.
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée : barre de titre du système, sombre avec un thème sombre.	Markeret: knapperne Minimér, Maksimér og Luk ligger i editorens øverste linje.\nIkke markeret: systemets titellinje, mørk med et mørkt tema.
+Comme l'interface	Som grænsefladen
+Container	
+Contraste élevé	Høj kontrast
+Couleur d'accent	Accentfarve
+Couleur d'accent personnalisée	Egen accentfarve
+Dans le panneau « Jeu » de l'éditeur	I editorens panel »Spil«
+Dans sa propre fenêtre	I sit eget vindue
+Dans sa propre fenêtre : le jeu tourne comme une fois exporté, à côté de l'éditeur.\nDans le panneau « Jeu » : il est affiché dans l'éditeur (pause, moniteur, MEX Agent).	I sit eget vindue: spillet kører som efter eksport, ved siden af editoren.\nI panelet »Spil«: det vises inde i editoren (pause, monitor, MEX Agent).
+Direct3D 11 (sans 3D)	Direct3D 11 (uden 3D)
+Direct3D 9 (le plus compatible, sans 3D)	Direct3D 9 (mest kompatibel, uden 3D)
+Décoché : le jeu lancé depuis l'éditeur démarre tout de suite.\nLe jeu exporté suit le réglage du projet (Projet > Paramètres du projet > Démarrage).	Ikke markeret: spillet, der startes fra editoren, begynder med det samme.\nDet eksporterede spil følger projektindstillingen (Projekt > Projektindstillinger > Start).
+Décoché : le jeu se lance avec les fichiers tels qu'ils sont sur le disque.	Ikke markeret: spillet startes med filerne, som de ligger på disken.
+En haut à gauche	Øverst til venstre
+Enregistrer la scène et le script	Gem scenen og scriptet
+Espaces visibles	Synlige mellemrum
+Fenêtre	Vindue
+Fenêtre du jeu	Spilvindue
+Fenêtrée	I vindue
+Fermer parenthèses et guillemets	Luk parenteser og anførselstegn
+Fond clair, pièces lumineuses	Lys baggrund, lyse rum
+Forêt	Skov
+Fournisseur, clé d'API et modèle	Udbyder, API-nøgle og model
+Graphite	
+Gris neutre, couleurs fidèles	Neutral grå, naturtro farver
+Gris-bleu doux, façon Godot	Blød blågrå, i Godot-stil
+Indigo et orange	Indigo og orange
+Label	
+Langue de l'interface	Grænsefladens sprog
+Largeur d'une tabulation	Tabulatorbredde
+Le jeu se lance	Spillet starter
+Le vider à chaque lancement	Ryd det ved hver start
+Les textes non traduits restent en français.\nAjouter une langue : un fichier <code>.txt dans le dossier « langues » à côté de l'éditeur\n(modèle : editor/langues/modele.txt, voir le manuel).	Tekster, der ikke er oversat, forbliver på fransk.\nTilføj et sprog: en fil <code>.txt i mappen »langues« ved siden af editoren\n(skabelon: editor/langues/modele.txt, se manualen).
+Liste des problèmes sous le code	Problemliste under koden
+Logiciel (lent, sans 3D)	Software (langsom, uden 3D)
+MEX Nuit	MEX Nat
+MEX Vert	MEX Grøn
+MexScript : deux-points oublié, point-virgule en trop, « function » au lieu de « func »...\nLes corrections qui pourraient changer le sens du code ne sont jamais automatiques.	MexScript: glemt kolon, overflødigt semikolon, »function« i stedet for »func«...\nRettelser, der kunne ændre kodens betydning, sker aldrig automatisk.
+MexScript : indentation, espaces autour des opérateurs, lignes vides entre les fonctions.	MexScript: indrykning, mellemrum omkring operatorer, tomme linjer mellem funktioner.
+Minuit	Midnat
+Mode	Tilstand
+Mode de compatibilité	Kompatibilitetstilstand
+Noir et vert du logo	Logoets sort og grøn
+Noir profond et bleu vif	Dyb sort og klar blå
+Noir, blanc, bordures marquées	Sort, hvid, tydelige kanter
+OpenGL (3D, shaders, lumières 2D)	OpenGL (3D, shadere, 2D-lys)
+Ouvre le panneau MEX Agent sur ses réglages de connexion.\nLes clés sont enregistrées sur cet ordinateur, jamais dans le projet.	Åbner panelet MEX Agent på dets forbindelsesindstillinger.\nNøgler gemmes på denne computer, aldrig i projektet.
+Panel	
+Panneau « Sortie »	Panelet »Output«
+Personnalisé	Tilpasset
+Personnalisée	Tilpasset
+Pilote de rendu	Renderingsdriver
+Position	Position
+Préférences de l'éditeur	Editorens indstillinger
+Retire les espaces en fin de ligne et termine le fichier par une seule ligne vide.	Fjerner mellemrum i slutningen af linjer og afslutter filen med en enkelt tom linje.
+Rétablir les réglages d'origine	Gendan de oprindelige indstillinger
+Script et jeu	Script og spil
+Taille des miniatures	Miniaturestørrelse
+Taille du texte	Tekststørrelse
+Taille du texte du code	Kodens tekststørrelse
+Thème du code	Kodetema
+Timer	
+Toujours au-dessus des autres fenêtres	Altid oven på andre vinduer
+Utilisé en ce moment : %s%s. Un autre choix est pris en compte au prochain démarrage de MEX. « Automatique » prend OpenGL si le pilote de la carte graphique est fiable.	I brug nu: %s%s. Et andet valg træder i kraft, næste gang MEX starter. »Automatisk« vælger OpenGL, hvis grafikdriveren er pålidelig.
+Vert sombre	Mørkegrøn
+Violet et rose	Lilla og pink
+Vos couleurs de fond et d'accent	Dine egne baggrunds- og accentfarver
+X, Y en pixels	X, Y i pixels
+« Automatique » suit la densité de l'écran et réduit l'interface (jusqu'à 75 %%) quand la fenêtre ou l'écran sont petits. Le texte et les icônes sont vectoriels : ils restent nets à toutes les échelles.	»Automatisk« følger skærmens tæthed og formindsker grænsefladen (ned til 75 %%), når vinduet eller skærmen er lille. Tekst og ikoner er vektorbaserede: de forbliver skarpe i alle størrelser.
+%s   %.0f i/s   %d éléments dessinés	%s   %.0f b/s   %d elementer tegnet
+Arrêter (F8)	Stop (F8)
+Aucune texture : tuiles de couleur. Assignez une image d'atlas à la propriété « texture ».	Ingen tekstur: farvede fliser. Tildel et atlasbillede til egenskaben »texture«.
+Centrer	Centrér
+Centrer la vue sur la sélection (F)	Centrér visningen på markeringen (F)
+Déplacer	Flyt
+Effacer les tuiles	Slet fliser
+Gauche : poser\nDroit : effacer\nMolette : zoom\nMilieu : déplacer la vue	Venstre: placér\nHøjre: slet\nHjul: zoom\nMidterste: flyt visningen
+Lancer la scène courante (F6)	Kør den aktuelle scene (F6)
+Le jeu n'est pas lancé.	Spillet kører ikke.
+Le jeu tourne dans sa propre fenêtre.	Spillet kører i sit eget vindue.
+Pas de la grille	Gitterafstand
+Peindre les tuiles	Mal fliser
+Pivoter	Rotér
+Relancer	Genstart
+Tout effacer	Slet alt
+Tuile %d	Flise %d
+Tuile %d  (%d x %d px)	Flise %d  (%d x %d px)
+Tuiles	Fliser
+Vue 3D	3D-visning
+Zoom 100 %%	Zoom 100 %%
+Échelle	Skalér
+Éditeur > Préférences : taille, position et mode de la fenêtre du jeu.	Editor > Indstillinger: spilvinduets størrelse, position og tilstand.
+Activer OpenGL	Aktivér OpenGL
+Arrière	Bag
+Clic : vue arrière (-Z)	Klik: set bagfra (-Z)
+Clic : vue de dessous (-Y)	Klik: set fra neden (-Y)
+Clic : vue de dessus (+Y)	Klik: set fra oven (+Y)
+Clic : vue de droite (+X)	Klik: set fra højre (+X)
+Clic : vue de face (+Z)	Klik: set forfra (+Z)
+Clic : vue de gauche (-X)	Klik: set fra venstre (-X)
+Clic droit : orbite   Maj + clic droit : déplacer   Molette : zoom	Højreklik: kredsløb   Skift + højreklik: flyt   Hjul: zoom
+Dessous	Under
+Dessus	Over
+Droite	Højre
+Enregistre le pilote de rendu OpenGL dans les préférences.\nIl est pris en compte au prochain démarrage de MEX.	Gemmer renderingsdriveren OpenGL i indstillingerne.\nDen træder i kraft, næste gang MEX starter.
+Face	For
+Gauche	Venstre
+Glisser : tourner la vue	Træk: rotér visningen
+Glisser : tourner la vue   Clic sur un axe : vue alignée sur cet axe	Træk: rotér visningen   Klik på en akse: visning rettet ind efter den akse
+Local	Lokal
+Orthogonale	Ortogonal
+Pas de l'aimant	Magnetens trin
+Perspective	Perspektiv
+Projection et vues prédéfinies	Projektion og faste visninger
+Repère d'orientation	Orienteringsviser
+Si l'image devient mauvaise avec OpenGL : Éditeur > Préférences > Mode de compatibilité, ou lancez MEX avec l'option --sans-echec.	Hvis billedet bliver dårligt med OpenGL: Editor > Indstillinger > Kompatibilitetstilstand, eller start MEX med tilvalget --sans-echec.
+Vue	Visning
+Agrandir	Maksimér
+du système	
+Image décalée, coupée, lente ou qui scintille : passez en mode de compatibilité (barre de titre du système, rendu le plus sûr).	Billedet er forskudt, afskåret, langsomt eller flimrer: skift til kompatibilitetstilstand (systemets titellinje, sikreste rendering).
+intégrée	
+L'affichage est-il correct ?	Er visningen korrekt?
+La barre de titre du système est en place.	Systemets titellinje er i brug.
+La vue 3D, les shaders et les lumières 2D ont besoin d'OpenGL : ils restent désactivés dans ce mode. Tout se règle dans Éditeur > Préférences.	3D-visningen, shadere og 2D-lys kræver OpenGL: de forbliver deaktiveret i denne tilstand. Alt kan indstilles i Editor > Indstillinger.
+Le pilote de rendu le plus sûr sera utilisé au prochain démarrage : fermez MEX puis relancez-le.	Den sikreste renderingsdriver bruges ved næste start: luk MEX og start det igen.
+Oui, tout va bien	Ja, alt er fint
+Plus tard	Senere
+Préférences : pilote de rendu «	
+Quitter MEX	Afslut MEX
+Restaurer	Gendan
+Réduire	Minimér
+», barre de titre	

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Fond noir pendant le chargement de l'activité (avant la première image du moteur). -->
+	<color name="mex_fond">#0E1014</color>
+</resources>

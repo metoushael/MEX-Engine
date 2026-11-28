@@ -1,0 +1,812 @@
+# Modèle de traduction de l'éditeur MEX : 804 textes.
+# Copiez ce fichier sous le code de votre langue (par exemple sw.txt), remplissez @code et @nom,
+# puis écrivez la traduction de chaque ligne après la tabulation. Lignes vides : texte laissé en français.
+# Gardez les « %s », « %d »... tels quels et dans le même ordre ; « \n » marque un saut de ligne.
+# @police cjk : à ajouter pour le chinois, le japonais ou le coréen (police du système).
+@code xx
+@nom Nom de la langue
+
+Adresse	
+Afficher ou masquer la clé	
+Aucun modèle choisi. Ouvrez « Connexion » : saisissez le nom du modèle ou utilisez « Lister ».	
+Aucune adresse de service. Ouvrez « Connexion » et saisissez l'adresse du service.	
+Aucune adresse de service. Saisissez l'adresse du service avant de lister ses modèles.	
+Clé d'API	
+Coché : chaque écriture de fichier et chaque réglage du projet attend votre accord.\nDécoché : MEX Agent écrit sans attendre.\nLe bouton « Annuler les changements » reste disponible.	
+Demander au service la liste des modèles de votre compte	
+Demander avant de modifier	
+Impossible d'écrire la requête dans	
+Impossible de lister les modèles	
+Interrompu.	
+Jetons max.	
+Laisser vide pour l'adresse officielle. À changer pour un relais ou un serveur local.\nServeur local : http://localhost:1234 (LM Studio) ou http://localhost:11434 (Ollama) suffit, « /v1 » est ajouté tout seul.	
+Longueur maximale d'une réponse du modèle (Claude). Trop bas, les longs fichiers sont coupés.	
+Longueur maximale d'une réponse, pour l'API d'Anthropic.\nLes autres services (OpenAI, LM Studio, Ollama...) appliquent leur propre limite :\nce réglage ne leur est pas envoyé.	
+MEX Agent s'est arrêté après	
+Modèle	
+%s\n%s. Cliquer pour l'ouvrir.	
+Aller à la fin de la conversation	
+Animations	
+Apparition des messages, texte qui s'écrit, survols et défilement en douceur.	
+Arrêter	
+Autoriser	
+Compétences	
+Connexion	
+copie	
+Envoyer (Entrée)	
+Fiches que MEX Agent consulte selon la demande.\nAjoutez les vôtres : des fichiers .md dans le dossier « competences » du projet.	
+MEX Agent	
+Ne plus demander : MEX Agent modifie le projet sans attendre.\nSe règle d'un clic sous la zone de saisie.	
+Refuser	
+Remettre ces fichiers dans leur état d'avant cette conversation.	
+Service	
+Toujours autoriser	
+Tout annuler	
+%s  -  planche de %d x %d = %d image(s)	
++ Animation	
++ Clé	
+Ajouter	
+Animation	
+Aperçu	
+Arrêter l'aperçu	
+Au démarrage	
+Aucune piste. Choisissez un nœud et une propriété ci-dessus, puis « Ajouter ».	
+Boucle	
+Cliquez sur une clé pour la modifier, glissez-la pour la déplacer. Cliquez sur la règle pour déplacer le curseur de temps.	
+Clé %d de « %s »   Temps	
+Crée la piste et pose une première clé à l'instant courant,\navec la valeur actuelle de la propriété.	
+Créer	
+Créez une animation, puis ajoutez des pistes : chaque piste anime une propriété d'un nœud.	
+Dernière	
+Durée (s)	
+Début	
+Images/s	
+key_value	
+Le découpage de la texture se règle dans l'inspecteur (Hframes, Vframes).\nLes images sont numérotées de gauche à droite puis de haut en bas, à partir de 0.	
+Lire	
+Nom	
+Nom de l'animation	
+Nouvelle	
+Nouvelle piste	
+Nœud introuvable : la piste est ignorée.	
+Pause	
+Pendant l'aperçu, les propriétés animées prennent la valeur de l'animation.\nElles retrouvent leur valeur d'origine à la fin de l'aperçu (et ne sont jamais enregistrées ainsi).	
+Pose une clé à l'instant courant avec la valeur actuelle de la propriété.	
+Première	
+Supprimer	
+Supprimer la clé	
+Supprimer la piste	
+Sélectionnez un AnimationPlayer ou un AnimatedSprite2D pour modifier ses animations.	
+Temps	
+Terminer l'aperçu	
+Valeur	
+Affichage	
+Agrandir le texte	
+Aide	
+Aller	
+Aller à la ligne	
+Aller à la ligne (1 à %d)	
+Alt+Haut / Bas : déplacer la ligne   Ctrl+/ : commenter	
+Annuler	
+Applique la correction proposée pour chaque problème.\nCtrl+Z annule tout d'un coup.	
+Appliquer les corrections sûres	
+Appliquer toutes les corrections proposées	
+Aucun fichier ouvert.	
+Aucune correction proposée pour cette ligne.	
+Automatique (suit le thème de l'éditeur)	
+Coller	
+Commenter / décommenter	
+Complétion automatique	
+Copier	
+Corriger	
+Couper	
+Ctrl+. ou clic droit : %s	
+Ctrl+D : mot suivant             Ctrl+clic : curseur de plus	
+Ctrl+Espace : propositions       Ctrl+. : corriger	
+Ctrl+molette : taille du texte   Maj+Alt+F : mettre en forme	
+Descendre la ligne	
+Double-cliquez sur un script dans le dock « Fichiers », ou faites un clic droit sur un nœud puis « Attacher un script ».	
+Désindenter	
+Enregistrer	
+Espaces et tabulations visibles	
+Fermer	
+Fermer les autres	
+Fermer les parenthèses et les guillemets	
+Fichier	
+Guide de MexScript	
+Indentation : espaces vers tabulations	
+Indentation : tabulations vers espaces	
+Indenter	
+L'éditeur colore MexScript (.mx), Lua, JavaScript, Python, C#, JSON, Markdown et les shaders ; il complète le code, signale les erreurs pendant la saisie et propose leurs corrections.	
+Langages de script	
+Liste des problèmes	
+Lua, JavaScript, Python et C#	
+Mettre en forme le document	
+MexScript : indentation, espaces autour des opérateurs et après les virgules,\ncommentaires, lignes vides. JSON : réécrit avec une indentation régulière.\nAutres fichiers : espaces de fin de ligne retirés.	
+Mini-carte	
+Mise en forme	
+Monter la ligne	
+Nettoyer les fins de ligne	
+Numéros de ligne	
+Occurrence suivante	
+Pliage des blocs	
+Raccourcis utiles	
+Rechercher et remplacer	
+Retirer les espaces de fin de ligne	
+Retour à la ligne automatique	
+Réduire le texte	
+Référence des classes	
+Rétablir	
+Script	
+Script non enregistré	
+Sélection en MAJUSCULES	
+Sélection en minuscules	
+Sélectionner l'occurrence suivante du mot	
+Taille du texte de l'interface	
+Thème de couleurs	
+Tout enregistrer	
+Tout sélectionner	
+À l'enregistrement	
+Édition	
+%s = %lld	
+%s\n%d occurrence(s)%s%s	
+[image : %s]	
+Aucun résultat.	
+Ces listes sont lues dans le moteur en cours d'exécution. Le manuel et le guide de MexScript, dans le sommaire à gauche, donnent les explications et les exemples.	
+Cette classe n'ajoute aucun membre à ceux dont elle hérite.	
+Citée dans	
+Classe de base ou singleton : elle ne se crée pas avec .new().	
+Classes	
+Cliquez pour agrandir	
+Copier ce code	
+Copier le texte de la page	
+Documentation	
+Hérite de	
+Héritée par	
+Page précédente de l'historique (Alt+Gauche)	
+Page suivante de l'historique (Alt+Droite)	
+Pages	
+Sommaire	
+Sommaire de la documentation	
+%d erreur(s), %d avertissement(s)	
+%lld	
+%s\nDouble-clic pour ouvrir le dossier	
+Actualiser	
+Actualiser la liste et les aperçus	
+Afficher l'arborescence	
+Afficher une grille de miniatures	
+Ajouter un nœud enfant	
+Ajouter un nœud enfant au nœud sélectionné	
+Appels	
+Attacher un script	
+Attacher un script (nouveau ou existant) : .mx, .lua, .js, .py ou .cs	
+Aucun fichier %s dans le projet.	
+Aucun fichier ne correspond.	
+Aucune fonction de script appelée pour l'instant.	
+Aussi enregistrées dans %sdiagnostic.txt	
+Autre nœud	
+Ce dossier est vide.	
+Cochez « Mesurer les scripts », puis lancez le jeu.	
+Composants et licences	
+Contact du développeur	
+Control	
+Copier ces informations	
+Copier le chemin	
+Créer un nœud	
+Dans : %s	
+Dans un terminal : mex --licences (valable aussi pour un jeu exporté).	
+Descendre	
+Dossier parent	
+Dupliquer	
+Définir comme scène principale	
+Déplacer %s	
+Détacher le script	
+Effacer	
+Enregistrer la branche comme scène	
+Fichiers	
+Filtrer les fichiers par nom	
+Fonction	
+Image	
+Importer depuis l'ordinateur	
+Importer des fichiers de l'ordinateur (images, sons, modèles 3D, polices...)\nOn peut aussi les glisser depuis l'explorateur de fichiers sur la fenêtre de MEX.	
+Informations d'affichage	
+Instancier	
+Instancier dans la scène	
+Instancier une scène	
+Instancier une scène enfant	
+Instancier une scène enregistrée comme enfant du nœud sélectionné	
+Interface	
+Jeu en cours	
+La scène est vide. Choisissez un nœud racine	
+Lancez le jeu pour obtenir des mesures	
+Maillage 3D	
+Mesurer les scripts	
+MEX_FILE	
+MEX_NODE	
+Modifier le script	
+Monter	
+Node	
+Nouveau dossier	
+Nouveau script	
+Nœud	
+Nœud simple	
+Ouvrir	
+Ouvrir dans le navigateur	
+Profileur	
+Propre (ms)	
+Remettre à zéro	
+Renommer	
+Scène	
+Scène 2D	
+Son	
+Sortie	
+Supprimer le fichier	
+Texte	
+Total (ms)	
+Valider	
+Version	
+À propos	
+Champ vide : la valeur des paramètres du projet est prise (indiquée en gris dans le champ).	
+Champ vide : le paquet est signé avec la clé de mise au point de MEX, connue de tous. C'est suffisant pour essayer le jeu et le partager ; pour le publier, créez votre clé (hors du dossier du projet) et gardez-la. Le paquet s'installe sur Android 7.0 ou plus récent (téléphones ARM 32 et 64 bits, émulateurs x86-64). L'orientation et les commandes tactiles se règlent dans Projet > Paramètres du projet > Mobile.	
+Choisir	
+Clé de signature	
+Clé de signature (fichier .pem)	
+Cochée : un seul fichier .html, qui s'ouvre d'un double-clic.\nDécochée : la page, le moteur « .js » et l'archive « .pck » ; plus léger à télécharger,\nmais à placer sur un serveur web.	
+Cochée : un seul fichier à distribuer.\nDécochée : l'exécutable et une archive « .pck » du même nom, à garder ensemble.	
+Crée une clé RSA de 2048 bits et son certificat (valable 30 ans).\nLe calcul prend quelques secondes.	
+Créer une clé	
+Description du fichier	
+Droits d'auteur	
+Enregistrer la nouvelle clé de signature	
+Exporter	
+Exporter le jeu	
+Exportez d'abord le jeu avec « Tout réunir dans la page » cochée.	
+Exécutable à produire	
+Fichiers à exclure	
+Fichiers à inclure quand même	
+Icône (image PNG ou JPEG, carrée de préférence)	
+Icône du jeu exporté	
+Identifiant de l'application	
+Identifiant du paquet	
+Identifiant refusé par Android : %s.	
+Incorporer l'archive à l'exécutable	
+Installer un paquet de modèles	
+introuvable : voir ci-dessous	
+Jeux 2D et 3D (WebGL). Les scripts Lua, JavaScript, Python et C# ne fonctionnent pas dans le navigateur.	
+Le paquet n'est pas signé : au premier lancement, clic droit > Ouvrir.	
+Modèle personnalisé (exécutable mex-jeu du système visé)	
+Modèle personnalisé (fichier mex-jeu.apk)	
+Modèle personnalisé (fichier mex-jeu.js)	
+Modèles	
+Nom du jeu	
+Nom, version et icône du jeu	
+Numéro de version (entier)	
+Page à produire (.html)	
+Paquet à produire (.apk)	
+Paquet à produire (.app)	
+Préréglages	
+Relatif au dossier du projet, ou chemin complet.	
+Société ou auteur	
+Système : %s	
+Tout exporter	
+Tout le projet est exporté, sauf les fichiers et dossiers cachés, le dossier « export », les archives .pck et les dossiers qui contiennent un fichier « .mexignore ». Listes séparées par des virgules ; « * » remplace n'importe quelle suite de caractères.	
+Tout réunir dans la page	
+Un préréglage décrit un export : système visé, fichier à produire, fichiers à inclure. Ajoutez-en un par système (Windows, Linux, macOS, Web, Android), puis « Exporter » ou « Tout exporter ».	
+Unique à votre jeu et définitif : Android s'en sert pour reconnaître les mises à jour.	
+Windows : l'icône, le nom, la version, la société et les droits sont inscrits dans le fichier .exe (Explorateur, barre des tâches, clic droit > Propriétés > Détails).	
+À augmenter à chaque mise à jour : Android refuse d'installer un numéro plus petit\npar-dessus un jeu déjà installé.	
+État des modèles d'exportation, installation d'un paquet « .tpz »	
+Clé privée introuvable : il faut un bloc « -----BEGIN RSA PRIVATE KEY----- » ou « -----BEGIN PRIVATE KEY----- » (format PEM).	
+La clé est protégée par un mot de passe : enregistrez-la sans mot de passe (openssl rsa -in cle.pem -out cle-sans-mot-de-passe.pem).	
+Android	
+Linux	
+Mono (mcs et mono)	
+Web	
+Windows Desktop	
+Choisir le fichier mex-<version>-modeles-export.tpz	
+En ligne de commande : mex --installer-modeles <paquet.tpz>	
+Installer depuis un fichier	
+Modèles d'exportation	
+Paquet de modèles d'exportation	
+Paquet installé : %s	
+Supprimer les modèles installés	
+Système	
+Un modèle est l'exécutable « mex-jeu » d'un système : l'export y joint votre jeu. Le paquet « .tpz » d'une version de MEX les réunit tous ; il se télécharge avec l'éditeur, sur la page de la version.	
+Version de l'éditeur : %s	
+%d éléments sélectionnés	
+Ajouter à la scène	
+Aperçu 3D	
+Aucun fichier de ce type dans ce dossier.	
+Ce modèle n'a pas d'animation.	
+Chemin du dossier : on peut le coller ici, puis Entrée	
+Choisir une image sur l'ordinateur	
+Copier le nom de l'animation	
+Crée un MeshInstance3D (ou un Skeleton3D et son maillage pour un modèle animé)\nsous le nœud sélectionné.	
+En boucle	
+En script : $Squelette.play(\"%s\")	
+Glisser : tourner   ·   Molette : zoom	
+Importer	
+Importer dans	
+Os du squelette	
+Propriétés	
+Recadrer	
+Rotation automatique	
+Un BoneAttachment3D suit un os (arme dans la main...).	
+Utiliser	
+(fichier partagé)	
+Ce nœud n'a aucun signal.	
+Ce nœud n'appartient à aucun groupe.	
+Charger	
+Charger un fichier	
+Choisir un fichier	
+Connecter	
+Connecter un signal	
+Déconnecter	
+Enregistrer dans un fichier	
+Enregistrer la ressource	
+Exemples : [1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\nValider avec Entrée.	
+Groupes	
+Inspecteur	
+Instance de %s	
+La fonction sera ajoutée à la fin du script cible.	
+Le nœud cible n'a pas de script : attachez-en un contenant cette méthode.	
+Les groupes servent à retrouver des nœuds :\nget_tree().get_nodes_in_group(\"ennemis\")	
+Méthode	
+Nœud cible	
+Rendre unique (copie)	
+Réinitialiser à la valeur par défaut	
+Signal : %s(%s)	
+Signaux	
+Sélectionnez un nœud pour modifier ses propriétés.	
+Vider	
+x, y, largeur, hauteur	
+Émis par : %s	
+Après une installation, appuyez sur « Rechercher à nouveau ». Les scripts de ces langages sont vérifiés à chaque enregistrement ; pour C#, tous les fichiers .cs du projet sont compilés ensemble.	
+compilateur : recherche automatique	
+Emplacement de l'outil, pour l'imposer	
+Guide des langages	
+Langage	
+MexScript (.mx) est intégré à MEX et n'a besoin de rien. Pour Lua, JavaScript, Python et C#, MEX lance les outils installés sur cet ordinateur : le jeu, une fois exporté, en a besoin aussi sur l'ordinateur du joueur.	
+Outil trouvé	
+recherche automatique	
+Rechercher à nouveau	
+À installer : %s. %s	
+Appels de dessin 3D	
+Arrêter ou reprendre le défilement des courbes	
+Cadence d'affichage de l'éditeur (jeu compris quand il tourne)	
+Durée d'une image	
+Envoi des dessins du jeu à la carte graphique	
+Figer	
+Images par seconde	
+Jeu : rendu	
+Jeu : simulation	
+Jeu en cours : les mesures « Jeu » sont actives.	
+Lancez le jeu (F5) pour mesurer sa simulation et son rendu.	
+Le jeu tourne dans sa propre fenêtre : pour le mesurer ici, lancez-le dans le panneau « Jeu » (Éditeur > Préférences).	
+Lots envoyés à la carte graphique pour la dernière vue 3D rendue	
+Moniteur	
+Nœuds	
+Nœuds du jeu en cours, sinon de la scène éditée	
+Nœuds et ressources vivants : une valeur qui monte sans cesse signale une fuite	
+Objets en mémoire	
+Reprendre	
+Scripts, physique et animations du jeu en cours	
+Sprites, textes, formes : vue d'édition et jeu	
+Temps total entre deux images	
+Triangles 3D	
+Triangles de la dernière vue 3D rendue	
+Éléments 2D dessinés	
+Actualiser les fichiers	
+Agent	
+Aimanter à la grille	
+Arrêter le jeu (F8)	
+Aucune scène principale	
+Automatique (%d %%)	
+Dupliquer le nœud	
+Définir la scène courante comme scène principale	
+Enregistrer la scène	
+Enregistrer la scène avant de la lancer	
+Enregistrer la scène sous	
+Formes de collision	
+Grille	
+Importer des fichiers	
+Jeu	
+Lancer la scène ouverte (F6)	
+Lancer le projet (F5)	
+Langue	
+Le jeu en cours d'exécution	
+Manuel	
+Menu	
+Mettre en pause	
+MexDockSpace	
+Mobile et commandes tactiles	
+Mode Agent : décrivez votre jeu, MEX Agent le construit (Ctrl+Maj+A)	
+Modifications non enregistrées	
+Moniteur de performances	
+Ne pas enregistrer	
+Nouvelle scène	
+Ouvrir le dossier du projet	
+Ouvrir une scène	
+Paramètres du projet	
+Projet	
+Préférences	
+Quitter	
+Recentrer la vue	
+Retourner à la liste des projets	
+Réglages personnalisés	
+Réinitialiser la disposition	
+Supprimer le nœud	
+Thème	
+Tutoriel : votre premier jeu	
+Vue 2D	
+Vue 2D : canvas, sprites, interface	
+Vue 3D : maillages, lumières, caméras	
+À propos de MEX	
+Échelle de l'interface	
+Écran de démarrage	
+Éditeur	
+Éditeur de script	
+Glissez pour faire tourner l'aperçu	
+%d projet  ·  MEX %s	
+%d projets  ·  MEX %s	
+Afficher le dossier	
+Afficher le dossier du projet	
+Ajouter aux favoris (affiché en tête de liste)	
+Ajouter à la liste un projet présent sur ce poste	
+Apparence	
+Apparence : thème, échelle de l'interface, taille du texte, barre de titre	
+Aucun projet ne correspond au filtre	
+Aucun projet pour l'instant	
+Aucune scène : vous partez d'une page blanche.	
+Ce dossier ne contient aucun sous-dossier.	
+Chemin	
+Chercher tous les projets d'un dossier et de ses sous-dossiers	
+Choisir ce dossier	
+Créer un nouveau projet	
+Créer un projet	
+Créez votre premier projet, ou importez un dossier contenant un fichier project.mex.	
+Dernière ouverture	
+Documentation : tutoriel, manuel, guide de MexScript, référence des classes (F1)	
+Dossier du projet	
+Dossier du projet à importer	
+Dossier où créer le projet	
+Dossier personnel	
+Dossier à parcourir à la recherche de projets	
+Définition : %d x %d	
+Emplacement	
+Exécuter	
+Exécuter : ouvrir le projet et lancer sa scène principale	
+Importer un projet	
+Indiquez le dossier du projet (celui qui contient le fichier %s).	
+Jeu 2D	
+Jeu 3D	
+Le projet sera créé dans : %s	
+Modifier	
+Modifier : ouvrir le projet dans l'éditeur (double-clic sur la ligne)	
+Modifiez ou effacez le texte du champ de recherche.	
+Modèle de départ	
+Nom du projet	
+Nouveau nom	
+Parcourir	
+projet MEX	
+Projet vide	
+Renommer le projet	
+Retirer de la liste	
+Retirer des favoris	
+Retirer le projet de la liste	
+Retirer le projet de la liste (ses fichiers sont conservés)	
+Scanner	
+Scène principale : %s	
+Seul le nom affiché change : le dossier du projet garde le sien.	
+Trier par	
+Un sol, un cube, une caméra, un soleil et un ciel.	
+Une scène 2D avec une caméra et un titre.	
+(en dessous, le stick est ignoré)	
++ Manette	
++ Souris	
++ Touche	
+0 : pas de limite (la synchronisation verticale suffit en général)	
+Afficher les formes de collision en jeu	
+Agrandie au démarrage	
+Ajouter l'action	
+Application	
+Appuyez sur une touche... (Échap)	
+Aucune touche assignée.	
+Barre de titre de la fenêtre du jeu en version sombre (Windows 10 et 11, GNOME et environnements proches)	
+Barre de titre sombre	
+Bouton droit	
+Bouton du milieu	
+Bouton gauche	
+Chargement automatique	
+Choisir dans le projet	
+Choisit une image sur l'ordinateur (logo du jeu), la copie dans le projet\net en fait l'icône du jeu. Une image carrée de 256 pixels ou plus convient.	
+Contrôles	
+Couleur de fond	
+Description	
+Démarrage	
+Fenêtre du jeu sans barre de titre ni cadre	
+Fenêtre redimensionnable	
+Filtre des textures	
+Gravité (px/s²)	
+Général	
+Hauteur	
+Hauteur minimale	
+Icône du jeu	
+Image du projet, par exemple res://icon.png : logo dans le gestionnaire de projets\net icône de la fenêtre du jeu. Vide : icône de MEX.	
+Images par seconde au plus	
+Importer de l'ordinateur	
+Largeur	
+Largeur minimale	
+Le clic gauche agit comme un doigt : pour essayer sur un ordinateur les\ncommandes tactiles (TouchScreenButton, VirtualJoystick). À décocher avant de publier.	
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette hauteur (0 : pas de limite)	
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette largeur (0 : pas de limite)	
+Les actions s'utilisent dans les scripts : Input.is_action_pressed(\"sauter\"), Input.get_axis(\"gauche\", \"droite\")	
+Lissé (linear)	
+Manette : A (croix sur PlayStation)	
+Manette : B (rond)	
+Manette : Back / Select	
+Manette : bouton central	
+Manette : clic du stick droit	
+Manette : clic du stick gauche	
+Manette : croix bas	
+Manette : croix droite	
+Manette : croix gauche	
+Manette : croix haut	
+Manette : gâchette droite (RT)	
+Manette : gâchette gauche (LT)	
+Manette : gâchette haute droite (RB)	
+Manette : gâchette haute gauche (LB)	
+Manette : Start	
+Manette : stick droit vers la droite	
+Manette : stick droit vers la gauche	
+Manette : stick droit vers le bas	
+Manette : stick droit vers le haut	
+Manette : stick gauche vers la droite	
+Manette : stick gauche vers la gauche	
+Manette : stick gauche vers le bas	
+Manette : stick gauche vers le haut	
+Manette : X (carré)	
+Manette : Y (triangle)	
+Mobile	
+Nom affiché dans les propriétés du jeu exporté.	
+Par exemple : © 2026 Mon Studio	
+Pas de physique par seconde	
+Personnalisés	
+Physique	
+Pixels nets (nearest)	
+Plein écran	
+Rendu	
+Retirer ce chargement automatique (le fichier n'est pas supprimé)	
+Sans bordure	
+Scène lancée par F5 et au démarrage du jeu	
+Scène principale	
+Simuler l'écran tactile avec la souris	
+Studio ou auteur	
+Sur un écran tactile, les boutons de l'interface répondent au doigt.	
+Synchronisation verticale	
+Toujours au premier plan	
+Un script ou une scène chargé au lancement du jeu et gardé d'une scène à l'autre (score, musique, sauvegarde). Tous les scripts l'appellent par son nom : Partie.score += 1	
+Un toucher agit aussi comme un clic	
+Version du jeu, par exemple 1.0.0. Lisible en script :\nProjectSettings.get_setting(\"application/version\")	
+Zone morte	
+« Pixels nets » convient au pixel art.\nS'applique aux textures chargées ensuite.	
+Écran tactile	
+(désactivée)	
+<aucune>	
+Action déclenchée	
+Action vers la droite	
+Action vers la gauche	
+Action vers le bas	
+Action vers le haut	
+Active la manette gauche (déplacement) et le bouton A.	
+Activée	
+Afficher l'écran de démarrage	
+Aucun réglage personnalisé pour l'instant.	
+Bouton A	
+Bouton B	
+Bouton C	
+Bouton D	
+Commande	
+Commandes tactiles à l'écran	
+Copier le code qui lit ce réglage	
+Couleur	
+Couleur du fond	
+Depuis l'éditeur : Éditeur > Préférences > Fenêtre du jeu permet de le passer pendant le travail.	
+Des manettes et des boutons dessinés par-dessus le jeu, sans rien ajouter aux scènes. Chacun déclenche une action du projet (onglet Contrôles) : le même script sert au clavier, à la manette et au tactile.	
+Diamètre, en fraction de la hauteur de l'écran.	
+Disposition (glissez une commande pour la placer)	
+Durée d'affichage	
+Décoché : le jeu ouvre directement sa première scène.	
+Déplacement (quatre actions)	
+Déplacement : la manette appuie sur quatre actions, avec leur intensité (Input.get_vector).\nRegard : elle déplace la souris, comme pour tourner la caméra d'un jeu en vue subjective.	
+En script : ProjectSettings.get_setting(\"jeu/vies\", 3)	
+Garder l'écran allumé	
+Image affichée au centre de l'écran, par exemple res://demarrage.png.\nVide : le logo de MEX.	
+Image de l'écran de démarrage	
+Jamais	
+Jeu de plateforme : manette + saut	
+L'appareil ne se met pas en veille pendant le jeu.	
+L'écran de démarrage s'affiche un instant au lancement du jeu, avant la première scène : le logo de MEX, ou votre image.	
+Logo de MEX	
+Manette droite	
+Manette gauche	
+Manette gauche pour avancer, manette droite pour regarder, boutons A et B.	
+Masque la barre d'état et les boutons du système (Android).	
+Nombre décimal	
+Nombre entier	
+Opacité	
+Orientation	
+Oui / Non	
+Paysage	
+Paysage, dans les deux sens	
+Plein écran immersif	
+Portrait	
+Portrait, dans les deux sens	
+Pour essayer les commandes tactiles sur un ordinateur : le clic gauche agit comme un doigt.	
+Pour essayer sur l'ordinateur : Affichage « Toujours », puis F5.	
+Regard (comme la souris)	
+Rôle	
+Sens de l'écran sur téléphone et tablette (export Android).	
+Sensibilité	
+Suit la position de l'appareil	
+Supprimer ce réglage	
+Sur écran tactile seulement	
+Taille	
+Temps pendant lequel l'écran reste affiché (en millisecondes).\nLe jeu se charge pendant ce temps.	
+Texte du bouton	
+Toujours (aussi sur ordinateur)	
+Vos propres réglages, enregistrés dans project.mex et lus par les scripts : nombre de vies, vitesse, mode de difficulté, adresse d'un serveur	
+Vue subjective : deux manettes	
+Écran	
+(clair)	
+(sombre)	
+Affichage du code	
+Agrandie	
+Aide à la saisie	
+Aperçus des fichiers	
+Ardoise bleue	
+Arrondi des angles	
+Assistant	
+Au centre de l'écran	
+Aurore	
+Automatique	
+Avant de lancer le jeu	
+Barre de titre du système et pilote de rendu le plus sûr.\nÀ utiliser si l'image est décalée, coupée, lente ou scintille.	
+Barre de titre intégrée	
+Button	
+Celle du projet	
+Celle du système	
+Clair	
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée (par défaut sous Windows) : barre de titre du système, sombre avec un thème sombre.\n\nAttention : avec certaines cartes graphiques Intel, la barre intégrée décale l'image et les clics\nne tombent plus au bon endroit. Si cela arrive, lancez « mex-sans-echec.bat » puis décochez cette case.	
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée : barre de titre du système, sombre avec un thème sombre.	
+Comme l'interface	
+Container	
+Contraste élevé	
+Couleur d'accent	
+Couleur d'accent personnalisée	
+Dans le panneau « Jeu » de l'éditeur	
+Dans sa propre fenêtre	
+Dans sa propre fenêtre : le jeu tourne comme une fois exporté, à côté de l'éditeur.\nDans le panneau « Jeu » : il est affiché dans l'éditeur (pause, moniteur, MEX Agent).	
+Direct3D 11 (sans 3D)	
+Direct3D 9 (le plus compatible, sans 3D)	
+Décoché : le jeu lancé depuis l'éditeur démarre tout de suite.\nLe jeu exporté suit le réglage du projet (Projet > Paramètres du projet > Démarrage).	
+Décoché : le jeu se lance avec les fichiers tels qu'ils sont sur le disque.	
+En haut à gauche	
+Enregistrer la scène et le script	
+Espaces visibles	
+Fenêtre	
+Fenêtre du jeu	
+Fenêtrée	
+Fermer parenthèses et guillemets	
+Fond clair, pièces lumineuses	
+Forêt	
+Fournisseur, clé d'API et modèle	
+Graphite	
+Gris neutre, couleurs fidèles	
+Gris-bleu doux, façon Godot	
+Indigo et orange	
+Label	
+Langue de l'interface	
+Largeur d'une tabulation	
+Le jeu se lance	
+Le vider à chaque lancement	
+Les textes non traduits restent en français.\nAjouter une langue : un fichier <code>.txt dans le dossier « langues » à côté de l'éditeur\n(modèle : editor/langues/modele.txt, voir le manuel).	
+Liste des problèmes sous le code	
+Logiciel (lent, sans 3D)	
+MEX Nuit	
+MEX Vert	
+MexScript : deux-points oublié, point-virgule en trop, « function » au lieu de « func »...\nLes corrections qui pourraient changer le sens du code ne sont jamais automatiques.	
+MexScript : indentation, espaces autour des opérateurs, lignes vides entre les fonctions.	
+Minuit	
+Mode	
+Mode de compatibilité	
+Noir et vert du logo	
+Noir profond et bleu vif	
+Noir, blanc, bordures marquées	
+OpenGL (3D, shaders, lumières 2D)	
+Ouvre le panneau MEX Agent sur ses réglages de connexion.\nLes clés sont enregistrées sur cet ordinateur, jamais dans le projet.	
+Panel	
+Panneau « Sortie »	
+Personnalisé	
+Personnalisée	
+Pilote de rendu	
+Position	
+Préférences de l'éditeur	
+Retire les espaces en fin de ligne et termine le fichier par une seule ligne vide.	
+Rétablir les réglages d'origine	
+Script et jeu	
+Taille des miniatures	
+Taille du texte	
+Taille du texte du code	
+Thème du code	
+Timer	
+Toujours au-dessus des autres fenêtres	
+Utilisé en ce moment : %s%s. Un autre choix est pris en compte au prochain démarrage de MEX. « Automatique » prend OpenGL si le pilote de la carte graphique est fiable.	
+Vert sombre	
+Violet et rose	
+Vos couleurs de fond et d'accent	
+X, Y en pixels	
+« Automatique » suit la densité de l'écran et réduit l'interface (jusqu'à 75 %%) quand la fenêtre ou l'écran sont petits. Le texte et les icônes sont vectoriels : ils restent nets à toutes les échelles.	
+%s   %.0f i/s   %d éléments dessinés	
+Arrêter (F8)	
+Aucune texture : tuiles de couleur. Assignez une image d'atlas à la propriété « texture ».	
+Centrer	
+Centrer la vue sur la sélection (F)	
+Déplacer	
+Effacer les tuiles	
+Gauche : poser\nDroit : effacer\nMolette : zoom\nMilieu : déplacer la vue	
+Lancer la scène courante (F6)	
+Le jeu n'est pas lancé.	
+Le jeu tourne dans sa propre fenêtre.	
+Pas de la grille	
+Peindre les tuiles	
+Pivoter	
+Relancer	
+Tout effacer	
+Tuile %d	
+Tuile %d  (%d x %d px)	
+Tuiles	
+Vue 3D	
+Zoom 100 %%	
+Échelle	
+Éditeur > Préférences : taille, position et mode de la fenêtre du jeu.	
+Activer OpenGL	
+Arrière	
+Clic : vue arrière (-Z)	
+Clic : vue de dessous (-Y)	
+Clic : vue de dessus (+Y)	
+Clic : vue de droite (+X)	
+Clic : vue de face (+Z)	
+Clic : vue de gauche (-X)	
+Clic droit : orbite   Maj + clic droit : déplacer   Molette : zoom	
+Dessous	
+Dessus	
+Droite	
+Enregistre le pilote de rendu OpenGL dans les préférences.\nIl est pris en compte au prochain démarrage de MEX.	
+Face	
+Gauche	
+Glisser : tourner la vue	
+Glisser : tourner la vue   Clic sur un axe : vue alignée sur cet axe	
+Local	
+Orthogonale	
+Pas de l'aimant	
+Perspective	
+Projection et vues prédéfinies	
+Repère d'orientation	
+Si l'image devient mauvaise avec OpenGL : Éditeur > Préférences > Mode de compatibilité, ou lancez MEX avec l'option --sans-echec.	
+Vue	
+Agrandir	
+du système	
+Image décalée, coupée, lente ou qui scintille : passez en mode de compatibilité (barre de titre du système, rendu le plus sûr).	
+intégrée	
+L'affichage est-il correct ?	
+La barre de titre du système est en place.	
+La vue 3D, les shaders et les lumières 2D ont besoin d'OpenGL : ils restent désactivés dans ce mode. Tout se règle dans Éditeur > Préférences.	
+Le pilote de rendu le plus sûr sera utilisé au prochain démarrage : fermez MEX puis relancez-le.	
+Oui, tout va bien	
+Plus tard	
+Préférences : pilote de rendu «	
+Quitter MEX	
+Restaurer	
+Réduire	
+», barre de titre	

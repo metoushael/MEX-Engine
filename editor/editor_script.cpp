@@ -1,4 +1,4 @@
-// Éditeur de script intégré et fenêtre « Paramètres du projet ».
+// Fenêtre « Paramètres du projet ». L'éditeur de code est dans editor_code.cpp.
 #include "editor_node.h"
 
 #include "core/config/engine.h"
@@ -22,258 +22,6 @@
 #include <algorithm>
 #include <cstring>
 #include <map>
-
-// ---------------------------------------------------------------------------
-// Éditeur de script
-// ---------------------------------------------------------------------------
-void EditorNode::_open_script(const String &p_path) {
-	if (p_path.empty()) {
-		return;
-	}
-	if (script_path != p_path) {
-		if (script_dirty) {
-			_save_script();
-		}
-		Error err = OK;
-		const String text = FileAccess::get_file_as_string(p_path, &err);
-		if (err != OK) {
-			print_error("Impossible d'ouvrir le fichier : " + p_path);
-			return;
-		}
-		script_path = p_path;
-		script_text = text;
-		script_dirty = false;
-		script_error.clear();
-		script_error_line = 0;
-		script_last_length = (int)script_text.size();
-		script_mtime = FileAccess::get_modified_time(p_path);
-	}
-	focus_script = true;
-}
-
-void EditorNode::_reload_script_resource(const String &p_path, const String &p_source) {
-	script_error.clear();
-	script_error_line = 0;
-	if (path_get_extension(p_path) != "mx") {
-		return;
-	}
-	// Si le script est déjà chargé (nœuds de la scène, jeu en cours), on le recompile sur place :
-	// les variables exportées de l'inspecteur et le jeu lancé suivent la modification.
-	Ref<MexScript> script = Ref<MexScript>(Object::cast_to<MexScript>(ResourceCache::get(p_path).ptr()));
-	if (script.is_valid()) {
-		script->set_source_code(p_source);
-		if (script->reload() != OK) {
-			script_error = script->get_error_message();
-			script_error_line = script->get_error_line();
-		}
-		return;
-	}
-	MXParseResult result;
-	MexScriptParser::parse(p_source, result);
-	if (!result.has_error && !ClassDB::class_exists(result.extends)) {
-		result.has_error = true;
-		result.error = "Classe de base inconnue : '" + result.extends + "'.";
-		result.error_line = 1;
-	}
-	if (result.has_error) {
-		script_error = result.error;
-		script_error_line = result.error_line;
-		print_error(vformat("Script : %s:%d - %s", p_path.c_str(), result.error_line, result.error.c_str()));
-	}
-}
-
-void EditorNode::_save_script() {
-	if (script_path.empty()) {
-		return;
-	}
-	if (FileAccess::write_string(script_path, script_text) != OK) {
-		print_error("Impossible d'enregistrer : " + script_path);
-		return;
-	}
-	script_dirty = false;
-	script_mtime = FileAccess::get_modified_time(script_path);
-	_reload_script_resource(script_path, script_text);
-	if (script_error.empty()) {
-		print_line("Script enregistré : " + script_path);
-	}
-}
-
-void EditorNode::_check_external_changes() {
-	if (script_path.empty()) {
-		return;
-	}
-	if (!FileAccess::exists(script_path)) {
-		if (!script_dirty) {
-			script_path.clear();
-			script_text.clear();
-		}
-		return;
-	}
-	const uint64_t mtime = FileAccess::get_modified_time(script_path);
-	if (mtime == script_mtime) {
-		return;
-	}
-	script_mtime = mtime;
-	if (script_dirty) {
-		print_warning("Le fichier « " + script_path + " » a été modifié en dehors de l'éditeur ; la version de l'éditeur est conservée.");
-		return;
-	}
-	script_text = FileAccess::get_file_as_string(script_path);
-	script_last_length = (int)script_text.size();
-	_reload_script_resource(script_path, script_text);
-	print_line("Script rechargé depuis le disque : " + script_path);
-}
-
-namespace {
-
-struct ScriptEditState {
-	int *cursor_line;
-	int *cursor_column;
-	int *last_length;
-	int goto_line; // > 0 : placer le curseur sur cette ligne
-};
-
-int _script_edit_callback(ImGuiInputTextCallbackData *p_data) {
-	ScriptEditState *state = (ScriptEditState *)p_data->UserData;
-
-	if (state->goto_line > 0) {
-		int line = 1, pos = 0;
-		while (pos < p_data->BufTextLen && line < state->goto_line) {
-			if (p_data->Buf[pos] == '\n') {
-				line++;
-			}
-			pos++;
-		}
-		p_data->CursorPos = pos;
-		p_data->SelectionStart = p_data->SelectionEnd = pos;
-		state->goto_line = 0;
-	}
-
-	// Indentation automatique : après un retour à la ligne, on reprend l'indentation de la ligne
-	// précédente (+ une tabulation si elle se termine par « : »).
-	const int cursor = p_data->CursorPos;
-	if (p_data->BufTextLen == *state->last_length + 1 && cursor > 0 && p_data->Buf[cursor - 1] == '\n' && !p_data->HasSelection()) {
-		int line_start = cursor - 1;
-		while (line_start > 0 && p_data->Buf[line_start - 1] != '\n') {
-			line_start--;
-		}
-		std::string indent;
-		int i = line_start;
-		while (i < cursor - 1 && (p_data->Buf[i] == '\t' || p_data->Buf[i] == ' ')) {
-			indent += p_data->Buf[i];
-			i++;
-		}
-		int last = cursor - 2;
-		while (last >= line_start && (p_data->Buf[last] == ' ' || p_data->Buf[last] == '\t')) {
-			last--;
-		}
-		if (last >= line_start && p_data->Buf[last] == ':') {
-			indent += '\t';
-		}
-		if (!indent.empty()) {
-			p_data->InsertChars(cursor, indent.c_str());
-		}
-	}
-	*state->last_length = p_data->BufTextLen;
-
-	int line = 1, column = 1;
-	for (int i = 0; i < p_data->CursorPos && i < p_data->BufTextLen; i++) {
-		if (p_data->Buf[i] == '\n') {
-			line++;
-			column = 1;
-		} else if ((p_data->Buf[i] & 0xC0) != 0x80) { // ne compte pas les octets de suite UTF-8
-			column++;
-		}
-	}
-	*state->cursor_line = line;
-	*state->cursor_column = column;
-	return 0;
-}
-
-} // namespace
-
-void EditorNode::_draw_script_dock() {
-	if (focus_script) {
-		focus_script = false;
-		ImGui::SetNextWindowFocus();
-	}
-	const bool visible = ImGui::Begin(ICON_DOCK_SCRIPT "  Script###Script", nullptr, script_dirty ? ImGuiWindowFlags_UnsavedDocument : 0);
-	if (!visible) {
-		ImGui::End();
-		return;
-	}
-	workspace_active = WORKSPACE_SCRIPT;
-	if (script_path.empty()) {
-		ImGui::Spacing();
-		ImGui::TextDisabled("Aucun script ouvert.");
-		ImGui::TextWrapped("Double-cliquez sur un fichier .mx dans le dock « Fichiers », ou faites un clic droit sur un nœud puis « Attacher un script ».");
-		ImGui::End();
-		return;
-	}
-
-	if (ImGui::Button("Enregistrer")) {
-		_save_script();
-	}
-	ImGui::SetItemTooltip("Enregistre et vérifie le script (Ctrl+S)");
-	ImGui::SameLine();
-	if (ImGui::Button("Fermer")) {
-		if (script_dirty) {
-			_confirm("Script non enregistré", "Enregistrer les modifications de « " + script_path + " » ?", {
-																												   { "Enregistrer", [this]() {
-																														_save_script();
-																														script_path.clear();
-																														script_text.clear();
-																													} },
-																												   { "Ne pas enregistrer", [this]() {
-																														script_dirty = false;
-																														script_path.clear();
-																														script_text.clear();
-																													} },
-																												   { "Annuler", nullptr },
-																										   });
-		} else {
-			script_path.clear();
-			script_text.clear();
-		}
-	}
-	ImGui::SameLine();
-	ImGui::TextUnformatted((script_path + (script_dirty ? " (*)" : "")).c_str());
-	ImGui::SameLine();
-	ImGui::TextDisabled("  Ligne %d, colonne %d", script_cursor_line, script_cursor_column);
-
-	const float footer = script_error.empty() ? 0.0f : ImGui::GetFrameHeightWithSpacing() + 4;
-	ScriptEditState state{ &script_cursor_line, &script_cursor_column, &script_last_length, 0 };
-	if (script_goto_error) {
-		script_goto_error = false;
-		state.goto_line = script_error_line;
-		ImGui::SetKeyboardFocusHere();
-	}
-	if (font_mono) {
-		ImGui::PushFont(font_mono, pref_code_font_size > 0.0f ? ES(pref_code_font_size) : 0.0f);
-	}
-	const ImGuiInputTextFlags flags = ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_CallbackAlways;
-	if (ImGui::InputTextMultiline("##code", &script_text, ImVec2(-FLT_MIN, -footer - 1), flags, _script_edit_callback, &state)) {
-		script_dirty = true;
-	}
-	if (font_mono) {
-		ImGui::PopFont();
-	}
-	if (ImGui::IsItemActive() && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S)) {
-		// Géré par le raccourci global ; rien à faire ici.
-	}
-
-	if (!script_error.empty()) {
-		ImGui::PushStyleColor(ImGuiCol_Text, EditorUI::col(palette.error));
-		ImGui::AlignTextToFramePadding();
-		ImGui::Text("Ligne %d : %s", script_error_line, script_error.c_str());
-		ImGui::PopStyleColor();
-		ImGui::SameLine();
-		if (ImGui::SmallButton("Aller à l'erreur")) {
-			script_goto_error = true;
-		}
-	}
-	ImGui::End();
-}
 
 // ---------------------------------------------------------------------------
 // Paramètres du projet
@@ -387,11 +135,27 @@ void EditorNode::_draw_project_settings() {
 		if (ImGui::BeginTabItem("Général")) {
 			ImGui::SeparatorText("Application");
 			edit_string("Nom du jeu", "application/name");
-			edit_string("Icône de la fenêtre", "application/icon");
-			ImGui::SetItemTooltip("Image du projet, par exemple res://icon.png : logo dans le gestionnaire de projets\net icône de la fenêtre du jeu. Vide : logo dessiné d'après le nom du projet.");
+			edit_string("Icône du jeu", "application/icon");
+			ImGui::SetItemTooltip("Image du projet, par exemple res://icon.png : logo dans le gestionnaire de projets\net icône de la fenêtre du jeu. Vide : icône de MEX.");
+			if (ImGui::Button(ICON_FOLDER_OPEN "  Choisir dans le projet...##icon")) {
+				_open_file_dialog("Icône du jeu", { "png", "jpg", "jpeg", "bmp" }, false, [this](const String &p_path) {
+					ProjectSettings::get_singleton()->set_setting("application/icon", Variant(p_path));
+					ProjectSettings::get_singleton()->save();
+					_apply_project_settings();
+				});
+			}
+			ImGui::SameLine();
+			if (ImGui::Button(ICON_DOWNLOAD "  Importer de l'ordinateur...##icon")) {
+				_import_image_setting("application/icon");
+			}
+			ImGui::SetItemTooltip("Choisit une image sur l'ordinateur (logo du jeu), la copie dans le projet\net en fait l'icône du jeu. Une image carrée de 256 pixels ou plus convient.");
 			edit_string("Version", "application/version");
 			ImGui::SetItemTooltip("Version du jeu, par exemple 1.0.0. Lisible en script :\nProjectSettings.get_setting(\"application/version\")");
 			edit_string("Description", "application/description");
+			edit_string("Studio ou auteur", "application/company");
+			ImGui::SetItemTooltip("Nom affiché dans les propriétés du jeu exporté.");
+			edit_string("Droits d'auteur", "application/copyright");
+			ImGui::SetItemTooltip("Par exemple : © 2026 Mon Studio");
 			{
 				const String main_scene = ps->get_setting("application/main_scene").as_string();
 				ImGui::SetNextItemWidth(ES(340));
@@ -474,6 +238,20 @@ void EditorNode::_draw_project_settings() {
 			ImGui::EndTabItem();
 		}
 
+		if (ImGui::BeginTabItem("Démarrage", nullptr, settings_tab_request == 1 ? ImGuiTabItemFlags_SetSelected : 0)) {
+			_draw_settings_boot_tab(changed);
+			ImGui::EndTabItem();
+		}
+		if (ImGui::BeginTabItem("Mobile", nullptr, settings_tab_request == 2 ? ImGuiTabItemFlags_SetSelected : 0)) {
+			_draw_settings_mobile_tab(changed);
+			ImGui::EndTabItem();
+		}
+		if (ImGui::BeginTabItem("Personnalisés", nullptr, settings_tab_request == 3 ? ImGuiTabItemFlags_SetSelected : 0)) {
+			_draw_settings_custom_tab(changed);
+			ImGui::EndTabItem();
+		}
+		settings_tab_request = -1;
+
 		if (ImGui::BeginTabItem("Chargement automatique")) {
 			// Nœuds créés au lancement du jeu, avant la première scène, et gardés d'une scène à
 			// l'autre : score, sauvegarde, musique... Les scripts les appellent par leur nom.
@@ -526,7 +304,7 @@ void EditorNode::_draw_project_settings() {
 			if (ImGui::BeginCombo("##autoload_path", new_path.empty() ? "<script ou scène>" : new_path.c_str())) {
 				for (const String &file : fs_files) {
 					const String extension = path_get_extension(file);
-					if (extension != "mx" && extension != "scn") {
+					if (extension != "mx" && extension != "scn" && Pont::find_language(extension) < 0) {
 						continue;
 					}
 					if (ImGui::Selectable(file.c_str(), file == new_path)) {

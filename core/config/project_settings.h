@@ -29,6 +29,9 @@ public:
 	Variant get_setting(const String &p_name, const Variant &p_default = Variant()) const;
 	void set_setting(const String &p_name, const Variant &p_value);
 	bool has_setting(const String &p_name) const;
+	// Vrai pour un réglage du moteur (il a une valeur par défaut) ; faux pour un réglage
+	// ajouté par le jeu (Paramètres du projet > Personnalisés).
+	bool has_default(const String &p_name) const { return defaults.count(p_name) > 0; }
 	void erase_setting(const String &p_name);
 	const std::map<String, Variant> &get_all_settings() const { return settings; }
 

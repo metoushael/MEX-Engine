@@ -5,6 +5,8 @@
 // l'interface : _get_preview() met le fichier en file d'attente, _render_previews() le traite.
 #include "editor_node.h"
 
+#include "editor_code_languages.h"
+
 #include "core/config/project_settings.h"
 #include "core/io/file_access.h"
 #include "core/io/resource_loader.h"
@@ -110,7 +112,7 @@ int EditorNode::_get_preview_kind(const String &p_path) {
 	if (ext == "wav" || ext == "ogg" || ext == "mp3") {
 		return PREVIEW_AUDIO;
 	}
-	if (ext == "mx" || ext == "txt" || ext == "md" || ext == "json" || ext == "cfg" || ext == "mex" || ext == "res") {
+	if (ext == "res" || CodeLanguages::is_text_extension(ext)) {
 		return PREVIEW_TEXT;
 	}
 	return PREVIEW_NONE;
@@ -446,6 +448,7 @@ void EditorNode::_render_previews() {
 		}
 		++it;
 	}
+	_render_model_viewer();
 	RenderingServer::get_singleton()->set_render_target(RID());
 }
 
@@ -508,7 +511,7 @@ bool EditorNode::_draw_preview(const String &p_path, const Vector2 &p_min, const
 			if (y + font_size > box_max.y - ES(3)) {
 				break;
 			}
-			dl->AddText(font, font_size, ImVec2(box_min.x + ES(5), y), u32(path_get_extension(p_path) == "mx" ? palette.file_script : palette.text_dim), line.c_str(), nullptr, 0.0f, &clip);
+			dl->AddText(font, font_size, ImVec2(box_min.x + ES(5), y), u32(path_get_extension(p_path) == "mx" || Pont::find_language(p_path) >= 0 ? palette.file_script : palette.text_dim), line.c_str(), nullptr, 0.0f, &clip);
 			y += font_size * 1.18f;
 		}
 		return true;

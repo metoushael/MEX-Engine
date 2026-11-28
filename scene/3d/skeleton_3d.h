@@ -6,8 +6,9 @@
 // rotation, échelle), poses globales calculées à la demande. Différences avec Godot : les
 // animations du fichier sont jouées par le squelette lui-même (Godot crée un AnimationPlayer),
 // les rotations se règlent par script en angles d'Euler (MexScript n'a pas de type quaternion),
-// la peau est calculée sur le processeur, et il n'y a ni cinématique inverse, ni
-// BoneAttachment3D, ni mélange d'animations (AnimationTree).
+// la peau est calculée sur le processeur, il n'y a ni cinématique inverse ni AnimationTree ;
+// le seul mélange est le fondu d'une animation vers la suivante (blend_time).
+// BoneAttachment3D (plus bas) fait suivre un os à ses enfants : une arme dans une main.
 #pragma once
 
 #include "core/math/quaternion.h"
@@ -27,7 +28,15 @@ class Skeleton3D : public Node3D {
 	};
 
 	std::vector<Bone> bones;
-	std::vector<GLTFData::Clip> clips;
+	std::shared_ptr<const GLTFData> shared; // fichier lu une seule fois, partagé entre les squelettes
+	struct BlendPose {
+		Vector3 position, scale;
+		Quaternion rotation;
+	};
+	std::vector<BlendPose> blend_from; // pose au moment du changement d'animation
+	real_t blend_time = 0.0f;
+	double blend_left = 0.0, blend_total = 0.0;
+	const std::vector<GLTFData::Clip> &_clips() const;
 	String source;
 	String autoplay;
 	String current;
@@ -91,6 +100,30 @@ public:
 	String get_autoplay() const { return autoplay; }
 	void set_loop(bool p_loop) { loop = p_loop; }
 	bool has_loop() const { return loop; }
+	// Durée du fondu entre l'animation en cours et celle que lance play() (0 : changement net).
+	void set_blend_time(real_t p_time) { blend_time = p_time < 0 ? 0 : p_time; }
+	real_t get_blend_time() const { return blend_time; }
 	void set_speed_scale(real_t p_scale) { speed_scale = p_scale; }
 	real_t get_speed_scale() const { return speed_scale; }
+};
+
+// Nœud qui suit un os du Skeleton3D parent : ses enfants (une arme, un casque, une lumière)
+// bougent avec la main ou la tête du personnage. Inspiré de BoneAttachment3D de Godot.
+class BoneAttachment3D : public Node3D {
+	GDCLASS(BoneAttachment3D, Node3D)
+
+	String bone_name;
+	int bone = -1;
+	ObjectID followed = 0;
+	uint64_t followed_version = 0;
+
+	void _follow(bool p_force);
+
+protected:
+	void _notification(int p_what);
+	static void _bind_methods();
+
+public:
+	void set_bone_name(const String &p_name);
+	String get_bone_name() const { return bone_name; }
 };

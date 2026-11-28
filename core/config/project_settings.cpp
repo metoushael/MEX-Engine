@@ -12,6 +12,48 @@ const char *ProjectSettings::PROJECT_FILE = "project.mex";
 void ProjectSettings::_register_defaults() {
 	defaults["application/name"] = Variant("Nouveau projet");
 	defaults["application/main_scene"] = Variant("");
+	// Écran de démarrage : logo affiché pendant le chargement de la première scène.
+	defaults["application/boot_splash/show"] = Variant(true);
+	defaults["application/boot_splash/image"] = Variant(""); // vide : logo de MEX
+	defaults["application/boot_splash/bg_color"] = Variant(Color(0.055f, 0.063f, 0.078f, 1.0f));
+	defaults["application/boot_splash/minimum_display_time"] = Variant(1200); // millisecondes
+	defaults["application/company"] = Variant("");
+	defaults["application/copyright"] = Variant("");
+	// Mobile : orientation, écran, commandes tactiles dessinées par le moteur.
+	defaults["mobile/orientation"] = Variant("landscape"); // landscape, portrait, sensor_landscape, sensor_portrait, sensor
+	defaults["mobile/keep_screen_on"] = Variant(true);
+	defaults["mobile/immersive"] = Variant(true); // masque les barres du système
+	defaults["mobile/touch_controls/show"] = Variant("auto"); // auto (écran tactile), always, never
+	defaults["mobile/touch_controls/opacity"] = Variant(0.55);
+	for (const char *stick : { "left_stick", "right_stick" }) {
+		const bool left = String(stick) == "left_stick";
+		const String key = String("mobile/touch_controls/") + stick + "/";
+		defaults[key + "enabled"] = Variant(false);
+		defaults[key + "x"] = Variant(left ? 0.14 : 0.86);
+		defaults[key + "y"] = Variant(0.74);
+		defaults[key + "size"] = Variant(0.30);
+		defaults[key + "mode"] = Variant(left ? "actions" : "mouse"); // actions, mouse
+		defaults[key + "sensitivity"] = Variant(12.0);
+		defaults[key + "action_left"] = Variant(left ? "ui_left" : "");
+		defaults[key + "action_right"] = Variant(left ? "ui_right" : "");
+		defaults[key + "action_up"] = Variant(left ? "ui_up" : "");
+		defaults[key + "action_down"] = Variant(left ? "ui_down" : "");
+	}
+	{
+		const char *names[4] = { "button_a", "button_b", "button_c", "button_d" };
+		const char *labels[4] = { "A", "B", "X", "Y" };
+		const double xs[4] = { 0.90, 0.80, 0.90, 0.70 };
+		const double ys[4] = { 0.42, 0.30, 0.18, 0.42 };
+		for (int i = 0; i < 4; i++) {
+			const String key = String("mobile/touch_controls/") + names[i] + "/";
+			defaults[key + "enabled"] = Variant(false);
+			defaults[key + "x"] = Variant(xs[i]);
+			defaults[key + "y"] = Variant(ys[i]);
+			defaults[key + "size"] = Variant(0.14);
+			defaults[key + "action"] = Variant(i == 0 ? "ui_accept" : "");
+			defaults[key + "label"] = Variant(labels[i]);
+		}
+	}
 	defaults["application/icon"] = Variant(""); // image de l'icône de la fenêtre ; vide : icône de MEX
 	defaults["display/width"] = Variant(1152);
 	defaults["display/height"] = Variant(648);

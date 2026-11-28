@@ -4,6 +4,7 @@
 #include "core/string/ustring.h"
 #include "core/math/quaternion.h"
 #include "core/math/transform_3d.h"
+#include "scene/resources/material.h"
 #include "scene/resources/mesh.h"
 
 #include <cmath>
@@ -193,6 +194,7 @@ struct GLTFState {
 	JSONValue json;
 	std::vector<std::vector<uint8_t>> buffers;
 	std::vector<Transform3D> node_globals; // pose de repos de chaque nœud, repère de la scène
+	int texture_image = -1; // image retenue comme texture du maillage (-1 : aucune)
 	GLTFData *data = nullptr;
 	String error;
 };
@@ -277,6 +279,21 @@ void _node_trs(const JSONValue &p_node, GLTFData::Bone &r_bone) {
 	if (p_node["rotation"].array.size() == 4) {
 		r_bone.rotation = Quaternion(number(p_node["rotation"], 0, 0), number(p_node["rotation"], 1, 0), number(p_node["rotation"], 2, 0), number(p_node["rotation"], 3, 1)).normalized();
 	}
+}
+
+// Image de la texture de couleur de base d'un matériau (-1 : matériau sans texture).
+int _material_image(const GLTFState &p_state, const JSONValue &p_material) {
+	const JSONValue &info = p_material["pbrMetallicRoughness"]["baseColorTexture"];
+	if (info.type != JSONValue::OBJECT) {
+		return -1;
+	}
+	const int texture = info["index"].as_int(-1);
+	const std::vector<JSONValue> &textures = p_state.json["textures"].array;
+	if (texture < 0 || texture >= (int)textures.size()) {
+		return -1;
+	}
+	const int image = textures[texture]["source"].as_int(-1);
+	return image >= 0 && image < (int)p_state.json["images"].array.size() ? image : -1;
 }
 
 void _add_primitive(GLTFState &p_state, const JSONValue &p_primitive, int p_node, int p_skin) {
@@ -366,6 +383,23 @@ void _add_primitive(GLTFState &p_state, const JSONValue &p_primitive, int p_node
 			base = Color((float)factor[0].as_double(1), (float)factor[1].as_double(1), (float)factor[2].as_double(1), (float)factor[3].as_double(1));
 		}
 	}
+	// Texture : seuls les matériaux qui utilisent l'image retenue la reçoivent. Les autres sont
+	// marqués « sans texture » ; s'ils émettent de la lumière, ils prennent la couleur d'émission.
+	bool textured = false;
+	float glow = 0;
+	if (p_primitive.has("material")) {
+		const JSONValue &material = p_state.json["materials"][p_primitive["material"].as_int()];
+		textured = p_state.texture_image >= 0 && _material_image(p_state, material) == p_state.texture_image;
+		const JSONValue &emissive = material["emissiveFactor"];
+		if (!textured && emissive.array.size() == 3) {
+			const float e[3] = { (float)emissive[0].as_double(0), (float)emissive[1].as_double(0), (float)emissive[2].as_double(0) };
+			glow = std::max(e[0], std::max(e[1], e[2]));
+			if (glow > 0) {
+				base = Color(e[0] / glow, e[1] / glow, e[2] / glow, base.a);
+			}
+		}
+	}
+	const bool plain = !textured && (p_state.texture_image >= 0 || glow > 0);
 	const uint32_t first = (uint32_t)data.vertices.size();
 	for (size_t i = 0; i < count; i++) {
 		RenderingServer3D::Vertex vertex;
@@ -395,7 +429,9 @@ void _add_primitive(GLTFState &p_state, const JSONValue &p_primitive, int p_node
 			sv.positions[0] = local_positions[i];
 			sv.normals[0] = local_normals[i];
 		}
-		if (!uvs.empty()) {
+		if (plain) {
+			vertex.uv = Vector2(GLTF_UV_PLAIN, glow);
+		} else if (!uvs.empty()) {
 			vertex.uv = Vector2(uvs[i * 2], uvs[i * 2 + 1]);
 		}
 		vertex.color = base;
@@ -557,6 +593,35 @@ bool _load(const String &p_path, GLTFState &p_state) {
 			}
 		}
 	}
+	// Texture : celle du premier matériau qui en a une (image dans le fichier, en base64 ou à côté).
+	for (const JSONValue &material : p_state.json["materials"].array) {
+		const int image_index = _material_image(p_state, material);
+		if (image_index < 0) {
+			continue;
+		}
+		const JSONValue &image = p_state.json["images"][image_index];
+		const std::string &uri = image["uri"].string;
+		if (uri.compare(0, 5, "data:") == 0) {
+			const size_t comma = uri.find(',');
+			if (comma != std::string::npos) {
+				data.texture = _base64_decode(uri.substr(comma + 1));
+			}
+		} else if (!uri.empty()) {
+			data.texture = FileAccess::get_file_as_bytes(folder + uri);
+		} else {
+			const JSONValue &view = p_state.json["bufferViews"][image["bufferView"].as_int(-1)];
+			const int buffer = view["buffer"].as_int(-1);
+			const size_t offset = (size_t)std::max(view["byteOffset"].as_int(0), 0);
+			const size_t length = (size_t)std::max(view["byteLength"].as_int(0), 0);
+			if (view.type == JSONValue::OBJECT && buffer >= 0 && buffer < (int)p_state.buffers.size() && offset + length <= p_state.buffers[buffer].size()) {
+				data.texture.assign(p_state.buffers[buffer].begin() + offset, p_state.buffers[buffer].begin() + offset + length);
+			}
+		}
+		if (!data.texture.empty()) {
+			p_state.texture_image = image_index;
+			break;
+		}
+	}
 	// Chaque nœud du fichier devient un os : nom, parent, pose de repos.
 	const std::vector<JSONValue> &nodes = p_state.json["nodes"].array;
 	data.bones.resize(nodes.size());
@@ -619,22 +684,87 @@ Error gltf_load(const String &p_path, GLTFData &r_data, String *r_error) {
 	return OK;
 }
 
-Ref<Resource> ResourceFormatLoaderGLTF::load(const String &p_path, Error *r_error) {
-	GLTFData data;
-	String message;
-	const Error err = gltf_load(p_path, data, &message);
-	if (r_error) {
-		*r_error = err;
+namespace {
+struct GLTFCacheEntry {
+	uint64_t modified = 0;
+	std::shared_ptr<const GLTFData> data;
+};
+std::map<String, GLTFCacheEntry> &_file_cache() {
+	static std::map<String, GLTFCacheEntry> cache;
+	return cache;
+}
+// Les kits de modèles partagent souvent une seule image entre des dizaines de fichiers : un
+// matériau par image (reconnue à son contenu), et non un par fichier.
+std::map<uint64_t, Ref<StandardMaterial3D>> &_material_cache() {
+	static std::map<uint64_t, Ref<StandardMaterial3D>> cache;
+	return cache;
+}
+} // namespace
+
+void gltf_clear_cache() {
+	_file_cache().clear();
+	_material_cache().clear();
+}
+
+std::shared_ptr<const GLTFData> gltf_load_shared(const String &p_path, String *r_error) {
+	typedef GLTFCacheEntry Entry;
+	std::map<String, Entry> &cache = _file_cache();
+	const uint64_t modified = FileAccess::get_modified_time(p_path);
+	auto it = cache.find(p_path);
+	if (it != cache.end() && it->second.modified == modified) {
+		return it->second.data;
 	}
-	if (err != OK) {
-		if (err != ERR_FILE_NOT_FOUND) {
-			print_error("Fichier glTF illisible (" + message + ") : " + p_path);
+	std::shared_ptr<GLTFData> data = std::make_shared<GLTFData>();
+	if (gltf_load(p_path, *data, r_error) != OK) {
+		return std::shared_ptr<const GLTFData>();
+	}
+	Entry entry;
+	entry.modified = modified;
+	entry.data = data;
+	cache[p_path] = entry;
+	return entry.data;
+}
+
+Ref<Resource> ResourceFormatLoaderGLTF::load(const String &p_path, Error *r_error) {
+	if (!FileAccess::exists(p_path)) {
+		if (r_error) {
+			*r_error = ERR_FILE_NOT_FOUND;
 		}
+		return Ref<Resource>();
+	}
+	String message;
+	const std::shared_ptr<const GLTFData> data = gltf_load_shared(p_path, &message);
+	if (r_error) {
+		*r_error = data ? OK : ERR_PARSE_ERROR;
+	}
+	if (!data) {
+		print_error("Fichier glTF illisible (" + message + ") : " + p_path);
 		return Ref<Resource>();
 	}
 	Ref<ArrayMesh> mesh;
 	mesh.instantiate();
-	mesh->set_data(data.vertices, data.indices);
-	mesh->set_skin(data.skin);
+	mesh->set_data(data->vertices, data->indices);
+	mesh->set_skin(data->skin);
+	if (!data->texture.empty()) {
+		// Le maillage arrive avec son matériau : la texture du fichier, prête à l'emploi.
+		uint64_t hash = 1469598103934665603ULL ^ data->texture.size(); // FNV-1a
+		for (const uint8_t byte : data->texture) {
+			hash = (hash ^ byte) * 1099511628211ULL;
+		}
+		Ref<StandardMaterial3D> &material = _material_cache()[hash];
+		if (material.is_null()) {
+			Ref<Texture2D> texture;
+			texture.instantiate();
+			if (texture->load_from_memory(data->texture.data(), data->texture.size()) == OK) {
+				material.instantiate();
+				material->set_albedo_texture(texture);
+			} else {
+				print_warning("Texture du fichier glTF illisible : " + p_path);
+			}
+		}
+		if (material.is_valid()) {
+			mesh->set_material(material);
+		}
+	}
 	return mesh;
 }

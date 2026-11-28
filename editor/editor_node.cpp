@@ -9,6 +9,7 @@
 #include "core/os/os.h"
 #include "core/string/ustring.h"
 #include "main/mex_logo.gen.h"
+#include "scene/3d/skeleton_3d.h"
 #include "scene/main/canvas_item.h"
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
@@ -18,6 +19,7 @@
 
 #define MEX_EDITOR_ICONS_DATA
 #include "editor_agent.h"
+#include "editor_i18n.h"
 #include "editor_ui.h"
 
 #include "imgui.h"
@@ -50,6 +52,13 @@ EditorNode::EditorNode() {
 }
 
 EditorNode::~EditorNode() {
+	// Le jeu lancé dans sa propre fenêtre ne doit pas survivre à l'éditeur.
+	if (game_process) {
+		game_process->stop();
+		game_process.reset();
+	}
+	_close_model_viewer();
+	_close_all_scripts();
 }
 
 void EditorNode::_setup_imgui() {
@@ -87,6 +96,9 @@ void EditorNode::_setup_imgui() {
 	icons.GlyphMinAdvanceX = 16.0f;
 	io.Fonts->AddFontFromMemoryTTF((void *)EDITOR_ICONS_TTF, (int)EDITOR_ICONS_TTF_SIZE, 16.0f, &icons);
 	font_mono = io.Fonts->AddFontDefaultVector();
+	// Langue de l'interface (Éditeur > Langue) : langues incorporées, puis fichiers du dossier
+	// « langues » placé à côté de l'éditeur ou dans le dossier de préférences.
+	_apply_language();
 
 	_apply_style();
 
@@ -193,6 +205,7 @@ int EditorNode::run(bool p_has_project, const String &p_scene, int p_quit_after,
 
 		// --- Simulation du jeu en cours ---
 		uint64_t game_process_usec = 0, game_draw_usec = 0;
+		_poll_game_process();
 		if (game.is_running() && !game_paused) {
 			const uint64_t start = os->get_ticks_usec();
 			Engine::get_singleton()->set_editor_hint(false);
@@ -285,6 +298,7 @@ int EditorNode::run(bool p_has_project, const String &p_scene, int p_quit_after,
 	game.stop();
 	_clear_previews();
 	pm_projects.clear(); // les icônes des projets sont des textures
+	doc_textures.clear(); // les captures d'écran de la documentation aussi
 	if (scene_root) {
 		memdelete(scene_root);
 		scene_root = nullptr;
@@ -316,6 +330,9 @@ int EditorNode::run(bool p_has_project, const String &p_scene, int p_quit_after,
 //   move x y | down [bouton] | up [bouton] | click [bouton] | wheel dy
 //   key <touche SDL> [ctrl] [shift] | text <chaîne> | shot <fichier.bmp>
 //   resize <largeur> <hauteur> (taille de la fenêtre ; la taille minimale s'applique)
+//   ouvrir apropos | licences | preferences | parametres [onglet] | visionneuse <res://...> |
+//          importer [dossier] | importer_fichier <chemin> | langue <code> | lancer | arreter |
+//          animation <nom>
 //   agent <demande> | agent_modeles (bouton « Lister ») | agent_attendre (le compte des images
 //   s'arrête tant que MEX Agent travaille)
 // ---------------------------------------------------------------------------
@@ -373,6 +390,43 @@ void EditorNode::_run_test_commands(int p_frame, bool p_after_render) {
 		if (p_after_render) {
 			continue;
 		}
+		if (command.name == "ouvrir" && !args.empty()) {
+			// Ouvre une fenêtre de l'éditeur : « <image> ouvrir <fenêtre> [argument] ».
+			const String target = args[0];
+			const String argument = args.size() > 1 ? args[1] : String();
+			if (target == "apropos") {
+				about_open = true;
+			} else if (target == "licences") {
+				licences_open = true;
+			} else if (target == "preferences") {
+				prefs_open = true;
+			} else if (target == "parametres") {
+				settings_open = true;
+				settings_tab_request = argument.empty() ? -1 : atoi(argument.c_str());
+			} else if (target == "visionneuse") {
+				_open_model_viewer(argument);
+			} else if (target == "importer") {
+				_import_from_pc("res://");
+				if (!argument.empty()) {
+					pc_dialog.dir = argument;
+					pc_dialog.dir_input = argument;
+				}
+			} else if (target == "importer_fichier" && !argument.empty()) {
+				_import_files({ argument }, "res://");
+			} else if (target == "langue") {
+				pref_language = argument;
+				_apply_language();
+			} else if (target == "lancer") {
+				_play_main();
+			} else if (target == "arreter") {
+				_stop();
+			} else if (target == "animation" && model_viewer.skeleton && !argument.empty()) {
+				model_viewer.animation = argument;
+				model_viewer.skeleton->play(argument);
+				model_viewer.playing = true;
+			}
+			continue;
+		}
 		if (command.name == "agent" && !args.empty()) {
 			// Envoie une demande à MEX Agent : « <image> agent <texte de la demande> ».
 			String text;
@@ -380,6 +434,27 @@ void EditorNode::_run_test_commands(int p_frame, bool p_after_render) {
 				text += (text.empty() ? "" : " ") + word;
 			}
 			agent->submit(text);
+			continue;
+		}
+		if (command.name == "script" && !args.empty()) {
+			// Éditeur de code : « <image> script <action> [argument] » (ouvrir, theme, former,
+			// corriger, enregistrer, fermer, ligne, fin, texte, problemes, minimap, langages,
+			// attacher, jouer, arreter).
+			String argument;
+			for (size_t i = 1; i < args.size(); i++) {
+				argument += (argument.empty() ? "" : " ") + args[i];
+			}
+			_script_test_command(args[0], argument);
+			continue;
+		}
+		if (command.name == "doc" && !args.empty()) {
+			// Documentation : « <image> doc <action> [argument] » (ouvrir, page, chercher,
+			// defiler, zoom, retour, fermer, etat).
+			String argument;
+			for (size_t i = 1; i < args.size(); i++) {
+				argument += (argument.empty() ? "" : " ") + args[i];
+			}
+			_doc_test_command(args[0], argument);
 			continue;
 		}
 		if (command.name == "agent_attendre") {
@@ -503,6 +578,14 @@ void EditorNode::_process_event(const SDL_Event &p_event) {
 		_request_quit();
 		return;
 	}
+	if (p_event.type == SDL_DROPFILE) {
+		// Fichier glissé depuis l'explorateur de fichiers : importé dans le projet.
+		if (p_event.drop.file) {
+			dropped_files.push_back(p_event.drop.file);
+			SDL_free(p_event.drop.file);
+		}
+		return;
+	}
 	if (p_event.type == SDL_WINDOWEVENT) {
 		switch (p_event.window.event) {
 			case SDL_WINDOWEVENT_CLOSE:
@@ -550,7 +633,7 @@ void EditorNode::_request_quit() {
 	}
 	_check_unsaved_then([this]() {
 		if (script_dirty) {
-			_confirm("Script non enregistré", "Le script « " + script_path + " » a été modifié.", {
+			_confirm("Script non enregistré", _describe_dirty_scripts(), {
 																								   { "Enregistrer", [this]() {
 																										_save_script();
 																										quit_requested = true;
@@ -582,7 +665,11 @@ void EditorNode::_update_window_title() {
 // ---------------------------------------------------------------------------
 void EditorNode::_draw_ui() {
 	if (!project_loaded) {
+		if (ImGui::Shortcut(ImGuiKey_F1, ImGuiInputFlags_RouteGlobal)) {
+			_open_doc();
+		}
 		_draw_project_manager();
+		_draw_doc();
 		_draw_dialogs();
 		return;
 	}
@@ -671,7 +758,16 @@ void EditorNode::_handle_shortcuts() {
 		_defer([this]() { _switch_workspace(WORKSPACE_AGENT); });
 	}
 	if (ImGui::Shortcut(ImGuiKey_F1, global)) {
-		_defer([this]() { _open_doc(_get_selected() ? _get_selected()->get_class() : String()); });
+		_defer([this]() {
+			// Dans l'éditeur de code : la classe sous le curseur ; sinon celle du nœud sélectionné.
+			if (script_has_focus && !script_help_word.empty()) {
+				_open_doc(script_help_word);
+			} else if (script_has_focus) {
+				_open_doc_page("docs/mexscript.md");
+			} else {
+				_open_doc(_get_selected() ? _get_selected()->get_class() : String());
+			}
+		});
 	}
 	if (ImGui::Shortcut(ImGuiKey_F8, global)) {
 		_defer([this]() { _stop(); });
@@ -796,6 +892,18 @@ void EditorNode::_draw_menus() {
 			ProjectSettings::get_singleton()->save();
 			print_line("Scène principale : " + scene_path);
 		}
+		if (ImGui::MenuItem(ICON_ROCKET "  Écran de démarrage...")) {
+			settings_open = true;
+			settings_tab_request = 1;
+		}
+		if (ImGui::MenuItem(ICON_MONITOR "  Mobile et commandes tactiles...")) {
+			settings_open = true;
+			settings_tab_request = 2;
+		}
+		if (ImGui::MenuItem(ICON_TAG "  Réglages personnalisés...")) {
+			settings_open = true;
+			settings_tab_request = 3;
+		}
 		if (ImGui::MenuItem(ICON_PACKAGE "  Exporter le jeu...")) {
 			export_open = true;
 			export_message.clear();
@@ -805,6 +913,15 @@ void EditorNode::_draw_menus() {
 			templates_message.clear();
 		}
 		ImGui::Separator();
+		if (ImGui::MenuItem(ICON_DOWNLOAD "  Importer des fichiers...")) {
+			_import_from_pc(pref_files_grid ? fs_current_dir : String("res://"));
+		}
+		if (ImGui::MenuItem(ICON_FOLDER_OPEN "  Ouvrir le dossier du projet")) {
+			const String url = "file://" + String(str_begins_with(ProjectSettings::get_singleton()->get_resource_path(), "/") ? "" : "/") + str_replace(ProjectSettings::get_singleton()->get_resource_path(), "\\", "/");
+			if (SDL_OpenURL(url.c_str()) != 0) {
+				print_warning("Impossible d'ouvrir le dossier : " + ProjectSettings::get_singleton()->get_resource_path());
+			}
+		}
 		if (ImGui::MenuItem(ICON_REFRESH "  Actualiser les fichiers")) {
 			fs_dirty = true;
 		}
@@ -863,11 +980,24 @@ void EditorNode::_draw_menus() {
 			}
 			ImGui::EndMenu();
 		}
+		if (ImGui::BeginMenu(ICON_GLOBE "  Langue")) {
+			for (const EditorI18n::Language &language : EditorI18n::get_languages()) {
+				if (ImGui::MenuItem(language.name.c_str(), nullptr, EditorI18n::get_language() == language.code)) {
+					const String code = language.code;
+					_defer([this, code]() {
+						pref_language = code;
+						_apply_language();
+						_save_prefs();
+					});
+				}
+			}
+			ImGui::EndMenu();
+		}
 		if (ImGui::BeginMenu(ICON_MONITOR "  Échelle de l'interface")) {
 			const float automatic = _get_auto_ui_scale();
 			const float scales[] = { 0.0f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f };
 			for (float value : scales) {
-				const String label = value <= 0.0f ? vformat("Automatique (%d %%)", (int)std::lround(automatic * 100.0f)) : vformat("%d %%", (int)std::lround(value * 100.0f));
+				const String label = value <= 0.0f ? vformat(TR("Automatique (%d %%)").c_str(), (int)std::lround(automatic * 100.0f)) : vformat("%d %%", (int)std::lround(value * 100.0f));
 				if (ImGui::MenuItem(label.c_str(), nullptr, std::abs(value - pref_ui_scale) < 0.01f)) {
 					pref_ui_scale = value;
 					style_dirty = true;
@@ -883,9 +1013,34 @@ void EditorNode::_draw_menus() {
 		ImGui::EndMenu();
 	}
 	if (ImGui::BeginMenu("Aide")) {
-		if (ImGui::MenuItem(ICON_HELP "  Référence des classes", "F1")) {
+		if (ImGui::MenuItem(ICON_HELP "  Documentation", "F1")) {
+			_open_doc();
+		}
+		if (ImGui::MenuItem(ICON_ROCKET "  Tutoriel : votre premier jeu")) {
+			_open_doc_page("docs/tutoriel.md");
+		}
+		if (ImGui::MenuItem(ICON_FILE_TEXT "  Manuel")) {
+			_open_doc_page("README.md");
+		}
+		if (ImGui::MenuItem(ICON_FILE_SCRIPT "  Guide de MexScript")) {
+			_open_doc_page("docs/mexscript.md");
+		}
+		if (ImGui::MenuItem(ICON_FILE_SCRIPT "  Lua, JavaScript, Python et C#")) {
+			_open_doc_page("docs/langages.md");
+		}
+		if (ImGui::MenuItem(ICON_NODE "  Référence des classes")) {
 			// Ouverte sur la classe du nœud sélectionné, s'il y en a un.
-			_open_doc(_get_selected() ? _get_selected()->get_class() : String());
+			_open_doc(_get_selected() ? _get_selected()->get_class() : String("Node"));
+		}
+		ImGui::Separator();
+		if (ImGui::MenuItem(ICON_FILE_SCRIPT "  Langages de script...")) {
+			languages_open = true;
+		}
+		if (ImGui::MenuItem(ICON_FILE_TEXT "  Composants et licences...")) {
+			licences_open = true;
+		}
+		if (ImGui::MenuItem(ICON_MONITOR "  Informations d'affichage...")) {
+			diagnostics_open = true;
 		}
 		if (ImGui::MenuItem(ICON_INFO "  À propos de MEX")) {
 			about_open = true;
@@ -906,7 +1061,7 @@ float EditorNode::_get_play_buttons_width(float p_button_h) const {
 void EditorNode::_draw_toolbar(float p_logo_end) {
 	using EditorUI::col;
 	using EditorUI::u32;
-	const bool playing = game.is_running();
+	const bool playing = _is_game_active();
 	const float bar_h = ImGui::GetWindowHeight();
 	const float bar_w = ImGui::GetWindowWidth();
 	const float menus_end = ImGui::GetCursorPosX();
@@ -932,7 +1087,8 @@ void EditorNode::_draw_toolbar(float p_logo_end) {
 	const PlayButton play_buttons[4] = {
 		{ ICON_PLAY "##play", "Lancer le projet (F5)", palette.success, true },
 		{ ICON_PLAY_SCENE "##play_scene", "Lancer la scène ouverte (F6)", palette.info, true },
-		{ ICON_PAUSE "##pause", playing && game_paused ? "Reprendre" : "Mettre en pause", palette.warning, playing },
+		// La pause n'agit que sur le jeu affiché dans l'éditeur : dans sa propre fenêtre, il vit sa vie.
+		{ ICON_PAUSE "##pause", playing && game_paused ? "Reprendre" : "Mettre en pause", palette.warning, game.is_running() },
 		{ ICON_STOP "##stop", "Arrêter le jeu (F8)", palette.error, playing },
 	};
 	const float icon_w = button_h + ES(8);
@@ -1088,15 +1244,13 @@ void EditorNode::_project_opened() {
 // Ferme le projet et revient au gestionnaire de projets.
 void EditorNode::_close_project() {
 	_stop();
+	_close_model_viewer();
 	_anim_end_preview();
 	if (script_dirty) {
 		_save_script();
 	}
 	_set_scene_root(nullptr, "");
-	script_path.clear();
-	script_text.clear();
-	script_dirty = false;
-	script_error.clear();
+	_close_all_scripts();
 	text_edit_buffers.clear();
 	console_lines.clear();
 	_clear_previews();
@@ -1341,7 +1495,12 @@ void EditorNode::_duplicate_node(Node *p_node) {
 	_mark_modified();
 }
 
-String EditorNode::_make_script_template(const String &p_base) const {
+// p_path : son extension choisit le langage (.mx par défaut, .lua, .js, .py ou .cs).
+String EditorNode::_make_script_template(const String &p_base, const String &p_path) const {
+	const int pont_language = Pont::find_language(p_path);
+	if (pont_language >= 0) {
+		return Pont::get_template((Pont::Language)pont_language, p_base, p_path);
+	}
 	String code = "extends " + p_base + "\n\n";
 	code += "# Appelée une fois, quand le nœud et ses enfants sont entrés dans la scène.\n";
 	code += "func _ready():\n\tpass\n\n";
@@ -1358,12 +1517,12 @@ void EditorNode::_attach_script(Node *p_node, const String &p_path) {
 	if (!str_begins_with(path, "res://")) {
 		path = "res://" + path;
 	}
-	if (path_get_extension(path) != "mx") {
+	if (path_get_extension(path) != "mx" && Pont::find_language(path) < 0) {
 		path += ".mx";
 	}
 	if (!FileAccess::exists(path)) {
 		FileAccess::make_dir_recursive(path_get_base_dir(path));
-		if (FileAccess::write_string(path, _make_script_template(p_node->get_class())) != OK) {
+		if (FileAccess::write_string(path, _make_script_template(p_node->get_class(), path)) != OK) {
 			print_error("Impossible de créer le script : " + path);
 			return;
 		}
@@ -1500,8 +1659,90 @@ void EditorNode::_redo() {
 // ---------------------------------------------------------------------------
 // Mode « Jouer »
 // ---------------------------------------------------------------------------
-void EditorNode::_play(const String &p_scene) {
-	if (game.is_running()) {
+void EditorNode::_apply_language() {
+	std::vector<String> dirs;
+	const String executable = OS::get_singleton()->get_executable_path();
+	const size_t slash = executable.find_last_of("/\\");
+	if (slash != String::npos) {
+		dirs.push_back(executable.substr(0, slash + 1) + "langues");
+	}
+	if (!prefs_dir.empty()) {
+		dirs.push_back(prefs_dir + "langues");
+	}
+	EditorI18n::scan(dirs);
+	const String code = pref_language == "auto" ? EditorI18n::detect_system_language() : pref_language;
+	if (!EditorI18n::set_language(code)) {
+		EditorI18n::set_language("fr");
+	}
+	// Chinois, japonais, coréen : Roboto n'a pas ces caractères, une police du système la complète.
+	const String font = EditorI18n::find_system_font();
+	if (!font.empty() && !language_font_loaded) {
+		ImFontConfig extra;
+		extra.MergeMode = true;
+		extra.DstFont = font_ui;
+		if (ImGui::GetIO().Fonts->AddFontFromFileTTF(font.c_str(), 16.0f, &extra)) {
+			language_font_loaded = true;
+		}
+	}
+}
+
+// Lance le jeu dans sa propre fenêtre : un second processus MEX (le même exécutable, sans
+// « -e »), placé et dimensionné selon les préférences. Sa sortie arrive dans « Sortie ».
+bool EditorNode::_play_in_window(const String &p_scene) {
+	const String program = OS::get_singleton()->get_executable_path();
+	if (program.empty()) {
+		return false;
+	}
+	std::vector<String> arguments = { "--path", ProjectSettings::get_singleton()->get_resource_path(), p_scene, "--sortie-editeur" };
+	if (pref_run_size == 1) {
+		arguments.push_back("--resolution");
+		arguments.push_back(vformat("%dx%d", std::clamp(pref_run_width, 160, 7680), std::clamp(pref_run_height, 120, 4320)));
+	}
+	if (pref_run_placement != 0) {
+		arguments.push_back("--position");
+		arguments.push_back(pref_run_placement == 1 ? String("40,60") : vformat("%d,%d", pref_run_x, pref_run_y));
+	}
+	arguments.push_back(pref_run_window_mode == 1 ? "--maximized" : (pref_run_window_mode == 2 ? "--fullscreen" : "--windowed"));
+	if (pref_run_on_top) {
+		arguments.push_back("--always-on-top");
+	}
+	if (!pref_run_splash) {
+		arguments.push_back("--sans-demarrage");
+	}
+	std::unique_ptr<Process::Channel> channel = std::make_unique<Process::Channel>();
+	if (!channel->start(program, arguments)) {
+		return false;
+	}
+	game_process = std::move(channel);
+	game_process_scene = p_scene;
+	return true;
+}
+
+// Relit la sortie du jeu lancé dans sa fenêtre et remarque sa fermeture.
+void EditorNode::_poll_game_process() {
+	if (!game_process) {
+		return;
+	}
+	String line;
+	int lines = 0;
+	while (lines < 400 && game_process->read_line(line, 0)) {
+		lines++;
+		if (str_begins_with(line, "ERREUR: ")) {
+			ERR_PRINT(line.substr(8));
+		} else if (str_begins_with(line, "ATTENTION: ")) {
+			WARN_PRINT(line.substr(11));
+		} else {
+			print_line(line);
+		}
+	}
+	if (!game_process->is_open()) {
+		game_process.reset();
+		print_line("--- Jeu fermé ---");
+	}
+}
+
+void EditorNode::_play(const String &p_scene, bool p_embedded) {
+	if (_is_game_active()) {
 		_stop();
 	}
 	if (pref_save_on_run) {
@@ -1518,6 +1759,15 @@ void EditorNode::_play(const String &p_scene) {
 	const Size2 size((real_t)GLOBAL_GET("display/width").as_int(), (real_t)GLOBAL_GET("display/height").as_int());
 	game_size = size;
 	game_image_size = Size2(); // inconnue tant que le dock « Jeu » n'a pas été dessiné
+	if (!p_embedded && pref_run_mode == 0) {
+		// Le jeu relit project.mex : les réglages y sont écrits à chaque modification, et les
+		// scripts et la scène viennent d'être enregistrés ci-dessus.
+		print_line("--- Lancement de " + p_scene + " (fenêtre séparée) ---");
+		if (_play_in_window(p_scene)) {
+			return;
+		}
+		WARN_PRINT("Le jeu n'a pas pu être lancé dans sa propre fenêtre : il est lancé dans le dock « Jeu ».");
+	}
 	_update_game_target();
 	_apply_project_settings();
 	InputMap::get_singleton()->load_from_project_settings();
@@ -1595,6 +1845,14 @@ void EditorNode::_play_current() {
 }
 
 void EditorNode::_stop() {
+	if (game_process) {
+		_poll_game_process();
+		if (game_process) {
+			game_process->stop();
+			game_process.reset();
+			print_line("--- Jeu arrêté ---");
+		}
+	}
 	if (!game.is_running()) {
 		return;
 	}

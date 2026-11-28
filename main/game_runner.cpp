@@ -12,6 +12,7 @@
 
 #include <SDL.h>
 #include "scene/main/node.h"
+#include "modules/pont/pont.h"
 #include "scene/main/scene_tree.h"
 #include "scene/resources/packed_scene.h"
 #include "servers/rendering_server.h"
@@ -129,6 +130,7 @@ Error GameRunner::start(const String &p_scene_path, const Size2 &p_viewport_size
 	tree->get_root()->add_child(scene);
 	tree->set_current_scene(scene);
 	ScriptServer::set_scripting_enabled(scripting_was_enabled);
+	touch_controls.setup(p_viewport_size);
 	return OK;
 }
 
@@ -140,8 +142,10 @@ void GameRunner::stop() {
 		Engine::get_singleton()->remove_singleton(name);
 	}
 	autoloads.clear();
+	touch_controls.clear();
 	memdelete(tree);
 	tree = nullptr;
+	Pont::stop_all(); // programmes des scripts Lua, JavaScript, Python et C# de cette partie
 	Input::get_singleton()->release_all();
 	Engine::get_singleton()->set_time_scale(1.0);
 }
@@ -149,6 +153,9 @@ void GameRunner::stop() {
 void GameRunner::push_input(const Ref<InputEvent> &p_event) {
 	if (!tree || p_event.is_null()) {
 		return;
+	}
+	if (touch_controls.handle_event(p_event)) {
+		return; // absorbé par un stick ou un bouton tactile
 	}
 	const bool scripting_was_enabled = ScriptServer::is_scripting_enabled();
 	ScriptServer::set_scripting_enabled(true);
@@ -171,6 +178,11 @@ bool GameRunner::iterate(double p_delta) {
 	ScriptServer::set_scripting_enabled(true); // scènes instanciées en cours de jeu
 
 	const double delta = std::min(p_delta, 0.25) * engine->get_time_scale();
+	// Stick tactile « souris » : ses déplacements arrivent au jeu comme ceux d'une souris.
+	touch_controls.update(std::min(p_delta, 0.25), [this](const Ref<InputEvent> &p_event) {
+		Input::get_singleton()->parse_input_event(p_event);
+		tree->input_event(p_event);
+	});
 	const double step = 1.0 / engine->get_physics_ticks_per_second();
 	accumulator += delta;
 	int steps = 0;
@@ -195,6 +207,7 @@ void GameRunner::draw() {
 	rs->clear(GLOBAL_GET("rendering/clear_color").as_color());
 	if (tree) {
 		tree->draw();
+		touch_controls.draw();
 	}
 }
 

@@ -3,6 +3,7 @@
 
 #include "core/object/object.h"
 
+#include <initializer_list>
 #include <utility>
 
 // ---------------------------------------------------------------------------
@@ -85,7 +86,11 @@ public:
 	String instance_class;
 	int argument_count = 0;
 	std::vector<Variant> default_arguments;
+	std::vector<String> argument_names; // noms donnés à D_METHOD ; peut être plus court que argument_count
 	bool is_vararg = false;
+
+	// « vitesse, duree = 1.0 » : les arguments, pour la documentation et la complétion.
+	String get_signature() const;
 
 	Variant call(Object *p_object, const Variant **p_args, int p_argc, CallError &r_error);
 	virtual ~MethodBind() {}
@@ -198,7 +203,9 @@ struct ClassInfo {
 	Object *default_instance = nullptr; // pour les valeurs par défaut des propriétés
 };
 
-#define D_METHOD(m_name, ...) m_name
+// D_METHOD("set_position", "position") : nom de la méthode et noms de ses arguments. Les noms
+// sont mis de côté par ClassDB::method_definition() puis repris par bind_method().
+#define D_METHOD(m_name, ...) ClassDB::method_definition(m_name, { __VA_ARGS__ })
 #define DEFVAL(m_val) Variant(m_val)
 
 class ClassDB {
@@ -211,6 +218,7 @@ class ClassDB {
 
 	static void _add_class2(const String &p_class, const String &p_parent);
 	static MethodBind *_bind_methodp(MethodBind *p_bind);
+	static void _take_argument_names(const char *p_name, MethodBind *p_bind);
 
 public:
 	template <class T>
@@ -230,11 +238,14 @@ public:
 		T::initialize_class();
 	}
 
+	static const char *method_definition(const char *p_name, std::initializer_list<const char *> p_arguments);
+
 	template <class M, class... Defaults>
 	static MethodBind *bind_method(const char *p_name, M p_method, Defaults... p_defaults) {
 		MethodBind *bind = create_method_bind(p_method);
 		bind->name = p_name;
 		bind->default_arguments = std::vector<Variant>{ Variant(p_defaults)... };
+		_take_argument_names(p_name, bind);
 		return _bind_methodp(bind);
 	}
 
@@ -242,6 +253,7 @@ public:
 	static MethodBind *bind_vararg_method(const char *p_name, Variant (T::*p_method)(const Variant **, int, CallError &)) {
 		MethodBind *bind = new MethodBindVarArg<T>(p_method);
 		bind->name = p_name;
+		_take_argument_names(p_name, bind);
 		return _bind_methodp(bind);
 	}
 

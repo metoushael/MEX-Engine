@@ -317,8 +317,8 @@ Error DisplayServer::create(const WindowOptions &p_options) {
 	if (!requested.empty()) {
 		candidates.push_back(requested);
 	}
-#ifdef __EMSCRIPTEN__
-	// Navigateur : un seul pilote existe (WebGL, « opengles2 » pour SDL).
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+	// Navigateur, Android : un seul pilote existe (WebGL ou OpenGL ES 2, « opengles2 » pour SDL).
 	candidates.clear();
 	candidates.push_back("");
 #else

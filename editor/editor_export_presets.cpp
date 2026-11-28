@@ -6,6 +6,8 @@
 #include "core/io/pack.h"
 #include "core/os/os.h"
 #include "core/string/ustring.h"
+#include "editor/editor_export_tools.h"
+#include "modules/pont/pont.h"
 
 #include <SDL.h>
 
@@ -13,6 +15,7 @@
 #include <cctype>
 #include <cstring>
 #include <iterator>
+#include <unordered_map>
 #include <filesystem>
 #include <fstream>
 
@@ -26,6 +29,18 @@ const char *PLATFORM_WINDOWS = "Windows Desktop";
 const char *PLATFORM_LINUX = "Linux";
 const char *PLATFORM_MACOS = "macOS";
 const char *PLATFORM_WEB = "Web";
+const char *PLATFORM_ANDROID = "Android";
+
+// Supprime un fichier de travail à la sortie de la fonction, quelle que soit l'issue.
+struct TemporaryFile {
+	fs::path path;
+	~TemporaryFile() {
+		if (!path.empty()) {
+			std::error_code ec;
+			fs::remove(path, ec);
+		}
+	}
+};
 
 String _generic(const fs::path &p_path) {
 	return str_replace(p_path.lexically_normal().u8string(), "\\", "/");
@@ -55,12 +70,18 @@ String _platform_id(const String &p_platform) {
 	if (p_platform == PLATFORM_WEB) {
 		return "web-wasm32";
 	}
+	if (p_platform == PLATFORM_ANDROID) {
+		return "android";
+	}
 	return p_platform == PLATFORM_MACOS ? "macos-universal" : "linux-x86_64";
 }
 
 String _template_name(const String &p_platform) {
 	if (p_platform == PLATFORM_WEB) {
 		return "mex-jeu.js";
+	}
+	if (p_platform == PLATFORM_ANDROID) {
+		return "mex-jeu.apk";
 	}
 	return p_platform == PLATFORM_WINDOWS ? "mex-jeu.exe" : "mex-jeu";
 }
@@ -124,7 +145,40 @@ String _xml(const String &p_text) {
 } // namespace
 
 std::vector<String> EditorExport::get_platforms() {
-	return { PLATFORM_WINDOWS, PLATFORM_LINUX, PLATFORM_MACOS, PLATFORM_WEB };
+	return { PLATFORM_WINDOWS, PLATFORM_LINUX, PLATFORM_MACOS, PLATFORM_WEB, PLATFORM_ANDROID };
+}
+
+const char *EditorExport::get_android_platform() {
+	return PLATFORM_ANDROID;
+}
+
+String EditorExport::get_effective_name(const ExportPreset &p_preset) {
+	const String name = str_strip(p_preset.app_name);
+	return name.empty() ? GLOBAL_GET("application/name").as_string() : name;
+}
+
+String EditorExport::get_effective_version(const ExportPreset &p_preset) {
+	String version = str_strip(p_preset.app_version);
+	if (version.empty()) {
+		version = str_strip(GLOBAL_GET("application/version").as_string());
+	}
+	return version.empty() ? String("1.0") : version;
+}
+
+String EditorExport::get_effective_icon(const String &p_project_dir, const ExportPreset &p_preset) {
+	String icon = str_strip(p_preset.app_icon);
+	if (icon.empty()) {
+		icon = GLOBAL_GET("application/icon").as_string();
+	}
+	if (icon.empty()) {
+		return String();
+	}
+	if (str_begins_with(icon, "res://")) {
+		icon = path_join(p_project_dir, icon.substr(6));
+	} else if (fs::u8path(icon).is_relative()) {
+		icon = path_join(p_project_dir, icon);
+	}
+	return FileAccess::exists(icon) ? icon : String();
 }
 
 const char *EditorExport::get_web_platform() {
@@ -190,12 +244,26 @@ ExportPreset EditorExport::make_preset(const String &p_platform, const String &p
 		// Un seul fichier par défaut : la page s'ouvre d'un double-clic, sans serveur web.
 		preset.export_path = "export/web/" + name + ".html";
 		preset.embed_pck = true;
+	} else if (p_platform == PLATFORM_ANDROID) {
+		preset.export_path = "export/android/" + name + ".apk";
 	} else {
 		preset.export_path = "export/linux/" + name + ".x86_64";
 	}
 	String id;
-	for (unsigned char c : name) {
-		id += std::isalnum(c) ? (char)std::tolower(c) : '-';
+	if (p_platform == PLATFORM_ANDROID) {
+		// Identifiant d'application Android : lettres sans accent, chiffres et « _ ».
+		for (unsigned char c : name) {
+			if (c < 0x80 && std::isalnum(c)) {
+				id += (char)std::tolower(c);
+			}
+		}
+		if (id.empty() || std::isdigit((unsigned char)id[0])) {
+			id = "jeu" + id;
+		}
+	} else {
+		for (unsigned char c : name) {
+			id += std::isalnum(c) ? (char)std::tolower(c) : '-';
+		}
 	}
 	preset.bundle_identifier = "com.exemple." + id;
 	return preset;
@@ -226,6 +294,14 @@ std::vector<ExportPreset> EditorExport::load_presets(const String &p_project_dir
 		preset.custom_template = config.get_value(options, "custom_template/release", Variant("")).as_string();
 		preset.embed_pck = config.get_value(options, "binary_format/embed_pck", Variant(false)).as_bool();
 		preset.bundle_identifier = config.get_value(options, "application/bundle_identifier", Variant("")).as_string();
+		preset.app_name = config.get_value(options, "application/product_name", Variant("")).as_string();
+		preset.app_version = config.get_value(options, "application/file_version", Variant("")).as_string();
+		preset.app_icon = config.get_value(options, "application/icon", Variant("")).as_string();
+		preset.company = config.get_value(options, "application/company_name", Variant("")).as_string();
+		preset.copyright = config.get_value(options, "application/copyright", Variant("")).as_string();
+		preset.description = config.get_value(options, "application/file_description", Variant("")).as_string();
+		preset.version_code = std::max(1, (int)config.get_value(options, "version/code", Variant(1)).as_int());
+		preset.keystore = config.get_value(options, "keystore/release", Variant("")).as_string();
 		presets.push_back(preset);
 	}
 	return presets;
@@ -246,8 +322,20 @@ Error EditorExport::save_presets(const String &p_project_dir, const std::vector<
 		const String options = section + ".options";
 		config.set_value(options, "custom_template/release", Variant(preset.custom_template));
 		config.set_value(options, "binary_format/embed_pck", Variant(preset.embed_pck));
-		if (preset.platform == PLATFORM_MACOS) {
+		if (preset.platform == PLATFORM_MACOS || preset.platform == PLATFORM_ANDROID) {
 			config.set_value(options, "application/bundle_identifier", Variant(preset.bundle_identifier));
+		}
+		config.set_value(options, "application/product_name", Variant(preset.app_name));
+		config.set_value(options, "application/file_version", Variant(preset.app_version));
+		config.set_value(options, "application/icon", Variant(preset.app_icon));
+		config.set_value(options, "application/company_name", Variant(preset.company));
+		config.set_value(options, "application/copyright", Variant(preset.copyright));
+		if (preset.platform == PLATFORM_WINDOWS) {
+			config.set_value(options, "application/file_description", Variant(preset.description));
+		}
+		if (preset.platform == PLATFORM_ANDROID) {
+			config.set_value(options, "version/code", Variant(preset.version_code));
+			config.set_value(options, "keystore/release", Variant(preset.keystore));
 		}
 	}
 	return config.save(path_join(p_project_dir, PRESETS_FILE));
@@ -396,6 +484,83 @@ String EditorExport::extract_embedded_template(const String &p_platform) {
 	return String();
 }
 
+namespace {
+struct TemplateVersionEntry {
+	uintmax_t size = 0;
+	fs::file_time_type time;
+	String version;
+};
+std::unordered_map<std::string, TemplateVersionEntry> template_versions;
+std::unordered_map<std::string, String> template_rejections;
+} // namespace
+
+String EditorExport::get_template_version(const String &p_path) {
+	std::error_code ec;
+	const fs::path path = fs::u8path(p_path);
+	const uintmax_t size = fs::file_size(path, ec);
+	if (ec) {
+		return String();
+	}
+	const fs::file_time_type time = fs::last_write_time(path, ec);
+	auto found = template_versions.find(p_path);
+	if (found != template_versions.end() && found->second.size == size && found->second.time == time) {
+		return found->second.version;
+	}
+	TemplateVersionEntry entry;
+	entry.size = size;
+	entry.time = time;
+	// Le repère est assemblé ici pour ne pas figurer tel quel dans l'éditeur.
+	const std::string needle = std::string("MEX-MODELE-") + "VERSION" + ":";
+	std::ifstream file(path, std::ios::binary);
+	std::string block(1 << 20, '\0');
+	std::string carry;
+	while (file && entry.version.empty()) {
+		file.read(block.data(), (std::streamsize)block.size());
+		const std::streamsize count = file.gcount();
+		if (count <= 0) {
+			break;
+		}
+		const std::string data = carry + block.substr(0, (size_t)count);
+		size_t at = 0;
+		while ((at = data.find(needle, at)) != std::string::npos) {
+			const size_t start = at + needle.size();
+			const size_t end = data.find(';', start);
+			if (end != std::string::npos && end > start && end - start <= 24) {
+				const std::string version = data.substr(start, end - start);
+				bool plausible = true;
+				for (char c : version) {
+					plausible = plausible && (std::isalnum((unsigned char)c) || c == '.' || c == '-' || c == '+');
+				}
+				if (plausible) {
+					entry.version = version;
+					break;
+				}
+			}
+			at = start;
+		}
+		carry = data.size() > 64 ? data.substr(data.size() - 64) : data;
+	}
+	template_versions[p_path] = entry;
+	return entry.version;
+}
+
+bool EditorExport::check_template_version(const String &p_platform, const String &p_path, String &r_reason) {
+	const String version = get_template_version(p_path);
+	if (version == MEX_VERSION) {
+		return true;
+	}
+	if (version.empty() && p_platform == PLATFORM_MACOS) {
+		return true; // paquet .app compressé : le repère n'y est pas lisible
+	}
+	r_reason = version.empty() ? String("modèle d'une ancienne version de MEX (antérieure à 0.16)") : "modèle de MEX " + version + ", alors que cet éditeur est en version " MEX_VERSION;
+	return false;
+}
+
+String EditorExport::get_rejected_templates(const String &p_platform) {
+	auto found = template_rejections.find(p_platform);
+	return found == template_rejections.end() ? String() : found->second;
+}
+
 String EditorExport::find_template(const String &p_platform) {
 	std::error_code ec;
 	std::vector<String> candidates;
@@ -415,12 +580,23 @@ String EditorExport::find_template(const String &p_platform) {
 		candidates.push_back(path_join(path_get_base_dir(editor), _template_name(p_platform)));
 		candidates.push_back(editor);
 	}
+	// Un modèle d'une autre version que l'éditeur est écarté : le jeu exporté ne se comporterait
+	// pas comme dans l'éditeur (un vieux « mex-jeu » resté à côté d'un éditeur mis à jour, par
+	// exemple, ne sait pas lire les textures des modèles glTF).
+	String rejected;
+	String chosen;
 	for (const String &candidate : candidates) {
 		if (fs::is_regular_file(fs::u8path(candidate), ec)) {
-			return candidate;
+			String reason;
+			if (check_template_version(p_platform, candidate, reason)) {
+				chosen = candidate;
+				break;
+			}
+			rejected += "  " + candidate + " : " + reason + "\n";
 		}
 	}
-	return String();
+	template_rejections[p_platform] = rejected;
+	return chosen;
 }
 
 bool EditorExport::match_filter(const String &p_path, const String &p_filter_list) {
@@ -461,6 +637,21 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 	if (web && target.extension() != ".html" && target.extension() != ".htm") {
 		target += ".html";
 	}
+	const bool android = p_preset.platform == PLATFORM_ANDROID;
+	if (android && target.extension() != ".apk") {
+		target += ".apk";
+	}
+	// Identité du jeu exporté : champs du préréglage, sinon paramètres du projet.
+	const String app_name = get_effective_name(p_preset);
+	const String app_version = get_effective_version(p_preset);
+	const String icon_path = get_effective_icon(p_project_dir, p_preset);
+	const String company = str_strip(p_preset.company).empty() ? GLOBAL_GET("application/company").as_string() : str_strip(p_preset.company);
+	const String copyright = str_strip(p_preset.copyright).empty() ? GLOBAL_GET("application/copyright").as_string() : str_strip(p_preset.copyright);
+	ExportTools::Image icon_image;
+	String identity_note;
+	if (!icon_path.empty() && !ExportTools::load_image(icon_path, icon_image)) {
+		identity_note += "\n  À savoir : l'icône n'a pas pu être lue (image PNG ou JPEG attendue) : " + icon_path + ". L'icône de MEX est gardée.";
+	}
 	const fs::path out_dir = target.parent_path();
 	if (out_dir.empty() || fs::equivalent(out_dir, project_dir, ec)) {
 		r_message = "Choisissez un autre dossier que celui du projet (un sous-dossier convient).";
@@ -468,6 +659,17 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 	}
 
 	const String template_path = p_preset.custom_template.empty() ? find_template(p_preset.platform) : p_preset.custom_template;
+	if (!template_path.empty() && !p_preset.custom_template.empty() && fs::is_regular_file(fs::u8path(template_path), ec)) {
+		String reason;
+		if (!check_template_version(p_preset.platform, template_path, reason)) {
+			r_message = "Le modèle personnalisé ne convient pas (" + reason + ") :\n  " + template_path + "\nVidez le champ « Modèle personnalisé » ou indiquez le modèle de MEX " MEX_VERSION ".";
+			return false;
+		}
+	}
+	if (template_path.empty() && !get_rejected_templates(p_preset.platform).empty()) {
+		r_message = "Aucun modèle d'export de MEX " MEX_VERSION " pour " + p_preset.platform + ". Modèles trouvés mais écartés :\n" + get_rejected_templates(p_preset.platform) + "Installez le paquet de modèles de cette version (Projet > Modèles d'exportation), ou remplacez ces fichiers.";
+		return false;
+	}
 	if (template_path.empty() || !fs::is_regular_file(fs::u8path(template_path), ec)) {
 		r_message = "Modèle d'export introuvable pour " + p_preset.platform + ". Placez l'exécutable « " + _template_name(p_preset.platform) + " » de ce système ici :\n  " + get_template_hint(p_preset.platform) + "\nou indiquez son chemin dans « Modèle personnalisé ».\nLe plus simple : installez le paquet de modèles de cette version (Projet > Modèles d'exportation..., ou mex --installer-modeles <paquet.tpz>).";
 		return false;
@@ -515,6 +717,120 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 	}
 	std::sort(files.begin(), files.end());
 
+	// Nom ou version propres à ce préréglage : le jeu exporté reçoit une copie du fichier de
+	// projet où ils sont inscrits (titre de la fenêtre, dossier des sauvegardes...).
+	TemporaryFile project_copy;
+	if (app_name != GLOBAL_GET("application/name").as_string() || app_version != GLOBAL_GET("application/version").as_string()) {
+		for (std::pair<String, String> &file : files) {
+			if (file.first != ProjectSettings::PROJECT_FILE) {
+				continue;
+			}
+			ConfigFile project;
+			if (project.load(file.second) != OK) {
+				break;
+			}
+			project.set_value("application", "name", Variant(app_name));
+			project.set_value("application", "version", Variant(app_version));
+			project_copy.path = out_dir / fs::u8path(".mex-projet-" + _file_name(target.stem().u8string()) + ".tmp");
+			if (project.save(_generic(project_copy.path)) == OK) {
+				file.second = _generic(project_copy.path);
+			} else {
+				project_copy.path.clear();
+			}
+			break;
+		}
+	}
+
+	// Scripts Lua, JavaScript, Python, C# : le jeu exporté lance, comme l'éditeur, les outils
+	// installés sur l'ordinateur ; ils ne sont pas dans le jeu. L'export le rappelle.
+	String tools_note;
+	{
+		bool used[Pont::LANG_MAX] = {};
+		for (const std::pair<String, String> &file : files) {
+			const int language = Pont::find_language(file.first);
+			if (language >= 0) {
+				used[language] = true;
+			}
+		}
+		String names, needs;
+		for (int i = 0; i < Pont::LANG_MAX; i++) {
+			if (!used[i]) {
+				continue;
+			}
+			names += (names.empty() ? "" : ", ") + String(Pont::get_language_info((Pont::Language)i).name);
+			String need;
+			switch (i) {
+				case Pont::LANG_LUA: need = "Lua"; break;
+				case Pont::LANG_JAVASCRIPT: need = "Node.js"; break;
+				case Pont::LANG_PYTHON: need = "Python 3"; break;
+				default: need = windows ? "" : "Mono (mcs et mono)"; break; // C# : Windows fournit le .NET Framework
+			}
+			if (!need.empty()) {
+				needs += (needs.empty() ? "" : ", ") + need;
+			}
+		}
+		if (!names.empty() && web) {
+			tools_note = "\n  ATTENTION : ce projet contient des scripts " + names + ". Un jeu dans un navigateur ne peut pas lancer ces outils : ces scripts ne s'exécuteront pas. Seul MexScript (.mx) fonctionne sur le web.";
+		} else if (!names.empty() && !needs.empty()) {
+			tools_note = "\n  À savoir : ce projet contient des scripts " + names + ". L'ordinateur du joueur doit avoir : " + needs + ". Sans cela, ces scripts ne s'exécutent pas (le jeu l'écrit dans son journal).";
+		} else if (!names.empty()) {
+			tools_note = "\n  À savoir : les scripts C# sont compilés au lancement du jeu par le .NET Framework fourni avec Windows ; rien à installer.";
+		}
+	}
+
+	if (android) {
+		// Android : le modèle « mex-jeu.apk » reçoit l'archive du jeu, son nom, sa version et
+		// son icône, puis il est signé. Aucun outil Android n'est nécessaire.
+		ExportTools::AndroidOptions options;
+		options.package = str_strip(p_preset.bundle_identifier);
+		options.label = app_name;
+		options.version_name = app_version;
+		options.version_code = std::max(1, p_preset.version_code);
+		options.icon = icon_image;
+		String key_note;
+		String reason;
+		const String keystore = str_strip(p_preset.keystore);
+		if (keystore.empty()) {
+			if (!ExportTools::load_debug_key(options.key, reason)) {
+				r_message = "Clé de mise au point illisible : " + reason;
+				return false;
+			}
+			key_note = "signé avec la clé de mise au point de MEX (pour essayer et partager le jeu ; pour le publier, créez votre clé)";
+		} else {
+			const String key_path = fs::u8path(keystore).is_relative() ? path_join(p_project_dir, keystore) : keystore;
+			Error err = OK;
+			const String pem = FileAccess::get_file_as_string(key_path, &err);
+			if (err != OK || pem.empty()) {
+				r_message = "Fichier de clé illisible : " + key_path;
+				return false;
+			}
+			if (!ExportTools::load_signing_key(pem, pem, options.key, reason)) {
+				r_message = "Fichier de clé refusé (" + key_path + ") : " + reason;
+				return false;
+			}
+			key_note = "signé avec votre clé (" + path_get_file(key_path) + ")";
+		}
+		TemporaryFile pack;
+		pack.path = out_dir / fs::u8path(".mex-jeu-" + _file_name(target.stem().u8string()) + ".pck.tmp");
+		if (PackedData::create(_generic(pack.path), files, false) != OK) {
+			r_message = "Échec de l'écriture de l'archive : " + _generic(pack.path);
+			return false;
+		}
+		if (!ExportTools::build_apk(template_path, _generic(target), _generic(pack.path), options, reason)) {
+			r_message = reason;
+			return false;
+		}
+		const uintmax_t apk_size = fs::file_size(target, ec);
+		r_message = "« " + p_preset.name + " » exporté : " + _generic(target);
+		r_message += "\n  paquet Android « " + options.package + " », version " + app_version + " (numéro " + itos(options.version_code) + "), " + itos((int64_t)files.size()) + " fichiers, " + itos((int64_t)((ec ? 0 : apk_size) / 1024 + 1)) + " Ko ; " + key_note + ".";
+		r_message += "\n  Copiez le fichier .apk sur le téléphone et ouvrez-le pour l'installer (Android 7.0 ou plus récent ; autorisez l'installation depuis cette source).";
+		if (!tools_note.empty()) {
+			r_message += "\n  ATTENTION : ce projet contient des scripts d'autres langages (Lua, JavaScript, Python, C#). Android ne peut pas lancer ces outils : seuls les scripts MexScript (.mx) fonctionnent.";
+		}
+		r_message += identity_note;
+		return true;
+	}
+
 	if (web) {
 		// Web : une page HTML, le moteur (JavaScript et WebAssembly réunis dans « mex-jeu.js »)
 		// et l'archive du jeu. « Tout réunir dans la page » donne un seul fichier .html.
@@ -548,15 +864,10 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 		}
 		// Icône de l'onglet : l'icône du projet si c'est une image PNG.
 		String icon_tag = "<link rel=\"icon\" href=\"data:,\">\n"; // pas d'icône : aucune demande de favicon.ico
-		const String icon = GLOBAL_GET("application/icon").as_string();
-		if (str_begins_with(icon, "res://") && path_get_extension(icon) == "png") {
-			Error err = OK;
-			const std::vector<uint8_t> image = FileAccess::get_file_as_bytes(path_join(p_project_dir, icon.substr(6)), &err);
-			if (err == OK && !image.empty() && image.size() < 512 * 1024) {
-				icon_tag = "<link rel=\"icon\" type=\"image/png\" href=\"data:image/png;base64," + _base64(image) + "\">\n";
-			}
+		if (!icon_image.empty()) {
+			icon_tag = "<link rel=\"icon\" type=\"image/png\" href=\"data:image/png;base64," + _base64(ExportTools::encode_png(ExportTools::fit_square(icon_image, 64))) + "\">\n";
 		}
-		String game_name = GLOBAL_GET("application/name").as_string();
+		String game_name = app_name;
 		if (game_name.empty()) {
 			game_name = stem;
 		}
@@ -577,6 +888,7 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 		} else {
 			r_message += "\n  " + stem + ".js et " + stem + ".pck à côté de la page (" + size_text + "). À placer sur un serveur web : la page ne s'ouvre pas d'un double-clic.";
 		}
+		r_message += tools_note + identity_note;
 		return true;
 	}
 
@@ -603,6 +915,28 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 	}
 	_make_executable(exe_path);
 
+	if (windows) {
+		// Icône et informations de version (Explorateur, barre des tâches, propriétés du fichier) :
+		// inscrites dans l'exécutable avant que l'archive du jeu n'y soit ajoutée.
+		ExportTools::WindowsInfo info;
+		if (!icon_image.empty()) {
+			info.icon = ExportTools::make_ico(icon_image);
+		}
+		info.file_version = app_version;
+		info.product_name = app_name;
+		info.file_description = str_strip(p_preset.description).empty() ? app_name : str_strip(p_preset.description);
+		info.company = company;
+		info.copyright = copyright;
+		info.original_filename = exe_path.filename().u8string();
+		String reason;
+		if (!ExportTools::set_windows_resources(_generic(exe_path), info, reason)) {
+			identity_note += "\n  À savoir : l'icône et la version n'ont pas pu être inscrites dans l'exécutable (" + reason + ") ; il garde celles de MEX.";
+		}
+	} else if (!macos && !icon_image.empty()) {
+		// Linux : un exécutable ne porte pas d'icône ; l'image est posée à côté (lanceurs, raccourcis).
+		FileAccess::write_bytes(_generic(out_dir / fs::u8path(exe_name + ".png")), ExportTools::encode_png(ExportTools::fit_square(icon_image, 256)));
+	}
+
 	const bool embed = p_preset.embed_pck && !macos; // macOS : une signature ne survit pas à un ajout
 	const fs::path pack_path = embed ? exe_path : pack_dir / fs::u8path(exe_name + ".pck");
 	if (PackedData::create(_generic(pack_path), files, embed) != OK) {
@@ -621,13 +955,14 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 			}
 		}
 	} else {
-		const String game_name = GLOBAL_GET("application/name").as_string();
+		const String game_name = app_name;
 		const String identifier = p_preset.bundle_identifier.empty() ? String("com.exemple.jeu") : p_preset.bundle_identifier;
-		// Icône : icon.icns à la racine du projet, sinon celle de MEX livrée avec l'éditeur.
-		bool has_icon = false;
+		// Icône : celle du préréglage ou du projet (image convertie), sinon icon.icns à la racine
+		// du projet, sinon celle de MEX livrée avec l'éditeur.
+		bool has_icon = !icon_image.empty() && FileAccess::write_bytes(_generic(pack_dir / "icon.icns"), ExportTools::make_icns(icon_image)) == OK;
 		const String editor_dir = path_get_base_dir(OS::get_singleton()->get_executable_path());
 		for (const String &icon : { path_join(p_project_dir, "icon.icns"), path_join(editor_dir, "branding/mex.icns"), path_join(editor_dir, "mex.icns") }) {
-			if (FileAccess::exists(icon) && FileAccess::copy(icon, _generic(pack_dir / "icon.icns")) == OK) {
+			if (!has_icon && FileAccess::exists(icon) && FileAccess::copy(icon, _generic(pack_dir / "icon.icns")) == OK) {
 				has_icon = true;
 				break;
 			}
@@ -642,8 +977,11 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 			  << "\t<key>CFBundleDisplayName</key>\n\t<string>" << _xml(game_name) << "</string>\n"
 			  << "\t<key>CFBundlePackageType</key>\n\t<string>APPL</string>\n"
 			  << "\t<key>CFBundleInfoDictionaryVersion</key>\n\t<string>6.0</string>\n"
-			  << "\t<key>CFBundleShortVersionString</key>\n\t<string>1.0</string>\n"
-			  << "\t<key>CFBundleVersion</key>\n\t<string>1.0</string>\n";
+			  << "\t<key>CFBundleShortVersionString</key>\n\t<string>" << _xml(app_version) << "</string>\n"
+			  << "\t<key>CFBundleVersion</key>\n\t<string>" << _xml(app_version) << "</string>\n";
+		if (!copyright.empty()) {
+			plist << "\t<key>NSHumanReadableCopyright</key>\n\t<string>" << _xml(copyright) << "</string>\n";
+		}
 		if (has_icon) {
 			plist << "\t<key>CFBundleIconFile</key>\n\t<string>icon.icns</string>\n";
 		}
@@ -668,5 +1006,6 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 	if (libraries > 0) {
 		r_message += "\n  " + itos(libraries) + " bibliothèque(s)";
 	}
+	r_message += tools_note + identity_note;
 	return true;
 }

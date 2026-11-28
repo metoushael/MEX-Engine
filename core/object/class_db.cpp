@@ -55,6 +55,48 @@ void ClassDB::_add_class2(const String &p_class, const String &p_parent) {
 	map[p_class] = info;
 }
 
+namespace {
+// Noms d'arguments du dernier D_METHOD, en attente du bind_method qui l'entoure.
+const char *pending_method = nullptr;
+std::vector<String> pending_arguments;
+} // namespace
+
+const char *ClassDB::method_definition(const char *p_name, std::initializer_list<const char *> p_arguments) {
+	pending_method = p_name;
+	pending_arguments.clear();
+	for (const char *argument : p_arguments) {
+		pending_arguments.push_back(argument);
+	}
+	return p_name;
+}
+
+void ClassDB::_take_argument_names(const char *p_name, MethodBind *p_bind) {
+	if (pending_method == p_name) {
+		p_bind->argument_names = pending_arguments;
+	}
+	pending_method = nullptr;
+	pending_arguments.clear();
+}
+
+String MethodBind::get_signature() const {
+	if (is_vararg) {
+		return "...";
+	}
+	String text;
+	const int first_default = argument_count - (int)default_arguments.size();
+	for (int i = 0; i < argument_count; i++) {
+		if (i > 0) {
+			text += ", ";
+		}
+		text += i < (int)argument_names.size() ? argument_names[(size_t)i] : "arg" + std::to_string(i + 1);
+		if (i >= first_default && first_default >= 0) {
+			const Variant &value = default_arguments[(size_t)(i - first_default)];
+			text += " = " + (value.get_type() == Variant::STRING ? "\"" + value.as_string() + "\"" : value.stringify());
+		}
+	}
+	return text;
+}
+
 MethodBind *ClassDB::_bind_methodp(MethodBind *p_bind) {
 	ClassInfo *info = get_class_info(p_bind->instance_class);
 	if (!info) {

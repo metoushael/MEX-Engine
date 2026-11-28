@@ -8,6 +8,7 @@
 #   binaires-windows-x86_64/{mex.exe, mex-jeu.exe, mex.console.exe}
 #   binaires-macos-universal/{mex, mex-jeu}
 #   binaires-web-wasm32/mex-jeu.js
+#   binaires-android/mex-jeu.apk
 # Un système absent (compilation échouée) est simplement laissé de côté ; seul l'éditeur
 # Linux est indispensable, car c'est lui qui assemble les fichiers.
 #
@@ -45,6 +46,7 @@ linux="$binaires/binaires-linux-x86_64"
 windows="$binaires/binaires-windows-x86_64"
 macos="$binaires/binaires-macos-universal"
 web="$binaires/binaires-web-wasm32"
+android="$binaires/binaires-android"
 
 if [ ! -f "$linux/mex" ]; then
 	echo "::error::L'éditeur Linux manque : c'est lui qui assemble les fichiers publiés."
@@ -62,6 +64,7 @@ modeles=()
 [ -f "$linux/mex-jeu" ] && modeles+=("linux-x86_64=$linux/mex-jeu")
 [ -f "$macos/mex-jeu" ] && modeles+=("macos-universal=$macos/mex-jeu")
 [ -f "$web/mex-jeu.js" ] && modeles+=("web-wasm32=$web/mex-jeu.js")
+[ -f "$android/mex-jeu.apk" ] && modeles+=("android=$android/mex-jeu.apk")
 if [ ${#modeles[@]} -eq 0 ]; then
 	echo "::error::Aucun modèle d'export disponible."
 	exit 1

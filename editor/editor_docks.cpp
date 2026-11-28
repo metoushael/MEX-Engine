@@ -1,6 +1,8 @@
 // Docks « Scène », « Fichiers », « Sortie » et boîtes de dialogue communes.
 #include "editor_node.h"
 
+#include "editor_code_languages.h"
+
 #include "core/config/engine.h"
 #include "core/debug_monitor.h"
 #include "core/config/project_settings.h"
@@ -13,9 +15,12 @@
 #include "scene/resources/packed_scene.h"
 #include "core/object/script_language.h"
 
+#include "editor_i18n.h"
 #include "editor_ui.h"
 
 #include "imgui.h"
+
+#include <SDL.h>
 #include "misc/cpp/imgui_stdlib.h"
 
 namespace {
@@ -201,7 +206,7 @@ void EditorNode::_draw_scene_node(Node *p_node) {
 					const String ext = path_get_extension(path);
 					if (ext == "scn") {
 						_instance_scene(path, target);
-					} else if (ext == "mx") {
+					} else if (ext == "mx" || Pont::find_language(ext) >= 0) {
 						_attach_script(target, path);
 					}
 				});
@@ -263,7 +268,7 @@ void EditorNode::_node_context_menu(Node *p_node) {
 	if (p_node->get_script().is_null()) {
 		if (ImGui::MenuItem("Attacher un script...")) {
 			const String suggestion = "res://" + str_to_lower(p_node->get_name()) + ".mx";
-			_open_file_dialog("Attacher un script (nouveau ou existant)", { "mx" }, true, [this, id](const String &p_path) {
+			_open_file_dialog("Attacher un script (nouveau ou existant) : .mx, .lua, .js, .py ou .cs", { "mx", "lua", "js", "py", "cs" }, true, [this, id](const String &p_path) {
 				_attach_script(Object::cast_to<Node>(ObjectDB::get_instance(id)), p_path);
 			}, suggestion);
 		}
@@ -408,7 +413,7 @@ void EditorNode::_open_file(const String &p_path) {
 	const String ext = path_get_extension(p_path);
 	if (ext == "scn") {
 		_check_unsaved_then([this, p_path]() { _open_scene(p_path); });
-	} else if (ext == "mx" || ext == "txt" || ext == "md" || ext == "json" || ext == "cfg") {
+	} else if (CodeLanguages::is_text_extension(ext)) {
 		_open_script(p_path);
 	}
 }
@@ -431,6 +436,9 @@ void EditorNode::_fs_dir_menu(const String &p_path) {
 		fs_new_dir = p_path;
 		fs_new_name = "nouveau_dossier";
 	}
+	if (ImGui::MenuItem(ICON_DOWNLOAD "  Importer depuis l'ordinateur...")) {
+		_import_from_pc(p_path);
+	}
 	if (ImGui::MenuItem(ICON_FILE_PLUS "  Nouveau script...")) {
 		fs_new_kind = 2;
 		fs_new_dir = p_path;
@@ -447,6 +455,11 @@ void EditorNode::_fs_file_interactions(const String &p_path) {
 	const String ext = path_get_extension(p_path);
 	if (ImGui::IsItemClicked(ImGuiMouseButton_Left) || ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
 		fs_selected = p_path;
+	}
+	// Un clic (sans glisser) sur un modèle 3D ouvre sa fenêtre d'aperçu : modèle, animations, propriétés.
+	if (ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x == 0.0f && ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).y == 0.0f && _get_preview_kind(p_path) == PREVIEW_MESH) {
+		const String path = p_path;
+		_defer([this, path]() { _open_model_viewer(path); });
 	}
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
 		const String path = p_path;
@@ -662,7 +675,9 @@ void EditorNode::_draw_fs_preview_panel() {
 	ImGui::TextUnformatted(path_get_file(fs_selected).c_str());
 	static const char *kinds[] = { "Fichier", "Image", "Maillage 3D", "Scène", "Son", "Texte" };
 	const int kind = _get_preview_kind(fs_selected);
-	ImGui::TextColored(col(_file_color(fs_selected)), "%s", path_get_extension(fs_selected) == "mx" ? "Script MexScript" : kinds[kind]);
+	const int pont_language = Pont::find_language(fs_selected);
+	const String kind_name = path_get_extension(fs_selected) == "mx" ? String("Script MexScript") : pont_language >= 0 ? String("Script ") + Pont::get_language_info((Pont::Language)pont_language).name : String(kinds[kind]);
+	ImGui::TextColored(col(_file_color(fs_selected)), "%s", kind_name.c_str());
 	const FilePreview *preview = _get_preview(fs_selected);
 	if (preview && preview->ready && !preview->info.empty()) {
 		ImGui::TextDisabled("%s", preview->info.c_str());
@@ -697,6 +712,11 @@ void EditorNode::_draw_filesystem_dock() {
 		fs_new_name = "nouveau_dossier";
 	}
 	ImGui::SetItemTooltip("Nouveau dossier");
+	ImGui::SameLine();
+	if (ImGui::Button(ICON_DOWNLOAD)) {
+		_import_from_pc(pref_files_grid ? fs_current_dir : String("res://"));
+	}
+	ImGui::SetItemTooltip("Importer des fichiers de l'ordinateur (images, sons, modèles 3D, polices...)\nOn peut aussi les glisser depuis l'explorateur de fichiers sur la fenêtre de MEX.");
 	ImGui::SameLine();
 	if (ImGui::Button(pref_files_grid ? ICON_DOCK_SCENE : ICON_NODE_CONTAINER)) {
 		pref_files_grid = !pref_files_grid;
@@ -778,12 +798,13 @@ void EditorNode::_draw_filesystem_dock() {
 						print_error("Impossible de créer le dossier : " + path);
 					}
 				} else {
-					if (path_get_extension(path) != "mx") {
+					// L'extension choisit le langage : .lua, .js, .py, .cs ; sinon MexScript.
+					if (path_get_extension(path) != "mx" && Pont::find_language(path) < 0) {
 						path += ".mx";
 					}
 					if (FileAccess::exists(path)) {
 						print_warning("Le fichier existe déjà : " + path);
-					} else if (FileAccess::write_string(path, _make_script_template("Node")) != OK) {
+					} else if (FileAccess::write_string(path, _make_script_template("Node", path)) != OK) {
 						print_error("Impossible de créer le script : " + path);
 					} else {
 						_defer([this, path]() { _open_script(path); });
@@ -1067,6 +1088,9 @@ void EditorNode::_draw_dialogs() {
 	_draw_project_settings();
 	_draw_preferences();
 	_draw_about();
+	_draw_pc_dialog();
+	_draw_model_viewer();
+	_draw_languages();
 	_draw_display_check();
 }
 
@@ -1117,6 +1141,7 @@ void EditorNode::_draw_create_node_dialog() {
 	if (create_dialog.open_request) {
 		create_dialog.open_request = false;
 		create_dialog.filter.clear();
+		create_dialog.ranked_filter.clear();
 		if (create_dialog.selected.empty()) {
 			create_dialog.selected = "Node2D";
 		}
@@ -1142,16 +1167,29 @@ void EditorNode::_draw_create_node_dialog() {
 	}
 	ImGui::EndChild();
 
-	// Avec un filtre, la sélection suit le premier résultat si l'ancienne ne correspond plus.
-	if (!create_dialog.filter.empty() && !str_match_nocase(create_dialog.selected, create_dialog.filter)) {
+	// Avec un filtre, la sélection suit le meilleur résultat : un nom qui commence par le texte
+	// tapé passe avant un nom qui le contient (« sprite » choisit Sprite2D, pas
+	// AnimatedSprite2D), et le plus court d'abord. Entrée crée donc le nœud attendu.
+	if (!create_dialog.filter.empty() && create_dialog.filter != create_dialog.ranked_filter) {
+		create_dialog.ranked_filter = create_dialog.filter;
+		const String wanted = str_to_lower(create_dialog.filter);
 		std::vector<String> classes;
 		ClassDB::get_class_list(&classes);
 		std::sort(classes.begin(), classes.end());
+		String best;
+		int best_rank = 0;
 		for (const String &cls : classes) {
-			if (ClassDB::is_parent_class(cls, "Node") && ClassDB::can_instantiate(cls) && str_match_nocase(cls, create_dialog.filter)) {
-				create_dialog.selected = cls;
-				break;
+			if (!ClassDB::is_parent_class(cls, "Node") || !ClassDB::can_instantiate(cls) || !str_match_nocase(cls, create_dialog.filter)) {
+				continue;
 			}
+			const int rank = (str_begins_with(str_to_lower(cls), wanted) ? 0 : 1000) + (int)cls.size();
+			if (best.empty() || rank < best_rank) {
+				best = cls;
+				best_rank = rank;
+			}
+		}
+		if (!best.empty()) {
+			create_dialog.selected = best;
 		}
 	}
 
@@ -1183,34 +1221,85 @@ void EditorNode::_draw_about() {
 		about_open = false;
 		ImGui::OpenPopup("À propos###About");
 	}
-	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-	if (ImGui::BeginPopupModal("À propos###About", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-		_draw_brand_header(ES(72), true);
-		ImGui::TextUnformatted("Moteur de jeu 2D et 3D avec éditeur intégré, créé par Metoushela.");
-		ImGui::TextDisabled("Son architecture s'inspire de celle de Godot Engine.");
-		ImGui::Spacing();
-		// Composants tiers : le texte complet de chaque licence est dans l'exécutable.
-		if (ImGui::CollapsingHeader("Composants et licences")) {
-			static int shown_licence = 0;
-			ImGui::BeginChild("##licence_list", ImVec2(ES(230), ES(190)), ImGuiChildFlags_Borders);
-			for (int i = 0; i < MEX_LICENCE_COUNT; i++) {
-				const String label = String(MEX_LICENCES[i].name) + "\n" + MEX_LICENCES[i].kind;
-				if (ImGui::Selectable(label.c_str(), shown_licence == i, 0, ImVec2(0, ImGui::GetTextLineHeight() * 2.0f))) {
-					shown_licence = i;
-				}
+	if (licences_open) {
+		licences_open = false;
+		ImGui::OpenPopup("Composants et licences###Licences");
+	}
+	if (diagnostics_open) {
+		diagnostics_open = false;
+		ImGui::OpenPopup("Informations d'affichage###Diagnostics");
+	}
+	const ImVec2 screen_center = ImGui::GetMainViewport()->GetCenter();
+	// À propos : le logo au centre, la version dessous, le contact du développeur.
+	ImGui::SetNextWindowPos(screen_center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if (ImGui::BeginPopupModal("À propos###About", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
+		const float width = ES(360);
+		const float logo_h = ES(112);
+		ImGui::Dummy(ImVec2(width, ES(14)));
+		const ImVec2 top = ImGui::GetCursorScreenPos();
+		const float used = _draw_brand_stacked(ImGui::GetWindowDrawList(), top.x + width * 0.5f, top.y, logo_h);
+		ImGui::Dummy(ImVec2(width, used + ES(14)));
+		auto centered = [&](const char *p_text, bool p_dim) {
+			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (width - ImGui::CalcTextSize(p_text).x) * 0.5f));
+			if (p_dim) {
+				ImGui::TextDisabled("%s", p_text);
+			} else {
+				ImGui::TextUnformatted(p_text);
 			}
-			ImGui::EndChild();
-			ImGui::SameLine();
-			ImGui::BeginChild("##licence_text", ImVec2(ES(330), ES(190)), ImGuiChildFlags_Borders);
-			ImGui::PushTextWrapPos(0.0f);
-			ImGui::TextUnformatted(MEX_LICENCES[shown_licence].text);
-			ImGui::PopTextWrapPos();
-			ImGui::EndChild();
-			ImGui::TextDisabled("Dans un terminal : mex --licences (valable aussi pour un jeu exporté).");
+		};
+		const String version = EditorI18n::tr("Version") + " " + MEX_VERSION;
+		centered(version.c_str(), false);
+		ImGui::Dummy(ImVec2(width, ES(10)));
+		centered("Contact du développeur", true);
+		static const char *contact = "https://metoushael.netlify.app";
+		const float link_w = ImGui::CalcTextSize(contact).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (width - link_w) * 0.5f));
+		ImGui::PushStyleColor(ImGuiCol_Text, EditorUI::col(palette.accent));
+		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+		if (ImGui::Button(contact)) {
+			if (SDL_OpenURL(contact) != 0) {
+				ImGui::SetClipboardText(contact);
+			}
 		}
+		ImGui::PopStyleColor(2);
+		ImGui::SetItemTooltip("Ouvrir dans le navigateur");
+		ImGui::Dummy(ImVec2(width, ES(12)));
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (width - ES(120)) * 0.5f);
+		if (ImGui::Button("Fermer", ImVec2(ES(120), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndPopup();
+	}
+
+	// Composants tiers : le texte complet de chaque licence est dans l'exécutable.
+	ImGui::SetNextWindowPos(screen_center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if (ImGui::BeginPopupModal("Composants et licences###Licences", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+		static int shown_licence = 0;
+		ImGui::BeginChild("##licence_list", ImVec2(ES(230), ES(300)), ImGuiChildFlags_Borders);
+		for (int i = 0; i < MEX_LICENCE_COUNT; i++) {
+			const String label = String(MEX_LICENCES[i].name) + "\n" + MEX_LICENCES[i].kind;
+			if (ImGui::Selectable(label.c_str(), shown_licence == i, 0, ImVec2(0, ImGui::GetTextLineHeight() * 2.0f))) {
+				shown_licence = i;
+			}
+		}
+		ImGui::EndChild();
+		ImGui::SameLine();
+		ImGui::BeginChild("##licence_text", ImVec2(ES(430), ES(300)), ImGuiChildFlags_Borders);
+		ImGui::PushTextWrapPos(0.0f);
+		ImGui::TextUnformatted(MEX_LICENCES[shown_licence].text);
+		ImGui::PopTextWrapPos();
+		ImGui::EndChild();
+		ImGui::TextDisabled("Dans un terminal : mex --licences (valable aussi pour un jeu exporté).");
 		ImGui::Spacing();
-		// État de l'affichage : à joindre à un signalement de problème.
-		ImGui::SeparatorText("Affichage");
+		if (ImGui::Button("Fermer", ImVec2(ES(120), 0))) {
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndPopup();
+	}
+
+	// État de l'affichage : à joindre à un signalement de problème.
+	ImGui::SetNextWindowPos(screen_center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if (ImGui::BeginPopupModal("Informations d'affichage###Diagnostics", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		const String diagnostics = String("MEX ") + MEX_VERSION + "\n" + DisplayServer::get_singleton()->get_diagnostics();
 		ImGui::PushTextWrapPos(ES(560));
 		ImGui::TextDisabled("%s", diagnostics.c_str());
@@ -1219,7 +1308,7 @@ void EditorNode::_draw_about() {
 			ImGui::SetClipboardText(diagnostics.c_str());
 		}
 		ImGui::SetItemTooltip("Aussi enregistrées dans %sdiagnostic.txt", prefs_dir.c_str());
-		ImGui::Spacing();
+		ImGui::SameLine();
 		if (ImGui::Button("Fermer", ImVec2(ES(120), 0))) {
 			ImGui::CloseCurrentPopup();
 		}

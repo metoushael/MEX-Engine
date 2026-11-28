@@ -1,0 +1,629 @@
+extends Node3D
+# La Crypte : jeu de tir à la première personne, exemple de MEX.
+#
+# Ce script construit la salle à partir d'un plan en texte, fait arriver les vagues de
+# squelettes, et gère tout ce qui se voit et s'entend : carreaux, étincelles, éclairs,
+# boules de feu, potions, affichage et sons.
+
+const CASE = 4.0
+# Plan de la crypte, une lettre par dalle de 4 m :
+#   # mur   . dalle   P pilier   T torche au mur   S grille d'où sortent les squelettes
+const PLAN = [
+	"#############",
+	"#S....T....S#",
+	"#...........#",
+	"#..P.....P..#",
+	"#...........#",
+	"#T.........T#",
+	"#...........#",
+	"#..P.....P..#",
+	"#...........#",
+	"#S....T....S#",
+	"#############",
+]
+# Décor posé à la main : [modèle, x, z, angle en degrés, largeur, profondeur] (0 : sans collision).
+const DECOR = [
+	["crates_stacked", 10.5, 3.6, 10, 2.1, 2.2],
+	["barrel_large", 14.2, 3.3, 0, 1.7, 1.7],
+	["barrel_small_stack", 37.5, 3.2, 0, 1.9, 1.0],
+	["box_large", 41.0, 3.3, 20, 1.5, 1.5],
+	["keg", 3.4, 13.5, 90, 1.9, 1.9],
+	["trunk_large_A", 3.2, 27.0, 90, 1.3, 1.5],
+	["chest_gold", 20.5, 37.0, 180, 1.7, 1.4],
+	["coin_stack_large", 17.6, 37.0, 30, 1.4, 1.4],
+	["table_long_broken", 44.3, 26.0, 0, 2.2, 4.2],
+	["barrel_large", 44.6, 13.0, 0, 1.7, 1.7],
+	["box_large", 31.0, 36.9, -15, 1.5, 1.5],
+	["candle_triple", 31.0, 36.9, 0, 0, 0],
+]
+# Décor accroché aux murs : [modèle, colonne, ligne, côté du mur (N, S, E, O), hauteur].
+const MURAL = [
+	["banner_patternA_red", 3, 1, "N", 0.0],
+	["banner_patternA_red", 9, 1, "N", 0.0],
+	["banner_shield_red", 4, 9, "S", 0.0],
+	["banner_shield_red", 8, 9, "S", 0.0],
+	["banner_triple_red", 1, 3, "O", 0.0],
+	["banner_triple_red", 11, 7, "E", 0.0],
+	["sword_shield", 1, 7, "O", 2.4],
+	["sword_shield", 11, 3, "E", 2.4],
+]
+const VAGUES = [
+	["sbire", "sbire", "sbire", "sbire", "sbire"],
+	["sbire", "voleur", "sbire", "sbire", "voleur", "sbire", "sbire", "voleur"],
+	["guerrier", "sbire", "voleur", "sbire", "mage", "voleur", "sbire", "guerrier", "sbire", "voleur"],
+	["mage", "guerrier", "voleur", "voleur", "sbire", "guerrier", "mage", "sbire", "voleur", "guerrier", "sbire", "sbire", "voleur"],
+	["seigneur", "sbire", "sbire", "mage", "voleur", "voleur", "guerrier", "sbire", "mage", "voleur", "sbire", "guerrier", "sbire", "voleur"],
+]
+const MAX_ENSEMBLE = 9
+const COTES = {"N": Vector3(0, 0, -1), "S": Vector3(0, 0, 1), "E": Vector3(1, 0, 0), "O": Vector3(-1, 0, 0)}
+
+var modele_ennemi = preload("res://ennemi.scn")
+var ennemis = []
+var a_venir = []
+var grilles = []
+var torches = []
+var vague = 0
+var attente_vague = 0.0
+var attente_naissance = 0.0
+var score = 0
+var etat = "titre"      # titre, jeu, perdu, gagne
+var temps = 0.0
+var fin_depuis = 0.0
+var message_reste = 0.0
+var viseur_reste = 0.0
+var degats_ecran = 0.0
+var etincelles = []
+var prochaine_etincelle = 0
+var carreaux = []
+var prochain_carreau = 0
+var boules = []
+var trainees = []
+var prochaine_trainee = 0
+var objets = []
+var sons = {}
+var lecteurs = []
+var prochain_lecteur = 0
+var eclair = null
+var materiaux = {}
+@onready var joueur = $Joueur
+@onready var niveau = $Niveau
+
+func _ready():
+	randomize()
+	_construire_niveau()
+	_preparer_effets()
+	_preparer_sons()
+	_afficher()
+
+# ---------------------------------------------------------------------------
+# Construction de la salle
+# ---------------------------------------------------------------------------
+func est_mur(colonne, ligne):
+	if ligne < 0 or ligne >= PLAN.size() or colonne < 0 or colonne >= len(PLAN[0]):
+		return true
+	return PLAN[ligne][colonne] == "#"
+
+func mur_a(position_monde):
+	return est_mur(int(round(position_monde.x / CASE)), int(round(position_monde.z / CASE)))
+
+func piece(nom, ou, angle):
+	var m = MeshInstance3D.new()
+	m.mesh = load("res://modeles/donjon/" + nom + ".glb")
+	m.position = ou
+	m.rotation = Vector3(0, angle, 0)
+	niveau.add_child(m)
+	return m
+
+func boite(centre, taille):
+	var corps = StaticBody3D.new()
+	corps.position = centre
+	var forme = CollisionShape3D.new()
+	var boite_forme = BoxShape3D.new()
+	boite_forme.size = taille
+	forme.shape = boite_forme
+	corps.add_child(forme)
+	niveau.add_child(corps)
+	return corps
+
+func materiau_lumineux(couleur, force):
+	var cle = str(couleur) + str(force)
+	if not materiaux.has(cle):
+		var m = StandardMaterial3D.new()
+		m.albedo_color = couleur
+		m.emission = couleur
+		m.emission_energy = force
+		m.unshaded = true
+		materiaux[cle] = m
+	return materiaux[cle]
+
+func torche(ou, angle, vers):
+	piece("torch_mounted", ou, angle)
+	var lumiere = OmniLight3D.new()
+	lumiere.color = Color(1.0, 0.6, 0.26, 1)
+	lumiere.energy = 3.2
+	lumiere.range = 20.0
+	lumiere.attenuation = 1.3
+	lumiere.position = ou + vers * 0.9 + Vector3(0, 0.9, 0)
+	niveau.add_child(lumiere)
+	var flamme = MeshInstance3D.new()
+	var sphere = SphereMesh.new()
+	sphere.radius = 0.1
+	sphere.height = 0.34
+	flamme.mesh = sphere
+	flamme.material_override = materiau_lumineux(Color(1.0, 0.5, 0.12, 1), 2.5)
+	flamme.cast_shadow = false
+	flamme.position = ou + vers * 0.42 + Vector3(0, 0.72, 0)
+	niveau.add_child(flamme)
+	torches.append({"lumiere": lumiere, "flamme": flamme, "phase": randf() * 10.0})
+
+func _construire_niveau():
+	var lignes = PLAN.size()
+	var colonnes = len(PLAN[0])
+	# Sol : une seule grande boîte de collision sous toutes les dalles.
+	boite(Vector3(colonnes * CASE * 0.5, -1.0, lignes * CASE * 0.5), Vector3(colonnes * CASE + 8.0, 2.0, lignes * CASE + 8.0))
+	for ligne in range(lignes):
+		for colonne in range(colonnes):
+			var lettre = PLAN[ligne][colonne]
+			var centre = Vector3(colonne * CASE, 0, ligne * CASE)
+			if lettre == "#":
+				# Un pan de mur sur chaque face qui donne sur une dalle, et une boîte de collision.
+				var visible = false
+				for cote in ["N", "S", "E", "O"]:
+					var d = COTES[cote]
+					if not est_mur(colonne + int(d.x), ligne + int(d.z)):
+						visible = true
+						var modele = "wall"
+						var hasard = randf()
+						if hasard < 0.16:
+							modele = "wall_cracked"
+						elif hasard < 0.3:
+							modele = "wall_pillar"
+						piece(modele, centre + d * 1.5, atan2(d.x, d.z))
+						# Second niveau : des murs de huit mètres donnent sa hauteur à la salle.
+						piece("wall", centre + d * 1.5 + Vector3(0, 4.0, 0), atan2(d.x, d.z))
+				if visible:
+					boite(centre + Vector3(0, 4.0, 0), Vector3(CASE, 8.0, CASE))
+				continue
+			if lettre == "S":
+				piece("floor_tile_big_grate", centre, 0)
+				grilles.append(centre)
+				# Une lueur verte monte de la fosse, sous la grille.
+				var lueur = MeshInstance3D.new()
+				var plaque = BoxMesh.new()
+				plaque.size = Vector3(3.6, 0.1, 3.6)
+				lueur.mesh = plaque
+				lueur.material_override = materiau_lumineux(Color(0.2, 0.95, 0.4, 1), 1.5)
+				lueur.cast_shadow = false
+				lueur.position = centre + Vector3(0, -0.85, 0)
+				niveau.add_child(lueur)
+			else:
+				piece("floor_tile_large", centre, int(randi_range(0, 3)) * PI * 0.5)
+			if lettre == "P":
+				piece("pillar_decorated" if (colonne + ligne) % 2 == 0 else "pillar", centre, 0)
+				boite(centre + Vector3(0, 2.0, 0), Vector3(1.6, 4.0, 1.6))
+				# Deux piliers portent une torche tournée vers le centre de la salle.
+				if (colonne < 6) == (ligne < 5):
+					var vers_centre = Vector3(1.0 if colonne < 6 else -1.0, 0, 0)
+					torche(centre + vers_centre * 0.75 + Vector3(0, 2.3, 0), atan2(vers_centre.x, vers_centre.z), vers_centre)
+			if lettre == "T":
+				for cote in ["N", "S", "E", "O"]:
+					var d = COTES[cote]
+					if est_mur(colonne + int(d.x), ligne + int(d.z)):
+						torche(centre + d * 2.0 + Vector3(0, 2.4, 0), atan2(-d.x, -d.z), d * -1.0)
+						break
+	for d in DECOR:
+		piece(d[0], Vector3(d[1], 0, d[2]), deg_to_rad(d[3]))
+		if d[4] > 0:
+			boite(Vector3(d[1], 1.0, d[2]), Vector3(d[4], 2.0, d[5]))
+	for m in MURAL:
+		var d = COTES[m[3]]
+		var centre_mur = Vector3(m[1] * CASE, m[4], m[2] * CASE) + d * 2.5
+		if m[4] > 0:
+			centre_mur = Vector3(m[1] * CASE, m[4], m[2] * CASE) + d * 2.0
+		piece(m[0], centre_mur, atan2(-d.x, -d.z))
+
+# ---------------------------------------------------------------------------
+# Effets : réserves de nœuds créées une fois, puis réemployées
+# ---------------------------------------------------------------------------
+func _preparer_effets():
+	var cube = BoxMesh.new()
+	cube.size = Vector3(0.09, 0.09, 0.09)
+	for i in range(36):
+		var m = MeshInstance3D.new()
+		m.mesh = cube
+		m.cast_shadow = false
+		m.visible = false
+		add_child(m)
+		etincelles.append({"noeud": m, "vitesse": Vector3(), "vie": 0.0})
+	var fleche = load("res://modeles/armes/arrow.glb")
+	for i in range(14):
+		var pivot = Node3D.new()
+		var m = MeshInstance3D.new()
+		m.mesh = fleche
+		m.rotation = Vector3(-PI * 0.5, 0, 0)
+		m.scale = Vector3(1.6, 1.6, 1.6)
+		m.cast_shadow = false
+		pivot.add_child(m)
+		pivot.visible = false
+		add_child(pivot)
+		carreaux.append({"noeud": pivot, "de": Vector3(), "a": Vector3(), "t": 0.0, "duree": 0.0, "reste": 0.0, "suivi": null, "ecart": Vector3()})
+	var barre = BoxMesh.new()
+	barre.size = Vector3(1, 1, 1)
+	for i in range(4):
+		var t = MeshInstance3D.new()
+		t.mesh = barre
+		t.material_override = materiau_lumineux(Color(0.55, 0.85, 1.0, 1), 2.5)
+		t.cast_shadow = false
+		t.visible = false
+		add_child(t)
+		trainees.append({"noeud": t, "vie": 0.0, "longueur": 1.0})
+	eclair = OmniLight3D.new()
+	eclair.range = 9.0
+	eclair.energy = 0.0
+	eclair.attenuation = 1.0
+	add_child(eclair)
+
+func jaillir(ou, couleur, nombre, force):
+	var matiere = materiau_lumineux(couleur, 2.0)
+	for i in range(nombre):
+		var e = etincelles[prochaine_etincelle]
+		prochaine_etincelle = (prochaine_etincelle + 1) % etincelles.size()
+		e["noeud"].material_override = matiere
+		e["noeud"].position = ou
+		e["noeud"].visible = true
+		e["vitesse"] = Vector3(randf_range(-1, 1), randf_range(0.2, 1.4), randf_range(-1, 1)) * force
+		e["vie"] = randf_range(0.25, 0.55)
+
+func illuminer(ou, couleur, force):
+	eclair.position = ou
+	eclair.color = couleur
+	eclair.energy = force
+
+func _animer_effets(delta):
+	for e in etincelles:
+		if e["vie"] <= 0:
+			continue
+		e["vie"] -= delta
+		e["vitesse"] = e["vitesse"] + Vector3(0, -14.0 * delta, 0)
+		var n = e["noeud"]
+		n.position = n.position + e["vitesse"] * delta
+		n.rotation = n.rotation + Vector3(9, 7, 5) * delta
+		if e["vie"] <= 0 or n.position.y < 0.05:
+			e["vie"] = 0.0
+			n.visible = false
+	eclair.energy = max(eclair.energy - delta * 22.0, 0.0)
+	for c in carreaux:
+		var n = c["noeud"]
+		if not n.visible:
+			continue
+		if c["t"] < c["duree"]:
+			c["t"] += delta
+			n.position = c["de"].lerp(c["a"], min(c["t"] / c["duree"], 1.0))
+		elif c["suivi"] != null:
+			# Planté dans un squelette : il le suit, et disparaît avec lui.
+			if is_instance_valid(c["suivi"]) and c["suivi"].etat != "mort":
+				n.position = c["suivi"].global_position + c["ecart"]
+			else:
+				n.visible = false
+		else:
+			c["reste"] -= delta
+			if c["reste"] <= 0:
+				n.visible = false
+	for t in trainees:
+		if t["vie"] > 0:
+			t["vie"] -= delta
+			var epaisseur = max(0.025 * t["vie"] / 0.14, 0.002)
+			t["noeud"].scale = Vector3(epaisseur, epaisseur, t["longueur"])
+			t["noeud"].visible = t["vie"] > 0
+	for t in torches:
+		var vacille = 0.82 + 0.18 * sin(temps * 11.0 + t["phase"]) * sin(temps * 4.3 + t["phase"] * 2.0)
+		t["lumiere"].energy = 3.2 * vacille
+		t["flamme"].scale = Vector3(1, 0.85 + 0.3 * vacille, 1)
+
+# ---------------------------------------------------------------------------
+# Sons : quelques lecteurs réemployés à tour de rôle ; le volume baisse avec la distance
+# ---------------------------------------------------------------------------
+func _preparer_sons():
+	for nom in ["tir", "coup", "sort", "vague", "os", "os2", "potion", "pieces", "rale1", "rale2", "rale3", "blesse", "mort", "victoire"]:
+		sons[nom] = load("res://sons/" + nom + ".wav")
+	for nom in ["impact", "touche", "recharge", "clic", "pas1", "pas2", "pas3", "pas4"]:
+		sons[nom] = load("res://sons/" + nom + ".ogg")
+	for i in range(10):
+		var lecteur = AudioStreamPlayer.new()
+		add_child(lecteur)
+		lecteurs.append(lecteur)
+	var ambiance = AudioStreamPlayer.new()
+	ambiance.stream = load("res://sons/ambiance.wav")
+	ambiance.loop = true
+	ambiance.volume = 0.5
+	add_child(ambiance)
+	ambiance.play()
+
+func son(nom, volume, hauteur, ou):
+	if ou != null:
+		var distance = joueur.global_position.distance_to(ou)
+		volume = volume * clamp(1.0 - distance / 45.0, 0.0, 1.0)
+	if volume <= 0.02:
+		return
+	var lecteur = lecteurs[prochain_lecteur]
+	prochain_lecteur = (prochain_lecteur + 1) % lecteurs.size()
+	lecteur.stream = sons[nom]
+	lecteur.volume = volume
+	lecteur.pitch_scale = hauteur
+	lecteur.play()
+
+# ---------------------------------------------------------------------------
+# Déroulement de la partie
+# ---------------------------------------------------------------------------
+func _input(event):
+	if event is InputEventMouseButton and event.pressed:
+		if etat == "titre":
+			_commencer()
+
+func texte_rejouer():
+	if Input.is_touchscreen_available():
+		return "B : rejouer"
+	return "Entrée ou Espace : rejouer"
+
+func _commencer():
+	etat = "jeu"
+	$HUD/Titre.visible = false
+	joueur.actif = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	vague = 0
+	attente_vague = 1.5
+
+func annoncer(texte, detail, duree):
+	$HUD/Message.text = texte
+	$HUD/Detail.text = detail
+	message_reste = duree
+
+func _lancer_vague():
+	vague += 1
+	a_venir = VAGUES[vague - 1].duplicate()
+	attente_naissance = 0.5
+	son("vague", 0.9, 0.8, null)
+	if vague == VAGUES.size():
+		annoncer("VAGUE FINALE", "Le Seigneur des os s'éveille...", 3.5)
+	else:
+		annoncer("VAGUE %d" % vague, "%d squelettes" % a_venir.size(), 2.6)
+
+func _faire_naitre():
+	var genre = a_venir.pop_front()
+	# La grille la plus éloignée du joueur, une fois sur deux ; sinon une grille au hasard.
+	var ou = grilles[randi_range(0, grilles.size() - 1)]
+	if randf() < 0.5:
+		for g in grilles:
+			if g.distance_to(joueur.global_position) > ou.distance_to(joueur.global_position):
+				ou = g
+	var e = modele_ennemi.instantiate()
+	e.position = ou + Vector3(randf_range(-1.2, 1.2), 0.05, randf_range(-1.2, 1.2))
+	add_child(e)
+	e.configurer(genre, self, joueur)
+	ennemis.append(e)
+	son("rale" + str(randi_range(1, 3)), 0.8, 0.6 if genre == "seigneur" else randf_range(0.9, 1.15), ou)
+	jaillir(e.position + Vector3(0, 0.3, 0), Color(0.45, 1.0, 0.55, 1), 8, 3.0)
+
+func _process(delta):
+	temps += delta
+	if Input.is_action_just_pressed("quitter"):
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		get_tree().quit()
+	if Input.is_action_just_pressed("foudre") and etat == "jeu":
+		# Petit coup de pouce pour visiter toutes les vagues : la foudre balaie la salle.
+		for e in ennemis.duplicate():
+			illuminer(e.global_position + Vector3(0, 2, 0), Color(0.7, 0.8, 1.0, 1), 6.0)
+			e.toucher(99999.0, false)
+	if etat == "titre":
+		# Écran titre : la vue tourne lentement dans la salle.
+		joueur.rotation = Vector3(0, temps * 0.12, 0)
+		if Input.is_action_just_pressed("recommencer") or Input.is_action_just_pressed("sauter"):
+			_commencer()
+	elif etat != "jeu":
+		# Partie finie : Entrée rejoue tout de suite ; Espace (le bouton B sur un écran tactile)
+		# après un instant, pour qu'un saut de dernière seconde ne relance pas la partie.
+		fin_depuis += delta
+		if Input.is_action_just_pressed("recommencer") or (fin_depuis > 1.5 and Input.is_action_just_pressed("sauter")):
+			get_tree().reload_current_scene()
+			return
+	if etat == "jeu":
+		if a_venir.size() > 0:
+			attente_naissance -= delta
+			if attente_naissance <= 0 and ennemis.size() < MAX_ENSEMBLE:
+				attente_naissance = 1.1
+				_faire_naitre()
+		elif ennemis.size() == 0:
+			if attente_vague <= 0:
+				if vague >= VAGUES.size():
+					_gagner()
+				else:
+					attente_vague = 3.0
+					if vague > 0:
+						annoncer("Vague repoussée", "", 2.0)
+			else:
+				attente_vague -= delta
+				if attente_vague <= 0 and vague < VAGUES.size():
+					_lancer_vague()
+					attente_vague = 0.0
+	_animer_effets(delta)
+	_animer_boules(delta)
+	_animer_objets(delta)
+	_afficher()
+	if message_reste > 0:
+		message_reste -= delta
+		if message_reste <= 0 and etat == "jeu":
+			$HUD/Message.text = ""
+			$HUD/Detail.text = ""
+	viseur_reste = max(viseur_reste - delta, 0.0)
+	degats_ecran = max(degats_ecran - delta * 1.4, 0.0)
+
+func _gagner():
+	etat = "gagne"
+	son("victoire", 1.0, 1.0, null)
+	annoncer("LA CRYPTE EST PURIFIÉE", "Score : %d     %s     Échap : quitter" % [score, texte_rejouer()], 9999.0)
+
+func joueur_blesse():
+	degats_ecran = 0.6
+	son("blesse", 0.9, randf_range(0.9, 1.1), null)
+
+func joueur_mort():
+	etat = "perdu"
+	son("mort", 1.0, 0.8, null)
+	annoncer("VOUS ÊTES TOMBÉ", "Vague %d     Score : %d     %s" % [vague, score, texte_rejouer()], 9999.0)
+
+func ennemi_mort(e, tete):
+	ennemis.erase(e)
+	var points = e.reglages["points"]
+	if tete:
+		points = points * 2
+	score += points
+	son("os", 1.0, 0.7 if e.type == "seigneur" else randf_range(0.9, 1.2), e.global_position)
+	jaillir(e.global_position + Vector3(0, 1.2 * e.taille, 0), Color(0.95, 0.9, 0.75, 1), 10, 4.0)
+	# Butin : une potion de temps en temps, des pièces pour le seigneur.
+	if e.type == "seigneur":
+		_poser_objet("coin_stack_large", e.global_position, "pieces")
+	elif randf() < 0.22 or (joueur.vie < 35 and randf() < 0.5):
+		_poser_objet("bottle_A_green", e.global_position, "potion")
+
+# ---------------------------------------------------------------------------
+# Tir du joueur
+# ---------------------------------------------------------------------------
+func tir_joueur(depart, arrivee, corps):
+	son("tir", 0.9, randf_range(0.92, 1.08), null)
+	var c = carreaux[prochain_carreau]
+	prochain_carreau = (prochain_carreau + 1) % carreaux.size()
+	var n = c["noeud"]
+	n.visible = true
+	n.position = depart
+	if depart.distance_to(arrivee) > 0.2:
+		n.look_at(arrivee)
+	c["de"] = depart
+	c["a"] = arrivee
+	c["t"] = 0.0
+	c["duree"] = max(depart.distance_to(arrivee) / 150.0, 0.02)
+	c["reste"] = 6.0
+	c["suivi"] = null
+	# Traînée bleutée du carreau enchanté : une barre fine qui s'efface en un clin d'œil.
+	var longueur = depart.distance_to(arrivee)
+	if longueur > 1.0:
+		var t = trainees[prochaine_trainee]
+		prochaine_trainee = (prochaine_trainee + 1) % trainees.size()
+		t["noeud"].scale = Vector3(1, 1, 1)   # look_at a besoin d'une échelle non nulle
+		t["noeud"].position = (depart + arrivee) * 0.5
+		t["noeud"].look_at(arrivee)
+		t["noeud"].scale = Vector3(0.025, 0.025, longueur)
+		t["noeud"].visible = true
+		t["vie"] = 0.14
+		t["longueur"] = longueur
+	if corps != null and corps.has_method("toucher"):
+		# Touché : la tête compte double.
+		var hauteur = (arrivee.y - corps.global_position.y) / corps.taille
+		var tete = hauteur > 1.42
+		var degats = 34.0
+		if tete:
+			degats = 80.0
+		corps.toucher(degats, tete)
+		c["suivi"] = corps
+		c["ecart"] = arrivee - corps.global_position
+		viseur_reste = 0.5 if tete else 0.25
+		son("touche", 0.9, 1.3 if tete else 1.0, null)
+		jaillir(arrivee, Color(1.0, 0.95, 0.7, 1) if tete else Color(0.9, 0.85, 0.7, 1), 9 if tete else 5, 3.5)
+		illuminer(arrivee, Color(0.6, 0.8, 1.0, 1), 3.0)
+		if tete and corps.etat == "mort":
+			annoncer("", "En pleine tête !", 0.9)
+	elif corps != null:
+		son("impact", 0.6, randf_range(0.9, 1.2), arrivee)
+		jaillir(arrivee, Color(0.6, 0.85, 1.0, 1), 5, 3.0)
+		illuminer(arrivee, Color(0.5, 0.75, 1.0, 1), 2.5)
+	else:
+		c["reste"] = 0.0
+
+# ---------------------------------------------------------------------------
+# Boules de feu des mages
+# ---------------------------------------------------------------------------
+func lancer_boule(depart, cible, degats):
+	var m = MeshInstance3D.new()
+	var sphere = SphereMesh.new()
+	sphere.radius = 0.32
+	sphere.height = 0.64
+	m.mesh = sphere
+	m.material_override = materiau_lumineux(Color(1.0, 0.45, 0.12, 1), 3.0)
+	m.cast_shadow = false
+	m.position = depart
+	add_child(m)
+	var vers = (cible.global_position + Vector3(0, 1.4, 0) - depart).normalized()
+	boules.append({"noeud": m, "vitesse": vers * 17.0, "vie": 4.0, "degats": degats})
+	son("sort", 0.8, randf_range(0.9, 1.1), depart)
+
+func _animer_boules(delta):
+	var restantes = []
+	for b in boules:
+		var n = b["noeud"]
+		n.position = n.position + b["vitesse"] * delta
+		b["vie"] -= delta
+		var grossit = 1.0 + 0.2 * sin(temps * 30.0)
+		n.scale = Vector3(grossit, grossit, grossit)
+		var touche_joueur = n.position.distance_to(joueur.global_position + Vector3(0, 1.2, 0)) < 1.2
+		if touche_joueur:
+			joueur.blesser(b["degats"], b["vitesse"].normalized() * 0.5)
+		if touche_joueur or b["vie"] <= 0 or n.position.y < 0.2 or mur_a(n.position):
+			jaillir(n.position, Color(1.0, 0.5, 0.15, 1), 10, 4.5)
+			illuminer(n.position, Color(1.0, 0.5, 0.2, 1), 4.0)
+			son("impact", 0.7, 0.6, n.position)
+			n.queue_free()
+		else:
+			restantes.append(b)
+	boules = restantes
+
+# ---------------------------------------------------------------------------
+# Objets à ramasser
+# ---------------------------------------------------------------------------
+func _poser_objet(modele, ou, genre):
+	var m = piece(modele, Vector3(ou.x, 0.35, ou.z), 0)
+	if genre == "pieces":
+		m.scale = Vector3(0.6, 0.6, 0.6)
+	objets.append({"noeud": m, "genre": genre, "vie": 25.0})
+
+func _animer_objets(delta):
+	var restants = []
+	for o in objets:
+		var n = o["noeud"]
+		o["vie"] -= delta
+		n.rotation = Vector3(0, temps * 2.0, 0)
+		n.position = Vector3(n.position.x, 0.45 + 0.15 * sin(temps * 3.0), n.position.z)
+		var pris = joueur.vivant and Vector3(n.position.x - joueur.global_position.x, 0, n.position.z - joueur.global_position.z).length() < 1.6
+		if pris and o["genre"] == "potion":
+			joueur.soigner(30.0)
+			son("potion", 0.9, 1.0, null)
+			annoncer("", "+30 de vie", 1.0)
+		elif pris:
+			score += 200
+			son("pieces", 0.9, 1.0, null)
+			annoncer("", "+200", 1.0)
+		if pris or o["vie"] <= 0:
+			n.queue_free()
+		else:
+			restants.append(o)
+	objets = restants
+
+# ---------------------------------------------------------------------------
+# Affichage
+# ---------------------------------------------------------------------------
+func _afficher():
+	$HUD/BarreVie.value = joueur.vie
+	$HUD/TexteVie.text = "VIE %d" % int(ceil(joueur.vie))
+	if joueur.recharge > 0:
+		$HUD/Munitions.text = "rechargement..."
+	else:
+		$HUD/Munitions.text = "%d / %d" % [joueur.munitions, joueur.CHARGEUR]
+	if vague > 0:
+		$HUD/Vague.text = "Vague %d / %d     Squelettes : %d" % [vague, VAGUES.size(), ennemis.size() + a_venir.size()]
+	$HUD/Score.text = "Score : %d" % score
+	$HUD/Viseur.visible = etat == "jeu"
+	$HUD/Viseur.modulate = Color(1, 0.25, 0.2, 1) if viseur_reste > 0 else Color(1, 1, 1, 1)
+	var rouge = degats_ecran * 0.55
+	if joueur.vie < 30 and joueur.vivant:
+		rouge = max(rouge, 0.12 + 0.08 * sin(temps * 5.0))
+	if not joueur.vivant:
+		rouge = 0.45
+	$HUD/Degats.color = Color(0.75, 0.02, 0.02, rouge)

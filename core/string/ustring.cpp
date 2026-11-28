@@ -12,6 +12,11 @@ static std::vector<std::pair<int, PrintHandler>> &_handlers() {
 	return handlers;
 }
 static int _handler_next_id = 1;
+static bool _single_stream = false;
+
+void print_set_single_stream(bool p_enabled) {
+	_single_stream = p_enabled;
+}
 
 static void _dispatch(PrintLevel p_level, const String &p_text) {
 	static bool in_dispatch = false;
@@ -21,10 +26,16 @@ static void _dispatch(PrintLevel p_level, const String &p_text) {
 			fflush(stdout);
 			break;
 		case PRINT_WARNING:
-			fprintf(stderr, "ATTENTION: %s\n", p_text.c_str());
+			fprintf(_single_stream ? stdout : stderr, "ATTENTION: %s\n", p_text.c_str());
+			if (_single_stream) {
+				fflush(stdout);
+			}
 			break;
 		case PRINT_ERROR:
-			fprintf(stderr, "ERREUR: %s\n", p_text.c_str());
+			fprintf(_single_stream ? stdout : stderr, "ERREUR: %s\n", p_text.c_str());
+			if (_single_stream) {
+				fflush(stdout);
+			}
 			break;
 	}
 	if (in_dispatch) {

@@ -5,16 +5,21 @@
 
 #include "core/object/object.h"
 #include "editor/editor_export.h"
+#include "core/os/process.h"
 #include "main/game_runner.h"
+#include "modules/pont/pont.h"
 #include "scene/resources/texture.h"
 #include "servers/display_server.h"
 #include "servers/rendering_server.h"
 #include "servers/rendering_server_3d.h"
 
 #include <functional>
+#include <map>
 #include <memory>
+#include <set>
 
 class Node;
+class Skeleton3D;
 class CanvasItem;
 class EditorAgent;
 class SceneTree;
@@ -25,6 +30,8 @@ struct ImFont;
 struct ImDrawList;
 struct ImVec2;
 union SDL_Event;
+
+struct ScriptDocument; // un fichier ouvert dans l'éditeur de code (editor_code.cpp)
 
 class EditorNode {
 public:
@@ -77,11 +84,41 @@ private:
 	Color pref_accent = Color(1.0f, 0.478f, 0.0f, 1.0f);
 	bool pref_custom_accent = false;
 	float pref_ui_scale = 0.0f; // 0 : automatique (échelle d'affichage du système)
+	// Langue de l'interface : « fr » (langue d'origine), un code de editor/langues, ou
+	// « auto » (celle du système si elle est disponible).
+	String pref_language = "fr";
+	bool language_font_loaded = false; // police du système ajoutée pour le chinois, le japonais...
+	void _apply_language();
+	// Lancement du jeu : 0, dans sa propre fenêtre (processus séparé) ; 1, dans le dock « Jeu ».
+	int pref_run_mode = 0;
+	int pref_run_size = 0; // 0 : taille du projet ; 1 : pref_run_width × pref_run_height
+	int pref_run_width = 1280;
+	int pref_run_height = 720;
+	int pref_run_placement = 0; // 0 : centrée ; 1 : coin haut gauche ; 2 : pref_run_x, pref_run_y
+	int pref_run_x = 80;
+	int pref_run_y = 80;
+	int pref_run_window_mode = 0; // 0 : fenêtrée ; 1 : agrandie ; 2 : plein écran
+	bool pref_run_on_top = false;
+	bool pref_run_splash = true; // écran de démarrage aussi quand le jeu est lancé depuis l'éditeur
 	float pref_font_size = 16.0f;
 	float pref_rounding = 5.0f;
 	bool pref_thumbnails = true;
 	float pref_code_font_size = 0.0f; // texte de l'éditeur de script ; 0 : comme l'interface
 	bool pref_save_on_run = true; // enregistrer la scène et le script avant de lancer le jeu
+	// Éditeur de code.
+	String pref_code_theme = "Automatique"; // « Automatique » : accordé au thème de l'éditeur
+	bool pref_code_line_numbers = true;
+	bool pref_code_minimap = true;
+	bool pref_code_word_wrap = false;
+	bool pref_code_whitespace = false;
+	bool pref_code_folding = true;
+	bool pref_code_pairs = true; // fermer les parenthèses et les guillemets
+	bool pref_code_autocomplete = true;
+	bool pref_code_problems = true; // liste des problèmes sous le texte
+	int pref_code_tab_size = 4;
+	bool pref_code_tidy_on_save = true; // espaces de fin de ligne, fin de fichier
+	bool pref_code_fix_on_save = false; // corrections sans risque
+	bool pref_code_format_on_save = false;
 	bool pref_clear_output_on_run = false; // vider le panneau « Sortie » à chaque lancement
 	float pref_thumbnail_size = 72.0f;
 	bool pref_files_grid = false;
@@ -270,7 +307,7 @@ private:
 	void _duplicate_node(Node *p_node);
 	bool _is_editable(const Node *p_node) const; // appartient à la scène (pas l'intérieur d'une instance)
 	void _attach_script(Node *p_node, const String &p_path);
-	String _make_script_template(const String &p_base) const;
+	String _make_script_template(const String &p_base, const String &p_path = String()) const;
 
 	// --- Annuler / rétablir (instantanés sérialisés de la scène) ---------------
 	std::vector<String> undo_stack;
@@ -305,9 +342,16 @@ private:
 		ObjectID parent_id = 0;
 		bool as_root = false;
 		std::string filter;
+		std::string ranked_filter; // filtre pour lequel « selected » a été choisi
 		String selected;
 	} create_dialog;
 	bool about_open = false;
+	bool licences_open = false; // Aide > Composants et licences
+	bool diagnostics_open = false; // Aide > Informations d'affichage
+	// Logo vertical (symbole, mot MEX dessous), centré sur p_center_x ; renvoie sa hauteur.
+	float _draw_brand_stacked(ImDrawList *p_draw_list, float p_center_x, float p_top, float p_symbol_height);
+	bool languages_open = false; // fenêtre « Langages de script »
+	std::string language_fields[8]; // emplacements saisis dans cette fenêtre
 	Ref<Texture2D> logo; // icône de l'application (projets sans icône dans le gestionnaire de projets)
 	// Logo de MEX (editor_brand.cpp) : symbole et mot rendus à la taille d'affichage.
 	struct BrandImage {
@@ -324,6 +368,10 @@ private:
 	float _draw_brand_lockup(ImDrawList *p_draw_list, const ImVec2 &p_pos, float p_height); // renvoie la largeur
 	float _draw_brand_header(float p_height, bool p_stacked = false); // renvoie le bord droit du bloc, en coordonnées d'écran
 	bool settings_open = false;
+	int settings_tab_request = -1; // onglet à afficher à la prochaine ouverture (voir _draw_project_settings)
+	void _draw_settings_boot_tab(bool &r_changed);
+	void _draw_settings_mobile_tab(bool &r_changed);
+	void _draw_settings_custom_tab(bool &r_changed);
 
 	void _open_file_dialog(const String &p_title, const std::vector<String> &p_extensions, bool p_save, std::function<void(const String &)> p_callback, const String &p_default = "");
 	void _confirm(const String &p_title, const String &p_message, std::vector<std::pair<String, std::function<void()>>> p_buttons);
@@ -332,6 +380,7 @@ private:
 	void _draw_create_class_tree(const String &p_class, const String &p_filter);
 	void _draw_project_settings();
 	void _draw_about();
+	void _draw_languages();
 
 	// --- Dock « Scène » -----------------------------------------------------------
 	ObjectID rename_id = 0;
@@ -450,6 +499,81 @@ private:
 	void _draw_fs_entry(const FsEntry &p_entry);
 	void _open_file(const String &p_path);
 
+	// --- Importer depuis l'ordinateur (editor_import.cpp) ---------------------------
+	// Fenêtre qui parcourt les dossiers de l'ordinateur (et non ceux du projet).
+	struct PcDialog {
+		bool open_request = false;
+		String title;
+		std::vector<String> extensions; // vide : tous les fichiers
+		bool multiple = true;
+		String dir; // dossier affiché (chemin absolu)
+		std::string dir_input;
+		std::string filter;
+		struct Item {
+			String name;
+			bool is_dir = false;
+			uint64_t size = 0;
+		};
+		std::vector<Item> items;
+		bool dirty = true;
+		std::set<String> selected; // noms, dans dir
+		String message;
+		std::function<void(const std::vector<String> &)> callback;
+	} pc_dialog;
+	void _open_pc_dialog(const String &p_title, const std::vector<String> &p_extensions, bool p_multiple, std::function<void(const std::vector<String> &)> p_callback);
+	void _draw_pc_dialog();
+	// Copie des fichiers ou des dossiers de l'ordinateur dans le projet ; renvoie les chemins
+	// res:// créés. Un fichier déjà présent sous ce nom n'est pas écrasé : la copie est renommée.
+	std::vector<String> _import_files(const std::vector<String> &p_paths, const String &p_dest_dir);
+	void _import_from_pc(const String &p_dest_dir);
+	// Choisit une image sur l'ordinateur, la copie dans le projet et la range dans un réglage.
+	void _import_image_setting(const String &p_setting, bool *r_changed_flag = nullptr);
+	std::vector<String> dropped_files; // fichiers déposés sur la fenêtre de l'éditeur
+	void _handle_dropped_files();
+
+	// --- Visionneuse de modèles 3D (editor_import.cpp) ------------------------------
+	struct ModelViewer {
+		bool open = false;
+		bool focus = false;
+		String path;
+		String error;
+		SceneTree *tree = nullptr;
+		Node *root = nullptr;
+		Skeleton3D *skeleton = nullptr;
+		RID viewport;
+		RID key_light, fill_light;
+		int width = 0, height = 0;
+		float yaw = 0.6f, pitch = -0.25f, zoom = 1.0f;
+		bool auto_rotate = false;
+		Vector3 center;
+		float radius = 1.0f;
+		// Animation
+		String animation;
+		bool playing = false;
+		bool loop = true;
+		float speed = 1.0f;
+		// Renseignements
+		struct Clip {
+			String name;
+			float length = 0;
+			int tracks = 0;
+		};
+		std::vector<Clip> clips;
+		std::vector<std::pair<String, int>> bones; // nom, profondeur dans la hiérarchie
+		int vertices = 0, triangles = 0;
+		bool textured = false;
+		bool skinned = false;
+		Vector3 dimensions;
+		uint64_t file_size = 0;
+	} model_viewer;
+	void _open_model_viewer(const String &p_path);
+	void _close_model_viewer();
+	void _render_model_viewer();
+	void _draw_model_viewer();
+	// Ajoute un modèle (.obj, .glb, .gltf) à la scène : MeshInstance3D, ou Skeleton3D et son
+	// maillage quand le fichier a des os ou des animations.
+	Node *_add_model_to_scene(const String &p_path, Node *p_parent);
+
 	// --- Dock « Sortie » ------------------------------------------------------------
 	struct ConsoleLine {
 		PrintLevel level;
@@ -536,6 +660,7 @@ private:
 		DRAG3D_ORBIT,
 		DRAG3D_PAN,
 		DRAG3D_GIZMO,
+		DRAG3D_COMPASS, // repère d'orientation : clic sur un axe, ou glisser pour tourner la vue
 	};
 	bool view_3d = false; // le dock « Vue » affiche la scène en 3D
 	ObjectID view_mode_reference = 0; // nœud ayant déterminé le mode 2D/3D
@@ -546,6 +671,14 @@ private:
 	real_t cam3d_yaw = 0.65f;
 	real_t cam3d_pitch = -0.45f;
 	bool cam3d_orthogonal = false;
+	bool cam3d_auto_orthogonal = false; // projection orthogonale mise par une vue alignée : tourner la vue rend la perspective
+	bool cam3d_animating = false; // la caméra glisse vers une vue alignée
+	real_t cam3d_anim_time = 0;
+	real_t cam3d_from_yaw = 0, cam3d_from_pitch = 0, cam3d_to_yaw = 0, cam3d_to_pitch = 0;
+	int compass_hover = -1; // repère d'orientation : 0..5 = +X +Y +Z -X -Y -Z, 6 = le disque, -1 = rien
+	int compass_pressed = -1;
+	bool compass_dragged = false;
+	Vector2 compass_press_pos;
 	bool gizmo_local = false;
 	float snap_step_3d = 0.5f;
 	Drag3D drag3d = DRAG3D_NONE;
@@ -572,6 +705,10 @@ private:
 	Node *_pick_node_3d(const Vector3 &p_origin, const Vector3 &p_direction) const;
 	void _pick_recursive_3d(Node *p_node, const Vector3 &p_origin, const Vector3 &p_direction, real_t &r_best, Node *&r_found) const;
 	void _focus_selection_3d();
+	void _set_view_3d(real_t p_yaw, real_t p_pitch); // vue alignée, avec transition
+	void _look_along_axis_3d(int p_handle); // 0..5 = caméra placée du côté +X +Y +Z -X -Y -Z
+	void _orbit_3d(real_t p_yaw_delta, real_t p_pitch_delta);
+	String _get_view_name_3d() const; // « Face », « Dessus »... ou vide
 
 	// --- Jeu (mode « Jouer ») -----------------------------------------------------------
 	GameRunner game;
@@ -586,7 +723,14 @@ private:
 	bool game_view_hovered = false;
 	Vector2 game_image_pos;
 	Size2 game_image_size;
-	void _play(const String &p_scene);
+	// p_embedded : toujours dans le dock « Jeu » (MEX Agent observe le jeu de l'intérieur).
+	void _play(const String &p_scene, bool p_embedded = false);
+	// Jeu lancé dans sa propre fenêtre : un second processus MEX, dont la sortie est relue.
+	std::unique_ptr<Process::Channel> game_process;
+	String game_process_scene;
+	bool _play_in_window(const String &p_scene);
+	void _poll_game_process();
+	bool _is_game_active() const { return game.is_running() || game_process != nullptr; }
 	void _play_main();
 	void _play_current();
 	void _stop();
@@ -631,9 +775,18 @@ private:
 	bool export_failed = false;
 	void _draw_export_dialog();
 	void _draw_export_templates_dialog();
-	// Référence des classes (documentation intégrée).
+	// Documentation intégrée (editor_doc.cpp) : tutoriel, manuel, guide de MexScript et
+	// référence des classes. _open_doc ouvre la page d'une classe, ou la dernière page lue.
 	void _draw_doc();
+	void _draw_doc_navigation();
+	void _draw_doc_page();
+	void _draw_doc_class();
 	void _open_doc(const String &p_class = String());
+	// p_file : « docs/tutoriel.md », « README.md », « docs/mexscript.md » ; p_anchor : titre visé.
+	void _open_doc_page(const String &p_file, const String &p_anchor = String());
+	void _doc_test_command(const String &p_action, const String &p_argument);
+	Ref<Texture2D> _doc_texture(const String &p_path, bool p_half);
+	std::map<String, Ref<Texture2D>> doc_textures; // captures d'écran des pages
 	bool doc_open = false;
 	bool doc_focus = false;
 	String doc_class;
@@ -643,23 +796,48 @@ private:
 	String templates_message;
 	// Écrit dans p_dir l'exécutable et l'archive .pck du projet.
 
-	// --- Éditeur de script ----------------------------------------------------------------
-	String script_path;
-	std::string script_text;
-	bool script_dirty = false;
+	// --- Éditeur de code (editor_code.cpp) -------------------------------------------------
+	// Plusieurs fichiers ouverts, un par onglet. script_path, script_dirty et le curseur
+	// décrivent l'état d'ensemble pour le reste de l'éditeur (_sync_script_state).
+	std::vector<ScriptDocument *> script_docs;
+	int script_current = -1;
+	int script_tab_request = -1; // onglet à sélectionner à la prochaine image
+	String script_path; // fichier de l'onglet courant
+	bool script_dirty = false; // au moins un fichier ouvert est modifié
 	bool focus_script = false;
-	String script_error;
+	bool script_has_focus = false;
+	String script_help_word; // classe sous le curseur : F1 ouvre son aide
+	String script_error; // erreur de compilation du dernier enregistrement
 	int script_error_line = 0;
 	int script_cursor_line = 1;
 	int script_cursor_column = 1;
-	int script_last_length = 0;
-	bool script_goto_error = false;
-	uint64_t script_mtime = 0;
+	bool script_goto_open = false;
+	int script_goto_line = 1;
+	bool script_quickfix_open = false;
+	float script_hover_time = 0.0f;
+	float script_item_spacing_x = 8.0f, script_item_spacing_y = 4.0f; // espacement de l'interface, pour le menu du clic droit
 	void _open_script(const String &p_path);
-	void _save_script();
+	void _save_script(); // enregistre tous les fichiers modifiés
+	void _save_script_document(ScriptDocument *p_doc);
+	void _close_script(int p_index, bool p_force = false);
+	void _close_all_scripts();
 	void _draw_script_dock();
+	void _draw_script_menu(ScriptDocument *p_doc);
 	void _reload_script_resource(const String &p_path, const String &p_source);
+	void _reload_script_from_disk(const String &p_path);
 	void _check_external_changes();
+	ScriptDocument *_find_script(const String &p_path) const;
+	ScriptDocument *_current_script() const;
+	void _sync_script_state();
+	String _describe_dirty_scripts() const;
+	void _setup_script(ScriptDocument *p_doc);
+	void _apply_code_settings(ScriptDocument *p_doc);
+	void _check_script(ScriptDocument *p_doc);
+	void _format_script(ScriptDocument *p_doc);
+	void _fix_script(ScriptDocument *p_doc, bool p_all);
+	void _zoom_code(float p_delta);
+	void _set_code_theme(const String &p_name);
+	void _script_test_command(const String &p_action, const String &p_argument);
 
 	// --- Paramètres du projet -------------------------------------------------------------
 	String capture_action; // action en attente d'une touche

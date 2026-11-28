@@ -70,7 +70,7 @@ String RenderingServer::canvas_material_get_shader_error(RID p_material) {
 		return String();
 	}
 	if (!_shaders_available()) {
-		return "Les shaders demandent le moteur de rendu OpenGL.";
+		return "Les shaders 2D demandent le moteur de rendu OpenGL de bureau (pas le web ni Android).";
 	}
 	_material_prepare(it->second);
 	return it->second.error;
@@ -91,7 +91,9 @@ void RenderingServer::canvas_item_set_clip(RID p_item, bool p_enabled, const Rec
 
 bool RenderingServer::_shaders_available() const {
 	RenderingServer3D *rs3d = RenderingServer3D::get_singleton();
-	return renderer && rs3d && rs3d->is_available(); // même condition : SDL « opengl », OpenGL 2.1
+	// OpenGL 2.1 de bureau seulement : sous OpenGL ES 2 (web, Android) la 3D fonctionne, mais ces
+	// shaders sont écrits en GLSL 1.20.
+	return renderer && rs3d && rs3d->is_available() && !rs3d->is_gles();
 }
 
 static SDL_BlendMode _sdl_blend_mode(RenderingServer::BlendMode p_mode) {
@@ -177,7 +179,7 @@ bool RenderingServer::_material_prepare(CanvasMaterial &p_material) {
 	if (!_shaders_available()) {
 		if (!shader_warning_shown) {
 			shader_warning_shown = true;
-			print_warning("Shaders 2D ignorés : ils demandent le moteur de rendu OpenGL.");
+			print_warning("Shaders 2D ignorés : ils demandent le moteur de rendu OpenGL de bureau (pas le web ni Android).");
 		}
 		return false;
 	}

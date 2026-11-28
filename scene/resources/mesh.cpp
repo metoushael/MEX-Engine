@@ -1,6 +1,7 @@
 #include "mesh.h"
 
 #include "core/io/file_access.h"
+#include "scene/resources/material.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -606,7 +607,13 @@ Error ArrayMesh::load_obj(const String &p_text) {
 	return OK;
 }
 
+void ArrayMesh::set_material(const Ref<Resource> &p_material) {
+	material = Object::cast_to<Material>(p_material.ptr()) ? p_material : Ref<Resource>();
+}
+
 void ArrayMesh::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_material", "material"), &ArrayMesh::set_material);
+	ClassDB::bind_method(D_METHOD("get_material"), &ArrayMesh::get_material);
 	ClassDB::bind_method(D_METHOD("set_triangles", "positions", "normals", "uvs"), &ArrayMesh::set_triangles, DEFVAL(Array()), DEFVAL(Array()));
 }
 

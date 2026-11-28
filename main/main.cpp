@@ -14,8 +14,10 @@
 #include "main/game_runner.h"
 #include "main/licences.h"
 #include "modules/mexscript/mexscript.h"
+#include "modules/pont/pont.h"
 #include "scene/main/scene_tree.h"
 #include "main/mex_logo.gen.h"
+#include "main/mex_splash.gen.h"
 #include "scene/register_scene_types.h"
 #include "scene/resources/texture.h"
 #include "servers/audio_server.h"
@@ -72,11 +74,21 @@ struct CommandLine {
 	std::vector<String> embed_templates; // --incorporer-modeles <sortie> <système>=<fichier>...
 	String install_templates; // --installer-modeles <paquet.tpz>
 	int quit_after = -1; // nombre d'images avant de quitter (tests)
+	// Fenêtre du jeu imposée par la ligne de commande (l'éditeur s'en sert pour « Lancer »).
+	int window_width = 0, window_height = 0; // --resolution LxH
+	bool has_position = false;
+	int window_x = 0, window_y = 0; // --position X,Y
+	int window_mode = -1; // 0 fenêtre, 1 maximisée, 2 plein écran ; -1 : paramètres du projet
+	int always_on_top = -1; // -1 : paramètres du projet
+	bool no_splash = false; // --sans-demarrage
+	bool editor_output = false; // --sortie-editeur
 	String screenshot;
 };
 
 void print_help() {
 	print_line("MEX - Metoushela Engine X " MEX_VERSION);
+	print_line("Fenêtre du jeu : --resolution <L>x<H>, --position <x>,<y>, --windowed, --maximized,");
+	print_line("  --fullscreen, --always-on-top, --sans-demarrage (pas d'écran de démarrage).");
 	print_line("Utilisation : mex [options] [scene.scn]");
 	print_line("");
 	print_line("  -e, --editor          Ouvre l'éditeur.");
@@ -90,7 +102,7 @@ void print_help() {
 	print_line("  --installer-modeles <paquet.tpz>   Installer un paquet de modèles d'exportation.");
 	print_line("  --incorporer-modeles <sortie> <système>=<mex-jeu> [...]");
 	print_line("                        Écrit une copie de l'éditeur qui contient ces modèles d'export");
-	print_line("                        (windows-x86_64, linux-x86_64, macos-universal, web-wasm32) : un seul");
+	print_line("                        (windows-x86_64, linux-x86_64, macos-universal, web-wasm32, android) : un seul");
 	print_line("                        fichier. « editeur=<mex> » part de l'éditeur d'un autre système.");
 	print_line("  --sans-echec          Mode de compatibilité pour cette fois : barre de titre du");
 	print_line("                        système et pilote de rendu le plus sûr (sans 3D).");
@@ -144,6 +156,37 @@ bool parse_command_line(int p_argc, char **p_argv, CommandLine &r_cmd) {
 			// Lues par l'éditeur et par DisplayServer ; les préférences ne sont pas modifiées.
 			SDL_setenv("MEX_EDITOR_TITLE_BAR", "systeme", 1);
 			SDL_setenv("MEX_RENDER_DRIVER", DisplayServer::get_compatible_render_driver().c_str(), 1);
+		} else if (arg == "--resolution" || arg == "--position") {
+			String value;
+			if (!next(value)) {
+				return false;
+			}
+			int a = 0, b = 0;
+			if (sscanf(value.c_str(), arg == "--resolution" ? "%dx%d" : "%d,%d", &a, &b) != 2) {
+				print_error(arg == "--resolution" ? "--resolution <largeur>x<hauteur>, par exemple 1280x720" : "--position <x>,<y>, par exemple 100,80");
+				return false;
+			}
+			if (arg == "--resolution") {
+				r_cmd.window_width = std::max(a, 64);
+				r_cmd.window_height = std::max(b, 64);
+			} else {
+				r_cmd.has_position = true;
+				r_cmd.window_x = a;
+				r_cmd.window_y = b;
+			}
+		} else if (arg == "--windowed" || arg == "--fenetre") {
+			r_cmd.window_mode = 0;
+		} else if (arg == "--maximized" || arg == "--maximisee") {
+			r_cmd.window_mode = 1;
+		} else if (arg == "--fullscreen" || arg == "--plein-ecran") {
+			r_cmd.window_mode = 2;
+		} else if (arg == "--always-on-top" || arg == "--toujours-visible") {
+			r_cmd.always_on_top = 1;
+		} else if (arg == "--sans-demarrage" || arg == "--no-splash") {
+			r_cmd.no_splash = true;
+		} else if (arg == "--sortie-editeur") {
+			r_cmd.editor_output = true;
+			print_set_single_stream(true);
 		} else if (arg == "--path") {
 			if (!next(r_cmd.project_path)) {
 				return false;
@@ -300,8 +343,29 @@ int run_game(const CommandLine &p_cmd) {
 	const int width = (int)GLOBAL_GET("display/width").as_int();
 	const int height = (int)GLOBAL_GET("display/height").as_int();
 	display->set_logical_size(width, height);
-	if (GLOBAL_GET("display/always_on_top").as_bool()) {
+	if (p_cmd.always_on_top >= 0 ? p_cmd.always_on_top == 1 : GLOBAL_GET("display/always_on_top").as_bool()) {
 		SDL_SetWindowAlwaysOnTop(display->get_window(), SDL_TRUE);
+	}
+	if (p_cmd.has_position && p_cmd.window_mode <= 0) {
+		SDL_SetWindowPosition(display->get_window(), p_cmd.window_x, p_cmd.window_y);
+	}
+	// Téléphone, tablette : orientation et veille de l'écran (sans effet sur ordinateur).
+	{
+		const String orientation = GLOBAL_GET("mobile/orientation").as_string();
+		const char *allowed = "LandscapeLeft LandscapeRight";
+		if (orientation == "portrait") {
+			allowed = "Portrait";
+		} else if (orientation == "sensor_portrait") {
+			allowed = "Portrait PortraitUpsideDown";
+		} else if (orientation == "sensor") {
+			allowed = "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown";
+		} else if (orientation == "landscape") {
+			allowed = "LandscapeLeft LandscapeRight";
+		}
+		SDL_SetHint(SDL_HINT_ORIENTATIONS, allowed);
+		if (GLOBAL_GET("mobile/keep_screen_on").as_bool()) {
+			SDL_DisableScreenSaver();
+		}
 	}
 	const int max_fps = (int)GLOBAL_GET("display/max_fps").as_int();
 	// Input.set_mouse_mode() : curseur masqué ou capturé (caméra à la souris).
@@ -317,8 +381,46 @@ int run_game(const CommandLine &p_cmd) {
 		scene = "res://" + scene;
 	}
 
+	// Écran de démarrage (application/boot_splash/...) : le logo est affiché, puis la scène est
+	// chargée, et le logo reste jusqu'à la durée minimale. Jamais pendant les tests automatiques.
+	const bool splash_wanted = GLOBAL_GET("application/boot_splash/show").as_bool() && !p_cmd.no_splash && !p_cmd.hidden && p_cmd.quit_after <= 0 && p_cmd.screenshot.empty() && !SDL_getenv("MEX_TEST_SCRIPT");
+	Ref<Texture2D> splash_texture;
+	if (splash_wanted) {
+		splash_texture.instantiate();
+		Error splash_err = ERR_FILE_NOT_FOUND;
+		const String splash_image = GLOBAL_GET("application/boot_splash/image").as_string();
+		if (!splash_image.empty()) {
+			splash_err = splash_texture->load_from_file(splash_image);
+		}
+		if (splash_err != OK) {
+			splash_err = splash_texture->load_from_memory(MEX_SPLASH_PNG, MEX_SPLASH_PNG_SIZE);
+		}
+		if (splash_err != OK) {
+			splash_texture.unref();
+		}
+	}
+	const Color splash_color = GLOBAL_GET("application/boot_splash/bg_color").as_color();
+	const uint64_t splash_min_usec = (uint64_t)std::clamp((int)GLOBAL_GET("application/boot_splash/minimum_display_time").as_int(), 0, 20000) * 1000u;
+	auto draw_splash = [&]() {
+		rs->reset_stats();
+		rs->set_render_target(RID());
+		rs->clear(splash_color);
+		if (splash_texture.is_valid()) {
+			const float image_width = (float)splash_texture->get_width(), image_height = (float)splash_texture->get_height();
+			const float scale = std::min(std::min((float)width * 0.5f / image_width, (float)height * 0.5f / image_height), 2.0f);
+			const float w = image_width * scale, h = image_height * scale;
+			rs->draw_texture_immediate(Rect2(((float)width - w) * 0.5f, ((float)height - h) * 0.5f, w, h), splash_texture->get_rid());
+		}
+		display->present();
+	};
+	// 0 : logo affiché, scène pas encore chargée ; 1 : scène chargée, logo maintenu ; 2 : jeu.
+	int splash_stage = splash_wanted ? 0 : 2;
+	int splash_frames = 0;
+	uint64_t splash_start = 0;
+	int start_error = 0;
+
 	GameRunner runner;
-	if (runner.start(scene, Size2((real_t)width, (real_t)height)) != OK) {
+	if (!splash_wanted && runner.start(scene, Size2((real_t)width, (real_t)height)) != OK) {
 		return 1;
 	}
 
@@ -338,6 +440,36 @@ int run_game(const CommandLine &p_cmd) {
 	// Une image du jeu. Sur ordinateur, la boucle plus bas l'appelle sans fin ; dans un
 	// navigateur, c'est lui qui l'appelle à chaque rafraîchissement de l'écran.
 	auto frame = [&]() {
+		if (splash_stage < 2) {
+			SDL_Event splash_event;
+			while (SDL_PollEvent(&splash_event)) {
+				if (splash_event.type == SDL_QUIT) {
+					running = false;
+				}
+			}
+			if (splash_frames == 0) {
+				splash_start = os->get_ticks_usec();
+			}
+			draw_splash();
+			splash_frames++;
+			if (splash_stage == 0 && splash_frames >= 2) {
+				// Le logo est à l'écran : chargement de la scène.
+				if (runner.start(scene, Size2((real_t)width, (real_t)height)) != OK) {
+					start_error = 1;
+					running = false;
+				}
+				splash_stage = 1;
+			} else if (splash_stage == 1 && os->get_ticks_usec() - splash_start >= splash_min_usec) {
+				splash_stage = 2;
+				splash_texture.unref();
+				last_ticks = os->get_ticks_usec();
+				fps_ticks = last_ticks;
+			}
+#ifndef __EMSCRIPTEN__
+			os->delay_msec(8);
+#endif
+			return;
+		}
 		const uint64_t frame_start = os->get_ticks_usec();
 		run_game_test_commands(test_commands, frame_count, false, runner, test_mouse);
 		SDL_Event event;
@@ -449,13 +581,27 @@ int run_game(const CommandLine &p_cmd) {
 	}
 
 	runner.stop();
-	return 0;
+	return start_error;
 #endif
 }
 
 } // namespace
 
+// Repère lu par l'éditeur dans un modèle d'export (EditorExport::get_template_version) : un
+// modèle d'une autre version que l'éditeur est refusé, il produirait un jeu différent de celui
+// qu'on voit dans l'éditeur (textures absentes, par exemple).
+extern const char MEX_TEMPLATE_MARKER[];
+const char MEX_TEMPLATE_MARKER[] = "MEX-MODELE-VERSION:" MEX_VERSION ";";
+
+#ifdef __ANDROID__
+static String _android_extract_pack();
+#endif
+
 int Main::run(int p_argc, char **p_argv) {
+	{
+		static const char *volatile marker = MEX_TEMPLATE_MARKER; // gardé dans le binaire
+		(void)marker;
+	}
 	CommandLine cmd;
 	if (!parse_command_line(p_argc, p_argv, cmd)) {
 		print_help();
@@ -540,6 +686,16 @@ int Main::run(int p_argc, char **p_argv) {
 	// Jeu exporté : une archive « <exécutable>.pck » (ou « data.pck ») à côté de l'exécutable
 	// est lancée directement, sans éditeur.
 	String pack_file = cmd.main_pack;
+#ifdef __ANDROID__
+	if (pack_file.empty()) {
+		pack_file = _android_extract_pack();
+		if (pack_file.empty()) {
+			print_error("Archive du jeu absente du paquet (assets/jeu.pck).");
+			unregister_core_types();
+			return 1;
+		}
+	}
+#endif
 	if (pack_file.empty() && cmd.project_path.empty() && !cmd.editor) {
 		const String executable = OS::get_singleton()->get_executable_path();
 		if (!executable.empty() && PackedData::has_embedded_pack(executable)) {
@@ -674,6 +830,17 @@ int Main::run(int p_argc, char **p_argv) {
 		options.height = (int)GLOBAL_GET("display/height").as_int();
 		options.resizable = GLOBAL_GET("display/resizable").as_bool();
 		options.fullscreen = GLOBAL_GET("display/fullscreen").as_bool();
+#ifdef __ANDROID__
+		// Téléphone, tablette : l'application occupe l'écran ; « immersif » masque en plus la
+		// barre d'état et les boutons du système.
+		options.fullscreen = GLOBAL_GET("mobile/immersive").as_bool();
+		options.resizable = true;
+		{
+			// SDL choisit l'orientation de l'activité à la création de la fenêtre.
+			const String orientation = GLOBAL_GET("mobile/orientation").as_string();
+			SDL_SetHint(SDL_HINT_ORIENTATIONS, orientation == "portrait" ? "Portrait" : (orientation == "sensor_portrait" ? "Portrait PortraitUpsideDown" : (orientation == "sensor" ? "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown" : "LandscapeLeft LandscapeRight")));
+		}
+#endif
 		options.borderless = GLOBAL_GET("display/borderless").as_bool();
 		options.maximized = GLOBAL_GET("display/maximized").as_bool() && !cmd.hidden;
 		options.vsync = GLOBAL_GET("display/vsync").as_bool();
@@ -684,6 +851,20 @@ int Main::run(int p_argc, char **p_argv) {
 		options.min_height = std::min((int)GLOBAL_GET("display/min_height").as_int(), options.height);
 		options.dark_title_bar = GLOBAL_GET("display/dark_title_bar").as_bool();
 		options.render_driver = GLOBAL_GET("rendering/driver").as_string();
+		// Ligne de commande (fenêtre de test ouverte par l'éditeur).
+		if (cmd.window_width > 0 && cmd.window_height > 0) {
+			options.width = cmd.window_width;
+			options.height = cmd.window_height;
+			options.min_width = std::min(options.min_width, options.width);
+			options.min_height = std::min(options.min_height, options.height);
+		}
+		if (cmd.window_mode >= 0) {
+			options.maximized = cmd.window_mode == 1 && !cmd.hidden;
+			options.fullscreen = cmd.window_mode == 2;
+			if (cmd.editor_output) {
+				options.resizable = true; // fenêtre de test : toujours redimensionnable
+			}
+		}
 	}
 
 	int exit_code = 0;
@@ -729,6 +910,7 @@ int Main::run(int p_argc, char **p_argv) {
 
 		register_scene_types();
 		register_mexscript_types();
+		register_pont_types();
 		InputMap::get_singleton()->load_from_project_settings();
 
 #ifdef TOOLS_ENABLED
@@ -742,6 +924,7 @@ int Main::run(int p_argc, char **p_argv) {
 			exit_code = run_game(cmd);
 		}
 
+		unregister_pont_types();
 		unregister_mexscript_types();
 		unregister_scene_types();
 		audio->finish();
@@ -760,6 +943,59 @@ int Main::run(int p_argc, char **p_argv) {
 	SDL_Quit();
 	return exit_code;
 }
+
+#ifdef __ANDROID__
+// Android : l'archive du jeu est un fichier du paquet (assets/jeu.pck), lisible seulement par
+// SDL_RWops. Elle est copiée une fois dans le stockage interne de l'application, puis ouverte
+// comme sur un ordinateur. « jeu.repere » (écrit à l'export) dit si la copie est à jour.
+static String _android_read_asset(const char *p_name) {
+	String text;
+	if (SDL_RWops *file = SDL_RWFromFile(p_name, "rb")) {
+		char buffer[256];
+		size_t read = 0;
+		while ((read = SDL_RWread(file, buffer, 1, sizeof(buffer))) > 0) {
+			text.append(buffer, read);
+		}
+		SDL_RWclose(file);
+	}
+	return text;
+}
+
+static String _android_extract_pack() {
+	const char *storage = SDL_AndroidGetInternalStoragePath();
+	if (!storage) {
+		return String();
+	}
+	const String target = String(storage) + "/jeu.pck";
+	const String stamp_path = String(storage) + "/jeu.repere";
+	const String stamp = _android_read_asset("jeu.repere");
+	if (!stamp.empty() && FileAccess::exists(target) && FileAccess::get_file_as_string(stamp_path) == stamp) {
+		return target; // déjà copiée, même version du jeu
+	}
+	SDL_RWops *in = SDL_RWFromFile("jeu.pck", "rb");
+	if (!in) {
+		return String();
+	}
+	SDL_RWops *out = SDL_RWFromFile(target.c_str(), "wb");
+	if (!out) {
+		SDL_RWclose(in);
+		return String();
+	}
+	std::vector<char> buffer(1 << 16);
+	size_t read = 0;
+	bool ok = true;
+	while (ok && (read = SDL_RWread(in, buffer.data(), 1, buffer.size())) > 0) {
+		ok = SDL_RWwrite(out, buffer.data(), 1, read) == read;
+	}
+	SDL_RWclose(in);
+	ok = SDL_RWclose(out) == 0 && ok;
+	if (!ok) {
+		return String();
+	}
+	FileAccess::write_string(stamp_path, stamp);
+	return target;
+}
+#endif
 
 #ifdef _WIN32
 // Sous Windows : rattache la console du terminal qui a lancé le programme (l'exécutable
@@ -803,6 +1039,21 @@ int main(int, char **) {
 	}
 	pointers.push_back(nullptr);
 	return Main::run((int)args.size(), pointers.data());
+}
+#elif defined(__ANDROID__)
+// Android : l'activité Java de SDL (org.libsdl.app.SDLActivity) charge libmain.so et appelle
+// SDL_main dans son propre fil d'exécution. Les messages vont dans le journal (adb logcat).
+extern "C" __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
+	add_print_handler([](PrintLevel p_level, const String &p_text) {
+		SDL_LogMessage(SDL_LOG_CATEGORY_APPLICATION, p_level == PRINT_ERROR ? SDL_LOG_PRIORITY_ERROR : (p_level == PRINT_WARNING ? SDL_LOG_PRIORITY_WARN : SDL_LOG_PRIORITY_INFO), "%s", p_text.c_str());
+	});
+	char name[] = "mex-jeu";
+	char *arguments[] = { name, nullptr };
+	const int result = Main::run(1, arguments);
+	// Le processus reste en vie après la fin de SDL_main : on le termine, pour qu'un nouveau
+	// lancement reparte d'un état propre (variables globales du moteur).
+	exit(result);
+	return result;
 }
 #else
 int main(int argc, char **argv) {

@@ -1,0 +1,12 @@
+; Essais du pont vers Lua, JavaScript, Python et C# : lancer avec
+;   mex-jeu --path tests/pont --quit-after 60
+; Chaque essai affiche « OK » ou « ECHEC » ; un langage dont l'outil n'est pas installé est
+; signalé « ABSENT » et n'est pas compté. La dernière ligne donne le bilan.
+
+[application]
+name = "Essais du pont MEX"
+main_scene = "res://essais.scn"
+
+[display]
+width = 320
+height = 200

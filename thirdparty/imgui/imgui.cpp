@@ -2509,9 +2509,21 @@ void ImFormatStringToTempBuffer(const char** out_buf, const char** out_buf_end, 
 // by making the caller acquire a temp buffer token, with either explicit or destructor release, e.g.
 //  ImGuiTempBufferToken token;
 //  ImFormatStringToTempBuffer(token, ...);
+// [MEX] Traduction de l'interface : le texte AFFICHE passe par cette fonction (posee par
+// l'editeur, voir editor/editor_i18n.cpp). Les identifiants des elements restent calcules sur
+// le texte d'origine. Elle recoit [text, *text_end) (*text_end nul : chaine terminee par zero)
+// et renvoie le texte a afficher en ajustant *text_end.
+const char* (*GImGuiMexTranslate)(const char* text, const char** text_end) = NULL;
+#define IMGUI_MEX_TR(_TEXT, _END) do { if (GImGuiMexTranslate) { (_TEXT) = GImGuiMexTranslate((_TEXT), &(_END)); } } while (0)
+
 void ImFormatStringToTempBufferV(const char** out_buf, const char** out_buf_end, const char* fmt, va_list args)
 {
     ImGuiContext& g = *GImGui;
+    if (GImGuiMexTranslate && !(fmt[0] == '%' && fmt[1] == 's' && fmt[2] == 0)) // [MEX]
+    {
+        const char* fmt_end = NULL;
+        fmt = GImGuiMexTranslate(fmt, &fmt_end);
+    }
     if (fmt[0] == '%' && fmt[1] == 's' && fmt[2] == 0)
     {
         const char* buf = va_arg(args, const char*); // Skip formatting when using "%s"
@@ -4064,6 +4076,7 @@ void ImGui::RenderText(ImVec2 pos, const char* text, const char* text_end, bool 
             text_end = text + ImStrlen(text); // FIXME-OPT (not reached by our internal calls)
         text_display_end = text_end;
     }
+    IMGUI_MEX_TR(text, text_display_end); // [MEX]
 
     if (text != text_display_end)
     {
@@ -4080,6 +4093,7 @@ void ImGui::RenderTextWrapped(ImVec2 pos, const char* text, const char* text_end
 
     if (!text_end)
         text_end = text + ImStrlen(text); // FIXME-OPT (not reached by our internal calls)
+    IMGUI_MEX_TR(text, text_end); // [MEX]
 
     if (text != text_end)
     {
@@ -4097,6 +4111,9 @@ void ImGui::RenderTextWrapped(ImVec2 pos, const char* text, const char* text_end
 void ImGui::RenderTextClippedEx(ImDrawList* draw_list, const ImVec2& pos_min, const ImVec2& pos_max, const char* text, const char* text_display_end, const ImVec2* text_size_if_known, const ImVec2& align, const ImRect* clip_rect)
 // DOES NOT CALL LogRenderedText(), unlike RenderTextClipped!!!
 {
+    if (text_display_end == NULL) // [MEX]
+        text_display_end = text + ImStrlen(text);
+    IMGUI_MEX_TR(text, text_display_end); // [MEX]
     // Perform CPU side clipping for single clipped element to avoid using scissor state
     ImVec2 pos = pos_min;
     const ImVec2 text_size = text_size_if_known ? *text_size_if_known : CalcTextSize(text, text_display_end, false, 0.0f);
@@ -4147,6 +4164,7 @@ void ImGui::RenderTextEllipsis(ImDrawList* draw_list, const ImVec2& pos_min, con
     ImGuiContext& g = *GImGui;
     if (text_end_full == NULL)
         text_end_full = FindRenderedTextEnd(text);
+    IMGUI_MEX_TR(text, text_end_full); // [MEX]
     const ImVec2 text_size = text_size_if_known ? *text_size_if_known : CalcTextSize(text, text_end_full, false, 0.0f);
 
     //draw_list->AddLineV(pos_max.x, pos_min.y - 4, pos_max.y + 6, IM_COL32(0, 0, 255, 255));
@@ -6614,6 +6632,9 @@ ImVec2 ImGui::CalcTextSize(const char* text, const char* text_end, bool hide_tex
         text_display_end = FindRenderedTextEnd(text, text_end);      // Hide anything after a '##' string
     else
         text_display_end = text_end;
+    if (text_display_end == NULL) // [MEX]
+        text_display_end = text + ImStrlen(text);
+    IMGUI_MEX_TR(text, text_display_end); // [MEX]
 
     ImFont* font = g.Font;
     const float font_size = g.FontSize;

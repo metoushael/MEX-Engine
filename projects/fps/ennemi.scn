@@ -1,0 +1,38 @@
+[mex_scene format=1]
+
+[ext_resource type="MexScript" path="res://ennemi.mx" id="1"]
+[ext_resource type="ArrayMesh" path="res://modeles/squelettes/squelette_warrior.glb" id="2"]
+[ext_resource type="ArrayMesh" path="res://modeles/armes/skeleton_blade.glb" id="3"]
+[ext_resource type="ArrayMesh" path="res://modeles/armes/skeleton_shield_large_a.glb" id="4"]
+
+[sub_resource type="CapsuleShape3D" id="1"]
+radius = 0.55
+height = 2.2
+
+[node name="Ennemi" type="CharacterBody3D" groups=["ennemis"]]
+script = ExtResource("1")
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.1, 0)
+shape = SubResource("1")
+
+; Le guerrier sert de modèle par défaut, pour que la scène se voie dans l'éditeur :
+; ennemi.mx (configurer) choisit ensuite le squelette, l'arme et le bouclier de chaque type.
+[node name="Squelette" type="Skeleton3D" parent="."]
+source = "res://modeles/squelettes/squelette_warrior.glb"
+blend_time = 0.18
+
+[node name="Maillage" type="MeshInstance3D" parent="Squelette"]
+mesh = ExtResource("2")
+
+[node name="MainDroite" type="BoneAttachment3D" parent="Squelette"]
+bone_name = "handslot.r"
+
+[node name="Arme" type="MeshInstance3D" parent="Squelette/MainDroite"]
+mesh = ExtResource("3")
+
+[node name="MainGauche" type="BoneAttachment3D" parent="Squelette"]
+bone_name = "handslot.l"
+
+[node name="Bouclier" type="MeshInstance3D" parent="Squelette/MainGauche"]
+mesh = ExtResource("4")

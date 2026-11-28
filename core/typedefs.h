@@ -51,6 +51,9 @@ enum PrintLevel {
 typedef std::function<void(PrintLevel, const String &)> PrintHandler;
 
 void print_line(const String &p_text);
+// Jeu lancé par l'éditeur dans sa propre fenêtre : avertissements et erreurs partent aussi sur
+// la sortie standard (avec leur préfixe), que l'éditeur lit ligne par ligne.
+void print_set_single_stream(bool p_enabled);
 void print_warning(const String &p_text);
 void print_error(const String &p_text);
 int add_print_handler(PrintHandler p_handler);

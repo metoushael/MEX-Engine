@@ -4,6 +4,7 @@
 
 #include "core/input/input_event.h"
 #include "core/math/vector2.h"
+#include "scene/main/touch_controls.h"
 
 #include <vector>
 
@@ -14,6 +15,7 @@ class GameRunner {
 	double accumulator = 0;
 	String scene_path;
 	std::vector<String> autoloads; // noms globaux des chargements automatiques de cette partie
+	TouchControls touch_controls; // sticks et boutons réglés dans les paramètres du projet
 
 public:
 	// Charge la scène et démarre l'arbre. p_viewport_size : résolution logique du jeu.
@@ -21,6 +23,7 @@ public:
 	void stop();
 	bool is_running() const { return tree != nullptr; }
 	SceneTree *get_tree() const { return tree; }
+	const TouchControls &get_touch_controls() const { return touch_controls; }
 	String get_scene_path() const { return scene_path; }
 
 	void push_input(const Ref<InputEvent> &p_event);

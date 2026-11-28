@@ -1,0 +1,149 @@
+extends CharacterBody3D
+# Le joueur, vu à la première personne : la caméra est à hauteur d'yeux, l'arbalète est un
+# enfant de la caméra (elle reste donc dans le coin de l'écran), et le tir part d'un RayCast3D
+# placé au centre de la vue.
+
+@export var vitesse: float = 7.5
+@export var vitesse_course: float = 11.5
+@export var force_saut: float = 8.5
+@export var sensibilite: float = 0.0024
+
+const CHARGEUR = 8
+const HAUTEUR_YEUX = 2.0
+const REPOS_ARME = Vector3(0.36, -0.36, -0.62)
+
+var vie = 100.0
+var vivant = true
+var actif = false          # faux tant que l'écran titre est affiché
+var munitions = 8
+var recharge = 0.0         # temps restant avant la fin du rechargement
+var cadence = 0.0          # temps restant avant le prochain tir
+var recul = 0.0
+var tangage = 0.0
+var secousse = 0.0
+var marche = 0.0           # avancement du balancement de la marche
+var distance_pas = 0.0
+var chute = 0.0
+var gravite = 22.0
+var jeu = null
+@onready var camera = $Camera
+@onready var rayon = $Camera/Rayon
+@onready var arme = $Camera/Arme
+
+func _ready():
+	jeu = get_parent()
+	gravite = ProjectSettings.get_setting("physics/3d/gravity")
+	# Couches de collision : 1 = décor, 2 = joueur, 4 = squelettes.
+	collision_layer = 2
+	collision_mask = 5
+	rayon.collision_mask = 5
+
+func _input(event):
+	if not actif or not vivant:
+		return
+	if event is InputEventMouseMotion:
+		rotation = Vector3(0, rotation.y - event.relative.x * sensibilite, 0)
+		tangage = clamp(tangage - event.relative.y * sensibilite, -1.4, 1.4)
+
+func _physics_process(delta):
+	if not actif:
+		return
+	cadence = max(cadence - delta, 0.0)
+	recul = max(recul - delta * 5.0, 0.0)
+	secousse = max(secousse - delta * 2.5, 0.0)
+	if not vivant:
+		# Mort : la vue tombe sur le côté.
+		chute = min(chute + delta * 1.6, 1.0)
+		camera.position = Vector3(0, lerp(HAUTEUR_YEUX, 0.45, chute), 0)
+		camera.rotation = Vector3(tangage * (1.0 - chute), 0, chute * 1.1)
+		velocity.x = 0
+		velocity.z = 0
+		velocity.y -= gravite * delta
+		move_and_slide()
+		return
+
+	# Regard au clavier ou à la manette, en plus de la souris.
+	var tourne = Input.get_axis("camera_gauche", "camera_droite")
+	if tourne != 0:
+		rotation = Vector3(0, rotation.y - tourne * 2.4 * delta, 0)
+
+	# Déplacement dans le repère du regard.
+	var saisie = Input.get_vector("gauche", "droite", "avancer", "reculer")
+	var lacet = rotation.y
+	var avant = Vector3(-sin(lacet), 0, -cos(lacet))
+	var cote = Vector3(cos(lacet), 0, -sin(lacet))
+	var direction = cote * saisie.x - avant * saisie.y
+	var course = Input.is_action_pressed("courir") and saisie.y < -0.1
+	var allure = vitesse_course if course else vitesse
+	velocity.x = move_toward(velocity.x, direction.x * allure, 60.0 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * allure, 60.0 * delta)
+	if not is_on_floor():
+		velocity.y -= gravite * delta
+	elif Input.is_action_just_pressed("sauter"):
+		velocity.y = force_saut
+	move_and_slide()
+
+	# Balancement de la marche et bruits de pas.
+	var horizontale = Vector3(velocity.x, 0, velocity.z).length()
+	if is_on_floor() and horizontale > 1.0:
+		marche += delta * horizontale * 1.1
+		distance_pas += delta * horizontale
+		if distance_pas > 3.4:
+			distance_pas = 0.0
+			jeu.son("pas" + str(randi_range(1, 4)), 0.35, randf_range(0.9, 1.1), null)
+	var bascule = sin(marche) * 0.045
+	var hausse = abs(cos(marche)) * 0.05
+
+	# Caméra : hauteur des yeux, recul du tir, secousse des coups reçus, champ élargi en course.
+	var tremble = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * secousse * 0.09
+	camera.position = Vector3(0, HAUTEUR_YEUX + hausse * 0.6, 0) + tremble
+	camera.rotation = Vector3(tangage + recul * 0.035, 0, bascule * 0.15)
+	camera.fov = lerp(camera.fov, 82.0 if course else 74.0, min(delta * 6.0, 1.0))
+
+	# Arbalète : suit la marche, recule au tir, plonge pendant le rechargement.
+	var plonge = 0.0
+	if recharge > 0:
+		recharge -= delta
+		plonge = sin(clamp(1.0 - recharge / 1.3, 0.0, 1.0) * PI)
+		if recharge <= 0:
+			munitions = CHARGEUR
+			jeu.son("recharge", 0.8, 1.0, null)
+	arme.position = REPOS_ARME + Vector3(bascule * 0.5, hausse * 0.4 - plonge * 0.32, recul * 0.16)
+	arme.rotation = Vector3(recul * 0.22 - plonge * 0.9, PI + bascule * 0.3, plonge * 0.35)
+
+	if recharge <= 0:
+		if munitions <= 0 or (Input.is_action_just_pressed("recharger") and munitions < CHARGEUR):
+			recharge = 1.3
+			jeu.son("clic", 0.7, 0.8, null)
+		elif Input.is_action_pressed("tirer") and cadence <= 0:
+			_tirer()
+
+func _tirer():
+	munitions -= 1
+	cadence = 0.4
+	recul = 1.0
+	rayon.force_raycast_update()
+	var visee = camera.get_forward()
+	var depart = camera.global_position + visee * 1.1 + camera.get_right() * 0.3 - camera.get_up() * 0.28
+	var arrivee = camera.global_position + visee * 90.0
+	var corps = null
+	if rayon.is_colliding():
+		arrivee = rayon.get_collision_point()
+		corps = rayon.get_collider()
+	jeu.tir_joueur(depart, arrivee, corps)
+
+# Appelé par les squelettes et les boules de feu.
+func blesser(degats, direction):
+	if not vivant or not actif:
+		return
+	vie = max(vie - degats, 0.0)
+	secousse = 1.0
+	velocity += direction * 5.0
+	jeu.joueur_blesse()
+	if vie <= 0:
+		vivant = false
+		collision_mask = 1
+		jeu.joueur_mort()
+
+func soigner(points):
+	vie = min(vie + points, 100.0)

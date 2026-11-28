@@ -180,6 +180,20 @@ float EditorNode::_draw_brand_lockup(ImDrawList *p_draw_list, const ImVec2 &p_po
 	return MEX_BRAND_LOCKUP_WIDTH * unit;
 }
 
+// Logo vertical : le symbole, puis le mot MEX dessous, centrés sur p_center_x.
+float EditorNode::_draw_brand_stacked(ImDrawList *p_draw_list, float p_center_x, float p_top, float p_symbol_height) {
+	const float symbol_w = std::floor(p_symbol_height * MEX_BRAND_SYMBOL.width / MEX_BRAND_SYMBOL.height + 0.5f);
+	_draw_brand_shape(p_draw_list, palette.dark ? BRAND_SYMBOL_DARK : BRAND_SYMBOL, ImVec2(std::floor(p_center_x - symbol_w * 0.5f), p_top), symbol_w, p_symbol_height,
+			palette.dark ? MEX_BRAND_GREEN : MEX_BRAND_DEEP_GREEN);
+	const float *wordmark = MEX_BRAND_LOCKUP_WORDMARK;
+	const float word_h = std::floor(p_symbol_height * 0.30f);
+	const float word_w = std::floor(word_h * wordmark[2] / wordmark[3] + 0.5f);
+	const float gap = std::floor(p_symbol_height * 0.17f);
+	_draw_brand_shape(p_draw_list, BRAND_WORDMARK, ImVec2(std::floor(p_center_x - word_w * 0.5f), p_top + p_symbol_height + gap), word_w, word_h,
+			palette.dark ? MEX_BRAND_OFF_WHITE : MEX_BRAND_BLACK);
+	return p_symbol_height + gap + word_h;
+}
+
 // En-tête de marque : le logo horizontal, le nom complet et la version. Occupe p_height en
 // hauteur ; renvoie le bord droit du bloc, en coordonnées d'écran.
 // - en ligne (gestionnaire de projets) : le nom complet est à droite du logo ;

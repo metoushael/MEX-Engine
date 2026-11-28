@@ -1,5 +1,6 @@
 // Inspecteur : propriétés, signaux et groupes du nœud sélectionné.
 #include "editor_node.h"
+#include "editor_i18n.h"
 
 #include "core/io/file_access.h"
 #include "core/io/resource_loader.h"
@@ -482,7 +483,7 @@ bool EditorNode::_edit_resource(Object *p_object, const PropertyInfo &p_info, Va
 			if (ImGui::MenuItem("Nouveau script...")) {
 				Node *node = Object::cast_to<Node>(p_object);
 				const String suggestion = "res://" + (node ? str_to_lower(node->get_name()) : String("script")) + ".mx";
-				_open_file_dialog("Attacher un script (nouveau ou existant)", { "mx" }, true, [this, object_id](const String &p_path) {
+				_open_file_dialog("Attacher un script (nouveau ou existant) : .mx, .lua, .js, .py ou .cs", { "mx", "lua", "js", "py", "cs" }, true, [this, object_id](const String &p_path) {
 					_attach_script(Object::cast_to<Node>(ObjectDB::get_instance(object_id)), p_path);
 				}, suggestion);
 			}
@@ -569,7 +570,7 @@ bool EditorNode::_edit_resource(Object *p_object, const PropertyInfo &p_info, Va
 	if (resource.is_valid() && !is_script && !changed) {
 		const bool builtin = resource->get_path().empty();
 		ImGui::Indent(ES(10));
-		if (ImGui::TreeNodeEx("##sub", ImGuiTreeNodeFlags_SpanAvailWidth | (builtin ? ImGuiTreeNodeFlags_DefaultOpen : 0), "%s%s", resource->get_class().c_str(), builtin ? "" : " (fichier partagé)")) {
+		if (ImGui::TreeNodeEx("##sub", ImGuiTreeNodeFlags_SpanAvailWidth | (builtin ? ImGuiTreeNodeFlags_DefaultOpen : 0), "%s%s", resource->get_class().c_str(), builtin ? "" : (" " + TR("(fichier partagé)")).c_str())) {
 			_draw_resource_preview(resource);
 			_draw_object_properties(resource.ptr(), false);
 			ImGui::TreePop();
@@ -730,7 +731,7 @@ void EditorNode::_draw_connect_dialog() {
 				Resource *script = Object::cast_to<Resource>(dst->get_script().as_object());
 				if (script && !script->get_path().empty()) {
 					const String path = script->get_path();
-					if (script_path == path && script_dirty) {
+					if (script_dirty) {
 						_save_script();
 					}
 					String code = FileAccess::get_file_as_string(path);
@@ -740,7 +741,7 @@ void EditorNode::_draw_connect_dialog() {
 					code += "\n\nfunc " + method + "(" + arguments + "):\n\tpass\n";
 					if (FileAccess::write_string(path, code) == OK) {
 						_reload_script_resource(path, code);
-						script_path.clear(); // force le rechargement dans l'éditeur de script
+						_reload_script_from_disk(path); // si le script est déjà ouvert dans un onglet
 						_open_script(path);
 					}
 				}

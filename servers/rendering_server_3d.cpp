@@ -56,8 +56,34 @@ static_assert(sizeof(RenderingServer3D::Vertex) == 12 * sizeof(float), "Vertex d
 
 const int MAX_LIGHTS = 8;
 
-const char *SCENE_VERTEX = R"(#version 120
-attribute vec3 a_position;
+// Vrai sous OpenGL ES 2 / WebGL (navigateur, Android) : pas de glPushAttrib, pas d'échantillonneur
+// d'ombre, formats de texture plus stricts. Le reste du moteur 3D est commun.
+bool g_gles = false;
+bool g_gles_depth_texture = false;
+// Emplacement de l'attribut « uv ». Sous OpenGL ES, SDL garde en mémoire l'état de l'attribut 2
+// (coordonnées de texture de son rendu 2D) et rien ne permet de le relire sans bruit dans un
+// navigateur : le moteur 3D utilise alors l'emplacement 4 et ne touche jamais au 2.
+GLuint g_uv_attribute = 2;
+
+const char *SHADER_HEADER_DESKTOP = "#version 120\n#define MEX_SHADOW_SAMPLER sampler2DShadow\n#define mex_shadow(m, c) shadow2D(m, c).r\n";
+const char *SHADER_HEADER_ES = "#version 100\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n"
+		"#define MEX_SHADOW_SAMPLER sampler2D\n#define mex_shadow(m, c) step((c).z, texture2D(m, (c).xy).r)\n";
+
+void clear_depth_one() {
+	if (g_gles) {
+		if (gl::ClearDepthf) {
+			gl::ClearDepthf(1.0f);
+		}
+	} else if (gl::ClearDepth) {
+		gl::ClearDepth(1.0);
+	}
+}
+
+bool is_power_of_two(int p_value) {
+	return p_value > 0 && (p_value & (p_value - 1)) == 0;
+}
+
+const char *SCENE_VERTEX = R"(attribute vec3 a_position;
 attribute vec3 a_normal;
 attribute vec2 a_uv;
 attribute vec4 a_color;
@@ -83,8 +109,7 @@ void main() {
 }
 )";
 
-const char *SCENE_FRAGMENT = R"(#version 120
-#define MAX_LIGHTS 8
+const char *SCENE_FRAGMENT = R"(#define MAX_LIGHTS 8
 uniform vec4 u_albedo;
 uniform sampler2D u_texture;
 uniform float u_use_texture;
@@ -100,7 +125,7 @@ uniform vec4 u_light_position[MAX_LIGHTS]; // xyz : position (ou direction vers 
 uniform vec4 u_light_color[MAX_LIGHTS]; // rgb : couleur * energie, a : portee
 uniform vec4 u_light_direction[MAX_LIGHTS]; // xyz : axe du cone, w : cos du demi-angle
 uniform vec4 u_light_params[MAX_LIGHTS]; // x : attenuation, y : projette une ombre
-uniform sampler2DShadow u_shadow_map;
+uniform MEX_SHADOW_SAMPLER u_shadow_map;
 uniform float u_shadow_texel;
 uniform float u_shadow_distance;
 uniform vec4 u_fog; // rgb : couleur (lineaire), a : densite
@@ -116,10 +141,10 @@ float shadow_factor(float p_distance) {
 		return 1.0;
 	}
 	float t = u_shadow_texel;
-	float s = shadow2D(u_shadow_map, vec3(p.xy + vec2(-0.6, -0.3) * t, p.z)).r;
-	s += shadow2D(u_shadow_map, vec3(p.xy + vec2(0.3, -0.6) * t, p.z)).r;
-	s += shadow2D(u_shadow_map, vec3(p.xy + vec2(0.6, 0.3) * t, p.z)).r;
-	s += shadow2D(u_shadow_map, vec3(p.xy + vec2(-0.3, 0.6) * t, p.z)).r;
+	float s = mex_shadow(u_shadow_map, vec3(p.xy + vec2(-0.6, -0.3) * t, p.z));
+	s += mex_shadow(u_shadow_map, vec3(p.xy + vec2(0.3, -0.6) * t, p.z));
+	s += mex_shadow(u_shadow_map, vec3(p.xy + vec2(0.6, 0.3) * t, p.z));
+	s += mex_shadow(u_shadow_map, vec3(p.xy + vec2(-0.3, 0.6) * t, p.z));
 	s *= 0.25;
 	// Fondu en limite de distance d'ombre.
 	float fade = clamp((u_shadow_distance - p_distance) / (0.15 * u_shadow_distance), 0.0, 1.0);
@@ -128,7 +153,9 @@ float shadow_factor(float p_distance) {
 
 void main() {
 	vec4 base = u_albedo * v_color;
-	if (u_use_texture > 0.5) {
+	// uv.x tres negatif : sommet d'un materiau sans texture (modele glTF) ; uv.y = force d'emission.
+	float plain = step(v_uv.x, -500.0);
+	if (u_use_texture > 0.5 && plain < 0.5) {
 		base *= texture2D(u_texture, v_uv);
 	}
 	vec3 albedo = pow(base.rgb, vec3(2.2));
@@ -182,29 +209,26 @@ void main() {
 			}
 		}
 	}
-	color += u_emission;
+	color += u_emission + albedo * (plain * max(v_uv.y, 0.0));
 	float fog = 1.0 - exp(-u_fog.a * distance_to_camera);
 	color = mix(color, u_fog.rgb, fog);
 	gl_FragColor = vec4(pow(max(color, vec3(0.0)), vec3(1.0 / 2.2)), base.a);
 }
 )";
 
-const char *DEPTH_VERTEX = R"(#version 120
-attribute vec3 a_position;
+const char *DEPTH_VERTEX = R"(attribute vec3 a_position;
 uniform mat4 u_mvp;
 void main() {
 	gl_Position = u_mvp * vec4(a_position, 1.0);
 }
 )";
 
-const char *DEPTH_FRAGMENT = R"(#version 120
-void main() {
+const char *DEPTH_FRAGMENT = R"(void main() {
 	gl_FragColor = vec4(1.0);
 }
 )";
 
-const char *COLOR_VERTEX = R"(#version 120
-attribute vec3 a_position;
+const char *COLOR_VERTEX = R"(attribute vec3 a_position;
 attribute vec4 a_color;
 uniform mat4 u_mvp;
 uniform vec4 u_modulate;
@@ -215,15 +239,13 @@ void main() {
 }
 )";
 
-const char *COLOR_FRAGMENT = R"(#version 120
-varying vec4 v_color;
+const char *COLOR_FRAGMENT = R"(varying vec4 v_color;
 void main() {
 	gl_FragColor = v_color;
 }
 )";
 
-const char *SKY_VERTEX = R"(#version 120
-attribute vec3 a_position; // xy : coin de l'ecran
+const char *SKY_VERTEX = R"(attribute vec3 a_position; // xy : coin de l'ecran
 attribute vec3 a_normal; // direction du regard dans le monde
 varying vec3 v_direction;
 void main() {
@@ -232,8 +254,7 @@ void main() {
 }
 )";
 
-const char *SKY_FRAGMENT = R"(#version 120
-uniform vec3 u_top;
+const char *SKY_FRAGMENT = R"(uniform vec3 u_top;
 uniform vec3 u_horizon;
 uniform vec3 u_ground;
 uniform vec3 u_sun_direction;
@@ -322,6 +343,7 @@ struct RenderingServer3D::Impl {
 		RID texture;
 		GLuint texture_id = 0;
 		GLuint fbo = 0, depth_rb = 0;
+		GLuint depth_texture = 0; // OpenGL ES : profondeur dans une texture (24 bits), sinon 16 bits
 		GLuint ms_fbo = 0, ms_color_rb = 0, ms_depth_rb = 0;
 		int width = 0, height = 0;
 	};
@@ -352,18 +374,85 @@ struct RenderingServer3D::Impl {
 	// Sauvegarde et restaure l'état OpenGL attendu par SDL_Renderer.
 	struct StateScope {
 		GLint fbo = 0, program = 0, array_buffer = 0, element_buffer = 0;
+		// OpenGL ES : pas de glPushAttrib, l'état que SDL garde en mémoire est relevé à la main.
+		GLint viewport[4] = {}, scissor[4] = {}, active_texture = 0, texture = 0;
+		GLint blend_src_rgb = 1, blend_dst_rgb = 0, blend_src_alpha = 1, blend_dst_alpha = 0;
+		GLint front_face = CCW, depth_mask = 1, color_mask[4] = { 1, 1, 1, 1 };
+		GLfloat clear_color[4] = {};
+		bool blend = false, depth_test = false, cull = false, scissor_test = false, polygon_offset = false;
 		StateScope(SDL_Renderer *p_renderer) {
 			SDL_RenderFlush(p_renderer);
 			GetIntegerv(FRAMEBUFFER_BINDING, &fbo);
 			GetIntegerv(CURRENT_PROGRAM, &program);
 			GetIntegerv(ARRAY_BUFFER_BINDING, &array_buffer);
 			GetIntegerv(ELEMENT_ARRAY_BUFFER_BINDING, &element_buffer);
-			PushAttrib(ALL_ATTRIB_BITS);
-			PushClientAttrib(CLIENT_ALL_ATTRIB_BITS);
+			if (g_gles) {
+				GetIntegerv((GLenum)0x0BA2, viewport); // GL_VIEWPORT
+				GetIntegerv((GLenum)0x0C10, scissor); // GL_SCISSOR_BOX
+				GetIntegerv((GLenum)0x84E0, &active_texture); // GL_ACTIVE_TEXTURE
+				ActiveTexture((GLenum)0x84C0);
+				GetIntegerv(TEXTURE_BINDING_2D, &texture);
+				GetIntegerv((GLenum)0x80C9, &blend_src_rgb);
+				GetIntegerv((GLenum)0x80C8, &blend_dst_rgb);
+				GetIntegerv((GLenum)0x80CB, &blend_src_alpha);
+				GetIntegerv((GLenum)0x80CA, &blend_dst_alpha);
+				GetIntegerv((GLenum)0x0B46, &front_face); // GL_FRONT_FACE
+				GetIntegerv((GLenum)0x0B72, &depth_mask); // GL_DEPTH_WRITEMASK
+				GetIntegerv((GLenum)0x0C23, color_mask); // GL_COLOR_WRITEMASK
+				if (GetFloatv) {
+					GetFloatv((GLenum)0x0C22, clear_color); // GL_COLOR_CLEAR_VALUE
+				}
+				if (IsEnabled) {
+					blend = IsEnabled(BLEND) != 0;
+					depth_test = IsEnabled(DEPTH_TEST) != 0;
+					cull = IsEnabled(CULL_FACE) != 0;
+					scissor_test = IsEnabled(SCISSOR_TEST) != 0;
+					polygon_offset = IsEnabled(POLYGON_OFFSET_FILL) != 0;
+				}
+			} else {
+				PushAttrib(ALL_ATTRIB_BITS);
+				PushClientAttrib(CLIENT_ALL_ATTRIB_BITS);
+			}
+		}
+		static void set_enabled(GLenum p_capability, bool p_enabled) {
+			if (p_enabled) {
+				Enable(p_capability);
+			} else {
+				Disable(p_capability);
+			}
 		}
 		~StateScope() {
-			PopClientAttrib();
-			PopAttrib();
+			if (g_gles) {
+				gl::Viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+				Scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+				set_enabled(BLEND, blend);
+				set_enabled(DEPTH_TEST, depth_test);
+				set_enabled(CULL_FACE, cull);
+				set_enabled(SCISSOR_TEST, scissor_test);
+				set_enabled(POLYGON_OFFSET_FILL, polygon_offset);
+				if (BlendFuncSeparate) {
+					BlendFuncSeparate((GLenum)blend_src_rgb, (GLenum)blend_dst_rgb, (GLenum)blend_src_alpha, (GLenum)blend_dst_alpha);
+				} else {
+					BlendFunc((GLenum)blend_src_rgb, (GLenum)blend_dst_rgb);
+				}
+				FrontFace((GLenum)front_face);
+				DepthMask((GLboolean)(depth_mask != 0));
+				ColorMask((GLboolean)(color_mask[0] != 0), (GLboolean)(color_mask[1] != 0), (GLboolean)(color_mask[2] != 0), (GLboolean)(color_mask[3] != 0));
+				ClearColor(clear_color[0], clear_color[1], clear_color[2], clear_color[3]);
+				// Attributs du rendu 2D de SDL : position (0) et couleur (1) toujours actifs.
+				EnableVertexAttribArray(0);
+				EnableVertexAttribArray(1);
+				DisableVertexAttribArray(3);
+				DisableVertexAttribArray(4);
+				ActiveTexture((GLenum)0x84C1);
+				BindTexture(TEXTURE_2D, 0);
+				ActiveTexture((GLenum)0x84C0);
+				BindTexture(TEXTURE_2D, (GLuint)texture);
+				ActiveTexture((GLenum)active_texture);
+			} else {
+				PopClientAttrib();
+				PopAttrib();
+			}
 			UseProgram((GLuint)program);
 			BindFramebuffer(FRAMEBUFFER, (GLuint)fbo);
 			BindBuffer(ARRAY_BUFFER, (GLuint)array_buffer);
@@ -385,7 +474,8 @@ struct RenderingServer3D::Impl {
 		const GLenum types[2] = { VERTEX_SHADER, FRAGMENT_SHADER };
 		for (int i = 0; i < 2; i++) {
 			shaders[i] = CreateShader(types[i]);
-			ShaderSource(shaders[i], 1, &sources[i], nullptr);
+			const char *parts[2] = { g_gles ? SHADER_HEADER_ES : SHADER_HEADER_DESKTOP, sources[i] };
+			ShaderSource(shaders[i], 2, parts, nullptr);
 			CompileShader(shaders[i]);
 			GLint ok = 0;
 			GetShaderiv(shaders[i], COMPILE_STATUS, &ok);
@@ -402,7 +492,7 @@ struct RenderingServer3D::Impl {
 		AttachShader(r_program.id, shaders[1]);
 		BindAttribLocation(r_program.id, 0, "a_position");
 		BindAttribLocation(r_program.id, 1, "a_normal");
-		BindAttribLocation(r_program.id, 2, "a_uv");
+		BindAttribLocation(r_program.id, g_uv_attribute, "a_uv");
 		BindAttribLocation(r_program.id, 3, "a_color");
 		LinkProgram(r_program.id);
 		GLint ok = 0;
@@ -425,6 +515,10 @@ struct RenderingServer3D::Impl {
 		}
 		if (vp.depth_rb) {
 			DeleteRenderbuffers(1, &vp.depth_rb);
+		}
+		if (vp.depth_texture) {
+			DeleteTextures(1, &vp.depth_texture);
+			vp.depth_texture = 0;
 		}
 		if (vp.ms_fbo) {
 			DeleteFramebuffers(1, &vp.ms_fbo);
@@ -469,11 +563,23 @@ struct RenderingServer3D::Impl {
 		GenFramebuffers(1, &vp.fbo);
 		BindFramebuffer(FRAMEBUFFER, vp.fbo);
 		FramebufferTexture2D(FRAMEBUFFER, COLOR_ATTACHMENT0, TEXTURE_2D, vp.texture_id, 0);
-		const bool multisample = msaa > 1 && RenderbufferStorageMultisample && BlitFramebuffer;
-		if (!multisample) {
+		const bool multisample = !g_gles && msaa > 1 && RenderbufferStorageMultisample && BlitFramebuffer;
+		if (g_gles && g_gles_depth_texture) {
+			// OpenGL ES 2 ne garantit qu'un tampon de profondeur de 16 bits : une texture de
+			// profondeur (extension presque universelle) en donne 24 et évite le scintillement.
+			GenTextures(1, &vp.depth_texture);
+			BindTexture(TEXTURE_2D, vp.depth_texture);
+			TexParameteri(TEXTURE_2D, TEXTURE_MIN_FILTER, NEAREST);
+			TexParameteri(TEXTURE_2D, TEXTURE_MAG_FILTER, NEAREST);
+			TexParameteri(TEXTURE_2D, TEXTURE_WRAP_S, CLAMP_TO_EDGE);
+			TexParameteri(TEXTURE_2D, TEXTURE_WRAP_T, CLAMP_TO_EDGE);
+			TexImage2D(TEXTURE_2D, 0, DEPTH_COMPONENT, vp.width, vp.height, 0, DEPTH_COMPONENT, UNSIGNED_INT, nullptr);
+			FramebufferTexture2D(FRAMEBUFFER, DEPTH_ATTACHMENT, TEXTURE_2D, vp.depth_texture, 0);
+			BindTexture(TEXTURE_2D, 0);
+		} else if (!multisample) {
 			GenRenderbuffers(1, &vp.depth_rb);
 			BindRenderbuffer(RENDERBUFFER, vp.depth_rb);
-			RenderbufferStorage(RENDERBUFFER, DEPTH_COMPONENT24, vp.width, vp.height);
+			RenderbufferStorage(RENDERBUFFER, g_gles ? (GLenum)0x81A5 : (GLenum)DEPTH_COMPONENT24, vp.width, vp.height); // 0x81A5 : DEPTH_COMPONENT16
 			FramebufferRenderbuffer(FRAMEBUFFER, DEPTH_ATTACHMENT, RENDERBUFFER, vp.depth_rb);
 		}
 		if (CheckFramebufferStatus(FRAMEBUFFER) != FRAMEBUFFER_COMPLETE) {
@@ -518,11 +624,11 @@ struct RenderingServer3D::Impl {
 		if (p_full) {
 			EnableVertexAttribArray(1);
 			VertexAttribPointer(1, 3, FLOAT, 0, stride, (const void *)offsetof(Vertex, normal));
-			EnableVertexAttribArray(2);
-			VertexAttribPointer(2, 2, FLOAT, 0, stride, (const void *)offsetof(Vertex, uv));
+			EnableVertexAttribArray(g_uv_attribute);
+			VertexAttribPointer(g_uv_attribute, 2, FLOAT, 0, stride, (const void *)offsetof(Vertex, uv));
 		} else {
 			DisableVertexAttribArray(1);
-			DisableVertexAttribArray(2);
+			DisableVertexAttribArray(g_uv_attribute);
 		}
 		EnableVertexAttribArray(3);
 		VertexAttribPointer(3, 4, FLOAT, 0, stride, (const void *)offsetof(Vertex, color));
@@ -567,7 +673,7 @@ struct RenderingServer3D::Impl {
 		EnableVertexAttribArray(0);
 		VertexAttribPointer(0, 3, FLOAT, 0, 7 * sizeof(float), buffer.data());
 		DisableVertexAttribArray(1);
-		DisableVertexAttribArray(2);
+		DisableVertexAttribArray(g_uv_attribute);
 		EnableVertexAttribArray(3);
 		VertexAttribPointer(3, 4, FLOAT, 0, 7 * sizeof(float), buffer.data() + 3);
 		DrawArrays(LINES, 0, (GLsizei)(p_lines.size() * 2));
@@ -591,6 +697,10 @@ RenderingServer3D::~RenderingServer3D() {
 
 bool RenderingServer3D::is_available() const {
 	return impl->available;
+}
+
+bool RenderingServer3D::is_gles() const {
+	return impl->available && g_gles;
 }
 
 String RenderingServer3D::get_driver_info() const {
@@ -620,19 +730,29 @@ void RenderingServer3D::init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_
 		return;
 	}
 	SDL_RendererInfo renderer_info;
-	if (SDL_GetRendererInfo(p_renderer, &renderer_info) != 0 || String(renderer_info.name) != "opengl") {
+	if (SDL_GetRendererInfo(p_renderer, &renderer_info) != 0 || (String(renderer_info.name) != "opengl" && String(renderer_info.name) != "opengles2")) {
 		impl->info = String("rendu 2D « ") + (renderer_info.name ? renderer_info.name : "?") + " » sans OpenGL";
 		return;
 	}
+	g_gles = String(renderer_info.name) == "opengles2";
+	g_gles_depth_texture = false;
+	g_uv_attribute = g_gles ? 4 : 2;
 	SDL_RenderFlush(p_renderer);
-	if (const char *missing = gl::load()) {
+	const char *missing = gl::load();
+	if (!missing && g_gles && !(ClearDepthf && IsEnabled)) {
+		missing = "glClearDepthf";
+	}
+	if (!missing && !g_gles && !(PushAttrib && PopAttrib && PushClientAttrib && PopClientAttrib && ClearDepth)) {
+		missing = "glPushAttrib";
+	}
+	if (missing) {
 		impl->info = String("fonction OpenGL manquante : ") + missing;
 		print_warning("Rendu 3D désactivé : le pilote OpenGL ne fournit pas " + String(missing) + " (OpenGL 2.1 avec framebuffer objects requis).");
 		return;
 	}
 	const char *version = (const char *)GetString(VERSION);
 	const char *gpu = (const char *)GetString(RENDERER);
-	impl->info = String("OpenGL ") + (version ? version : "?") + " - " + (gpu ? gpu : "?");
+	impl->info = String(g_gles ? "" : "OpenGL ") + (version ? version : "?") + " - " + (gpu ? gpu : "?");
 	// Filtrage anisotrope : les textures vues en biais (sols, murs) restent nettes au loin.
 	const char *extensions = (const char *)GetString((GLenum)0x1F03); // GL_EXTENSIONS
 	if (extensions && strstr(extensions, "GL_EXT_texture_filter_anisotropic")) {
@@ -640,18 +760,22 @@ void RenderingServer3D::init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_
 		GetIntegerv((GLenum)0x84FF, &max_level); // GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
 		impl->max_anisotropy = std::min((int)max_level, 8);
 	}
+	if (g_gles) {
+		// GL_OES_depth_texture, GL_ANGLE_depth_texture, WEBGL_depth_texture : ombres et profondeur 24 bits.
+		g_gles_depth_texture = extensions && strstr(extensions, "depth_texture") != nullptr;
+	}
 
 	Impl::StateScope scope(p_renderer);
 	if (!impl->compile(impl->scene_program, "scène", SCENE_VERTEX, SCENE_FRAGMENT) ||
 			!impl->compile(impl->depth_program, "profondeur", DEPTH_VERTEX, DEPTH_FRAGMENT) ||
 			!impl->compile(impl->color_program, "couleur", COLOR_VERTEX, COLOR_FRAGMENT) ||
 			!impl->compile(impl->sky_program, "ciel", SKY_VERTEX, SKY_FRAGMENT)) {
-		print_warning("Rendu 3D désactivé : shaders GLSL 1.20 refusés par le pilote.");
+		print_warning(g_gles ? "Rendu 3D désactivé : shaders GLSL ES refusés par le pilote." : "Rendu 3D désactivé : shaders GLSL 1.20 refusés par le pilote.");
 		return;
 	}
 
 	GLint max_samples = 0;
-	if (RenderbufferStorageMultisample && BlitFramebuffer) {
+	if (!g_gles && RenderbufferStorageMultisample && BlitFramebuffer) {
 		GetIntegerv(MAX_SAMPLES, &max_samples);
 	}
 	impl->msaa = std::min(std::max(p_msaa, 0), (int)max_samples);
@@ -665,7 +789,7 @@ void RenderingServer3D::init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_
 	BindTexture(TEXTURE_2D, impl->white_texture);
 	TexParameteri(TEXTURE_2D, TEXTURE_MIN_FILTER, NEAREST);
 	TexParameteri(TEXTURE_2D, TEXTURE_MAG_FILTER, NEAREST);
-	TexImage2D(TEXTURE_2D, 0, RGBA8, 1, 1, 0, RGBA, UNSIGNED_BYTE, white);
+	TexImage2D(TEXTURE_2D, 0, g_gles ? (GLint)RGBA : (GLint)RGBA8, 1, 1, 0, RGBA, UNSIGNED_BYTE, white);
 
 	// Carte d'ombres de la lumière directionnelle.
 	GLint max_texture = 2048;
@@ -673,20 +797,40 @@ void RenderingServer3D::init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_
 	impl->shadow_size = std::min(std::max(p_shadow_size, 256), (int)max_texture);
 	GenTextures(1, &impl->shadow_texture);
 	BindTexture(TEXTURE_2D, impl->shadow_texture);
-	TexParameteri(TEXTURE_2D, TEXTURE_MIN_FILTER, LINEAR);
-	TexParameteri(TEXTURE_2D, TEXTURE_MAG_FILTER, LINEAR);
+	TexParameteri(TEXTURE_2D, TEXTURE_MIN_FILTER, g_gles ? NEAREST : LINEAR);
+	TexParameteri(TEXTURE_2D, TEXTURE_MAG_FILTER, g_gles ? NEAREST : LINEAR);
 	TexParameteri(TEXTURE_2D, TEXTURE_WRAP_S, CLAMP_TO_EDGE);
 	TexParameteri(TEXTURE_2D, TEXTURE_WRAP_T, CLAMP_TO_EDGE);
-	TexParameteri(TEXTURE_2D, TEXTURE_COMPARE_MODE, COMPARE_R_TO_TEXTURE);
-	TexParameteri(TEXTURE_2D, TEXTURE_COMPARE_FUNC, LEQUAL);
-	TexParameteri(TEXTURE_2D, DEPTH_TEXTURE_MODE, INTENSITY);
-	TexImage2D(TEXTURE_2D, 0, DEPTH_COMPONENT24, impl->shadow_size, impl->shadow_size, 0, DEPTH_COMPONENT, UNSIGNED_INT, nullptr);
+	if (g_gles) {
+		// Pas d'échantillonneur d'ombre : la comparaison est faite dans le shader.
+		if (g_gles_depth_texture) {
+			TexImage2D(TEXTURE_2D, 0, DEPTH_COMPONENT, impl->shadow_size, impl->shadow_size, 0, DEPTH_COMPONENT, UNSIGNED_INT, nullptr);
+		}
+	} else {
+		TexParameteri(TEXTURE_2D, TEXTURE_COMPARE_MODE, COMPARE_R_TO_TEXTURE);
+		TexParameteri(TEXTURE_2D, TEXTURE_COMPARE_FUNC, LEQUAL);
+		TexParameteri(TEXTURE_2D, DEPTH_TEXTURE_MODE, INTENSITY);
+		TexImage2D(TEXTURE_2D, 0, DEPTH_COMPONENT24, impl->shadow_size, impl->shadow_size, 0, DEPTH_COMPONENT, UNSIGNED_INT, nullptr);
+	}
 	GenFramebuffers(1, &impl->shadow_fbo);
 	BindFramebuffer(FRAMEBUFFER, impl->shadow_fbo);
 	FramebufferTexture2D(FRAMEBUFFER, DEPTH_ATTACHMENT, TEXTURE_2D, impl->shadow_texture, 0);
-	DrawBuffer(NONE);
-	ReadBuffer(NONE);
-	if (CheckFramebufferStatus(FRAMEBUFFER) != FRAMEBUFFER_COMPLETE) {
+	if (g_gles) {
+		// OpenGL ES 2 / WebGL : un framebuffer sans couleur n'est pas toujours accepté.
+		GLuint shadow_color = 0;
+		GenRenderbuffers(1, &shadow_color);
+		BindRenderbuffer(RENDERBUFFER, shadow_color);
+		RenderbufferStorage(RENDERBUFFER, (GLenum)0x8D62, impl->shadow_size, impl->shadow_size); // GL_RGB565
+		FramebufferRenderbuffer(FRAMEBUFFER, COLOR_ATTACHMENT0, RENDERBUFFER, shadow_color);
+	} else {
+		if (DrawBuffer) {
+			DrawBuffer(NONE);
+		}
+		if (ReadBuffer) {
+			ReadBuffer(NONE);
+		}
+	}
+	if ((g_gles && !g_gles_depth_texture) || CheckFramebufferStatus(FRAMEBUFFER) != FRAMEBUFFER_COMPLETE) {
 		print_warning("Rendu 3D : carte d'ombres indisponible, ombres désactivées.");
 		DeleteFramebuffers(1, &impl->shadow_fbo);
 		impl->shadow_fbo = 0;
@@ -717,6 +861,39 @@ RID RenderingServer3D::texture_create(int p_width, int p_height, const uint8_t *
 	GenTextures(1, &tex.id);
 	BindTexture(TEXTURE_2D, tex.id);
 	PixelStorei(UNPACK_ALIGNMENT, 1);
+	// OpenGL ES 2 / WebGL 1 : répétition et mipmaps exigent des dimensions en puissances de deux ;
+	// les autres images sont remises à l'échelle (au plus proche) avant l'envoi.
+	std::vector<uint8_t> resized;
+	if (g_gles && (!is_power_of_two(p_width) || !is_power_of_two(p_height))) {
+		int new_width = 1, new_height = 1;
+		while (new_width < p_width && new_width < 4096) {
+			new_width *= 2;
+		}
+		while (new_height < p_height && new_height < 4096) {
+			new_height *= 2;
+		}
+		resized.resize((size_t)new_width * (size_t)new_height * 4);
+		for (int y = 0; y < new_height; y++) {
+			const float fy = ((float)y + 0.5f) * (float)p_height / (float)new_height - 0.5f;
+			const int y0 = std::min(std::max((int)std::floor(fy), 0), p_height - 1);
+			const int y1 = std::min(y0 + 1, p_height - 1);
+			const float ty = std::min(std::max(fy - (float)y0, 0.0f), 1.0f);
+			for (int x = 0; x < new_width; x++) {
+				const float fx = ((float)x + 0.5f) * (float)p_width / (float)new_width - 0.5f;
+				const int x0 = std::min(std::max((int)std::floor(fx), 0), p_width - 1);
+				const int x1 = std::min(x0 + 1, p_width - 1);
+				const float tx = std::min(std::max(fx - (float)x0, 0.0f), 1.0f);
+				for (int c = 0; c < 4; c++) {
+					const float a = (float)p_rgba[((size_t)y0 * p_width + x0) * 4 + c] * (1.0f - tx) + (float)p_rgba[((size_t)y0 * p_width + x1) * 4 + c] * tx;
+					const float b = (float)p_rgba[((size_t)y1 * p_width + x0) * 4 + c] * (1.0f - tx) + (float)p_rgba[((size_t)y1 * p_width + x1) * 4 + c] * tx;
+					resized[((size_t)y * new_width + x) * 4 + c] = (uint8_t)(a * (1.0f - ty) + b * ty + 0.5f);
+				}
+			}
+		}
+		p_rgba = resized.data();
+		p_width = new_width;
+		p_height = new_height;
+	}
 	TexParameteri(TEXTURE_2D, TEXTURE_WRAP_S, p_repeat ? REPEAT : CLAMP_TO_EDGE);
 	TexParameteri(TEXTURE_2D, TEXTURE_WRAP_T, p_repeat ? REPEAT : CLAMP_TO_EDGE);
 	TexParameteri(TEXTURE_2D, TEXTURE_MAG_FILTER, p_linear ? LINEAR : NEAREST);
@@ -724,10 +901,10 @@ RID RenderingServer3D::texture_create(int p_width, int p_height, const uint8_t *
 	if (p_linear && impl->max_anisotropy > 1) {
 		TexParameteri(TEXTURE_2D, (GLenum)0x84FE, impl->max_anisotropy); // GL_TEXTURE_MAX_ANISOTROPY_EXT
 	}
-	if (!GenerateMipmap) {
+	if (!GenerateMipmap && !g_gles) {
 		TexParameteri(TEXTURE_2D, GENERATE_MIPMAP, 1);
 	}
-	TexImage2D(TEXTURE_2D, 0, RGBA8, p_width, p_height, 0, RGBA, UNSIGNED_BYTE, p_rgba);
+	TexImage2D(TEXTURE_2D, 0, g_gles ? (GLint)RGBA : (GLint)RGBA8, p_width, p_height, 0, RGBA, UNSIGNED_BYTE, p_rgba);
 	if (GenerateMipmap) {
 		GenerateMipmap(TEXTURE_2D);
 	}
@@ -1121,13 +1298,15 @@ void RenderingServer3D::render(RID p_viewport, RID p_scenario, const CameraData 
 		Viewport(0, 0, impl->shadow_size, impl->shadow_size);
 		Disable(SCISSOR_TEST);
 		Disable(BLEND);
-		Disable(ALPHA_TEST);
+		if (!g_gles) {
+			Disable(ALPHA_TEST);
+		}
 		Disable(CULL_FACE);
 		Enable(DEPTH_TEST);
 		DepthFunc(LEQUAL);
 		DepthMask(1);
 		ColorMask(0, 0, 0, 0);
-		ClearDepth(1.0);
+		clear_depth_one();
 		Clear(DEPTH_BUFFER_BIT);
 		Enable(POLYGON_OFFSET_FILL);
 		PolygonOffset(2.0f, 4.0f);
@@ -1150,11 +1329,13 @@ void RenderingServer3D::render(RID p_viewport, RID p_scenario, const CameraData 
 	Viewport(0, 0, vp.width, vp.height);
 	Disable(SCISSOR_TEST);
 	Disable(STENCIL_TEST);
-	Disable(ALPHA_TEST);
 	Disable(BLEND);
-	Disable(LIGHTING);
-	if (vp.ms_fbo) {
-		Enable(MULTISAMPLE);
+	if (!g_gles) {
+		Disable(ALPHA_TEST);
+		Disable(LIGHTING);
+		if (vp.ms_fbo) {
+			Enable(MULTISAMPLE);
+		}
 	}
 	Enable(DEPTH_TEST);
 	DepthFunc(LEQUAL);
@@ -1163,7 +1344,7 @@ void RenderingServer3D::render(RID p_viewport, RID p_scenario, const CameraData 
 	FrontFace(CW); // projection inversée en Y : le sens des faces l'est aussi
 	const Color bg = env.background == BG_SKY ? env.sky_horizon_color : env.background_color;
 	ClearColor(bg.r, bg.g, bg.b, 1.0f);
-	ClearDepth(1.0);
+	clear_depth_one();
 	Clear(COLOR_BUFFER_BIT | DEPTH_BUFFER_BIT);
 
 	Impl::Program &sp = impl->scene_program;
@@ -1304,10 +1485,10 @@ void RenderingServer3D::render(RID p_viewport, RID p_scenario, const CameraData 
 		VertexAttribPointer(0, 3, FLOAT, 0, 6 * sizeof(float), sky_vertices);
 		EnableVertexAttribArray(1);
 		VertexAttribPointer(1, 3, FLOAT, 0, 6 * sizeof(float), sky_vertices + 3);
-		DisableVertexAttribArray(2);
+		DisableVertexAttribArray(g_uv_attribute);
 		DisableVertexAttribArray(3);
-		const unsigned int sky_indices[6] = { 0, 1, 2, 2, 1, 3 };
-		DrawElements(TRIANGLES, 6, UNSIGNED_INT, sky_indices);
+		const unsigned short sky_indices[6] = { 0, 1, 2, 2, 1, 3 };
+		DrawElements(TRIANGLES, 6, (GLenum)0x1403, sky_indices); // GL_UNSIGNED_SHORT
 		impl->stat_draw_calls++;
 		DepthMask(1);
 		UseProgram(sp.id);

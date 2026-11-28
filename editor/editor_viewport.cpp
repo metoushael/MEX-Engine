@@ -822,6 +822,23 @@ void EditorNode::_draw_game_dock() {
 		return;
 	}
 	workspace_active = WORKSPACE_GAME;
+	if (game_process) {
+		ImGui::Spacing();
+		ImGui::TextWrapped("Le jeu tourne dans sa propre fenêtre.");
+		ImGui::TextDisabled("%s", game_process_scene.c_str());
+		ImGui::Spacing();
+		if (ImGui::Button(ICON_STOP "  Arrêter (F8)", ImVec2(ES(280), 0))) {
+			_defer([this]() { _stop(); });
+		}
+		if (ImGui::Button(ICON_REFRESH "  Relancer", ImVec2(ES(280), 0))) {
+			const String scene = game_process_scene;
+			_defer([this, scene]() { _play(scene); });
+		}
+		ImGui::Spacing();
+		ImGui::TextDisabled("Éditeur > Préférences : taille, position et mode de la fenêtre du jeu.");
+		ImGui::End();
+		return;
+	}
 	if (!game.is_running()) {
 		ImGui::Spacing();
 		ImGui::TextDisabled("Le jeu n'est pas lancé.");

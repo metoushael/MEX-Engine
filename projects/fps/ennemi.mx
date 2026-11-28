@@ -1,0 +1,208 @@
+extends CharacterBody3D
+# Un squelette de la crypte : il sort du sol, poursuit le joueur, frappe au corps à corps
+# (ou lance des boules de feu pour le mage), puis s'effondre en tas d'os.
+#
+# Le modèle et ses animations viennent d'un fichier .glb : Skeleton3D joue les animations,
+# MeshInstance3D affiche le maillage, BoneAttachment3D place l'arme dans la main.
+
+const TYPES = {
+	"sbire": {"modele": "minion", "vie": 40.0, "vitesse": 5.4, "degats": 8.0, "portee": 2.8, "marche": "Running_C", "attaque": "Unarmed_Melee_Attack_Punch_A", "arme": "", "bouclier": "", "taille": 0.9, "points": 10},
+	"voleur": {"modele": "rogue", "vie": 60.0, "vitesse": 6.8, "degats": 12.0, "portee": 3.0, "marche": "Running_B", "attaque": "1H_Melee_Attack_Slice_Diagonal", "arme": "skeleton_axe", "bouclier": "", "taille": 1.0, "points": 20},
+	"guerrier": {"modele": "warrior", "vie": 150.0, "vitesse": 3.3, "degats": 22.0, "portee": 3.2, "marche": "Walking_D_Skeletons", "attaque": "1H_Melee_Attack_Chop", "arme": "skeleton_blade", "bouclier": "skeleton_shield_large_a", "taille": 1.1, "points": 40},
+	"mage": {"modele": "mage", "vie": 70.0, "vitesse": 3.6, "degats": 14.0, "portee": 2.2, "marche": "Walking_A", "attaque": "Spellcast_Shoot", "arme": "skeleton_staff", "bouclier": "", "taille": 1.0, "points": 40},
+	"seigneur": {"modele": "warrior", "vie": 800.0, "vitesse": 4.0, "degats": 34.0, "portee": 5.0, "marche": "Running_A", "attaque": "2H_Melee_Attack_Chop", "arme": "skeleton_blade", "bouclier": "skeleton_shield_small_b", "taille": 1.9, "points": 300},
+}
+
+var type = "sbire"
+var reglages = {}
+var vie = 40.0
+var etat = "naissance"   # naissance, poursuite, attaque, touche, mort, fete
+var chrono = 0.0
+var duree_attaque = 1.0
+var frappe_faite = false
+var jeu = null
+var cible = null
+var gravite = 22.0
+var blocage = 0.0
+var contournement = 0.0
+var sens = 1.0
+var attente_sort = 2.0
+var taille = 1.0
+@onready var squelette = $Squelette
+@onready var maillage = $Squelette/Maillage
+
+func configurer(p_type, p_jeu, p_cible):
+	type = p_type
+	jeu = p_jeu
+	cible = p_cible
+	reglages = TYPES[type]
+	vie = reglages["vie"]
+	taille = reglages["taille"]
+	collision_layer = 4
+	collision_mask = 7
+	var fichier = "res://modeles/squelettes/squelette_" + reglages["modele"] + ".glb"
+	squelette.source = fichier
+	maillage.mesh = load(fichier)
+	squelette.scale = Vector3(taille, taille, taille)
+	# La scène montre un guerrier armé : chaque type reçoit ici son équipement, ou rien.
+	$Squelette/MainDroite/Arme.mesh = load("res://modeles/armes/" + reglages["arme"] + ".glb") if reglages["arme"] != "" else null
+	$Squelette/MainGauche/Bouclier.mesh = load("res://modeles/armes/" + reglages["bouclier"] + ".glb") if reglages["bouclier"] != "" else null
+	if taille > 1.5:
+		var forme = CapsuleShape3D.new()
+		forme.radius = 0.55 * taille
+		forme.height = 2.2 * taille
+		$Forme.shape = forme
+		$Forme.position = Vector3(0, 1.1 * taille, 0)
+	duree_attaque = squelette.get_animation_length(reglages["attaque"])
+	attente_sort = randf_range(1.0, 2.5)
+	sens = 1.0 if randf() < 0.5 else -1.0
+	# Naissance : le squelette s'extrait du sol.
+	etat = "naissance"
+	squelette.loop = false
+	squelette.blend_time = 0.0   # pas de fondu depuis la pose de repos : il sort de terre d'un coup
+	squelette.play("Spawn_Ground_Skeletons")
+	squelette.blend_time = 0.18
+	chrono = squelette.get_animation_length("Spawn_Ground_Skeletons")
+
+func animer(nom, boucle):
+	if squelette.get_current_animation() == nom and squelette.is_playing():
+		return
+	squelette.loop = boucle
+	squelette.play(nom)
+
+func _physics_process(delta):
+	if jeu == null:
+		return
+	chrono -= delta
+	if etat == "mort":
+		# Le tas d'os reste un moment, puis s'enfonce dans le sol.
+		if chrono <= 0:
+			position = position - Vector3(0, delta * 0.7, 0)
+			if position.y < -2.6 * taille:
+				queue_free()
+		return
+	if not is_on_floor():
+		velocity.y -= gravite * delta
+	else:
+		velocity.y = 0
+	var vers = cible.global_position - global_position
+	vers.y = 0
+	var distance = vers.length()
+	var direction = vers / max(distance, 0.001)
+	var avance = Vector3()
+	if etat == "naissance":
+		if chrono <= 0:
+			etat = "poursuite"
+	elif etat == "fete":
+		animer("Cheer", true)
+	elif not cible.vivant:
+		etat = "fete"
+	elif etat == "touche":
+		if chrono <= 0:
+			etat = "poursuite"
+	elif etat == "attaque":
+		_tourner(direction, delta * 6.0)
+		if not frappe_faite and chrono <= duree_attaque * 0.55:
+			frappe_faite = true
+			if type == "mage":
+				jeu.lancer_boule(global_position + Vector3(0, 1.7, 0) + direction * 0.8, cible, reglages["degats"])
+			else:
+				jeu.son("coup", 0.8, randf_range(0.85, 1.1), global_position)
+				if distance < reglages["portee"] + 1.0:
+					cible.blesser(reglages["degats"], direction)
+		if distance < 1.9 * taille:
+			avance = direction * -0.6   # trop près : un pas en arrière, pour ne pas traverser la vue
+		if chrono <= 0:
+			etat = "poursuite"
+	elif etat == "poursuite":
+		_tourner(direction, delta * 9.0)
+		attente_sort -= delta
+		if type == "mage" and distance < 26.0:
+			if attente_sort <= 0:
+				attente_sort = randf_range(2.6, 3.8)
+				_attaquer()
+			elif distance < 15.0:
+				animer("Idle_Combat", true)
+			else:
+				avance = direction
+		elif distance < reglages["portee"]:
+			_attaquer()
+		else:
+			avance = direction
+		if avance.length() > 0:
+			avance = _eviter(avance, delta)
+			animer(reglages["marche"], true)
+		elif distance < 1.9 * taille:
+			avance = direction * -0.6
+	velocity.x = move_toward(velocity.x, avance.x * reglages["vitesse"], 30.0 * delta)
+	velocity.z = move_toward(velocity.z, avance.z * reglages["vitesse"], 30.0 * delta)
+	var avant = global_position
+	move_and_slide()
+	# Bloqué par un pilier ou un tonneau : on le contourne pendant un instant.
+	if avance.length() > 0:
+		var parcouru = (global_position - avant).length()
+		if parcouru < reglages["vitesse"] * delta * 0.35:
+			blocage += delta
+			if blocage > 0.25:
+				blocage = 0.0
+				contournement = 0.9
+				sens = -sens
+		else:
+			blocage = max(blocage - delta, 0.0)
+
+func _tourner(direction, poids):
+	rotation = Vector3(0, lerp_angle(rotation.y, atan2(direction.x, direction.z), min(poids, 1.0)), 0)
+
+func _attaquer():
+	etat = "attaque"
+	frappe_faite = false
+	chrono = duree_attaque
+	squelette.loop = false
+	squelette.play(reglages["attaque"])
+
+# Direction de marche corrigée : contournement d'obstacle et écart avec les autres squelettes.
+func _eviter(avance, delta):
+	var resultat = avance
+	if contournement > 0:
+		contournement -= delta
+		resultat = (avance * 0.35 + Vector3(-avance.z, 0, avance.x) * sens).normalized()
+	for autre in jeu.ennemis:
+		if autre == self or autre.etat == "mort":
+			continue
+		var ecart = global_position - autre.global_position
+		ecart.y = 0
+		var d = ecart.length()
+		var proche = 1.5 * (taille + autre.taille) * 0.5
+		if d < proche and d > 0.01:
+			resultat += ecart / d * (proche - d) * 1.2
+	if resultat.length() > 1.0:
+		resultat = resultat.normalized()
+	return resultat
+
+# Appelé par le jeu quand un carreau touche ce squelette.
+func toucher(degats, tete):
+	if etat == "mort":
+		return
+	vie -= degats
+	if vie <= 0:
+		_mourir(tete)
+		return
+	if type != "seigneur" and etat != "naissance" and (etat != "attaque" or tete):
+		etat = "touche"
+		chrono = 0.4
+		squelette.loop = false
+		squelette.play("Hit_A" if randf() < 0.5 else "Hit_B")
+	jeu.son("os2", 0.7, randf_range(0.9, 1.2), global_position)
+
+func _mourir(tete):
+	etat = "mort"
+	collision_layer = 0
+	collision_mask = 1
+	velocity = Vector3()
+	squelette.loop = false
+	var fin = "Death_C_Skeletons"
+	if type != "seigneur" and randf() < 0.35:
+		fin = "Death_A" if randf() < 0.5 else "Death_B"
+	squelette.play(fin)
+	chrono = squelette.get_animation_length(fin) + 2.5
+	jeu.ennemi_mort(self, tete)

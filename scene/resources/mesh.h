@@ -5,6 +5,8 @@
 #include "core/io/resource_loader.h"
 #include "servers/rendering_server_3d.h"
 
+class Material;
+
 class Mesh : public Resource {
 	GDCLASS(Mesh, Resource)
 
@@ -184,6 +186,7 @@ class ArrayMesh : public Mesh {
 	GDCLASS(ArrayMesh, Mesh)
 
 	std::vector<SkinVertex> skin; // vide : maillage sans squelette
+	Ref<Resource> material; // matériau fourni par le fichier (texture d'un .glb) ; facultatif
 
 protected:
 	static void _bind_methods();
@@ -199,6 +202,9 @@ public:
 	void set_skin(const std::vector<SkinVertex> &p_skin) { skin = p_skin; }
 	const std::vector<SkinVertex> &get_skin() const { return skin; }
 	bool has_skin() const { return !skin.empty() && skin.size() == vertices.size(); }
+	// Matériau propre au maillage : MeshInstance3D l'emploie quand il n'a pas de material_override.
+	void set_material(const Ref<Resource> &p_material);
+	Ref<Resource> get_material() const { return material; }
 	// Place les sommets d'après la pose des os (transformations dans le repère du squelette).
 	static void apply_skin(const std::vector<SkinVertex> &p_skin, const std::vector<Transform3D> &p_bone_globals, std::vector<RenderingServer3D::Vertex> &r_vertices);
 };

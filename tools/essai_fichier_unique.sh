@@ -2,14 +2,14 @@
 # Vérifie l'éditeur distribué en un seul fichier : seul dans un dossier vide, il doit exporter
 # le jeu d'exemple, puis le jeu Linux exporté, déplacé seul ailleurs, doit tourner.
 #
-#   tools/essai_fichier_unique.sh <éditeur Linux en un seul fichier> [web] [windows]
+#   tools/essai_fichier_unique.sh <éditeur Linux en un seul fichier> [web] [windows] [android]
 #
-# « web » et « windows » : exporte aussi pour ces systèmes (leurs modèles doivent être
+# « web », « windows » et « android » : exporte aussi pour ces systèmes (leurs modèles doivent être
 # incorporés à l'éditeur).
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-	echo "Usage : $0 <éditeur Linux en un seul fichier> [web] [windows]" >&2
+	echo "Usage : $0 <éditeur Linux en un seul fichier> [web] [windows] [android]" >&2
 	exit 2
 fi
 systemes="${*:2}"
@@ -35,6 +35,7 @@ export_path="$2"
 [preset.$numero.options]
 
 binary_format/embed_pck=true
+${3:-}
 
 PRESETS
 	numero=$((numero + 1))
@@ -42,6 +43,7 @@ PRESETS
 prereglage "Linux" "export/linux/plateforme.x86_64"
 case " $systemes " in *" web "*) prereglage "Web" "export/web/plateforme.html" ;; esac
 case " $systemes " in *" windows "*) prereglage "Windows Desktop" "export/windows/plateforme.exe" ;; esac
+case " $systemes " in *" android "*) prereglage "Android" "export/android/plateforme.apk" 'application/bundle_identifier="org.metoushela.essai.plateforme"' ;; esac
 
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
 # Dossier de préférences neuf : les modèles sont extraits de l'éditeur, pas retrouvés ailleurs.
@@ -60,6 +62,16 @@ case " $systemes " in *" web "*)
 esac
 case " $systemes " in *" windows "*)
 	test -s "$essai/jeu/export/windows/plateforme.exe"
+	;;
+esac
+# Paquet Android : archive intacte, jeu et signature (bloc « APK Sig Block 42 ») présents.
+case " $systemes " in *" android "*)
+	test -s "$essai/jeu/export/android/plateforme.apk"
+	unzip -tq "$essai/jeu/export/android/plateforme.apk"
+	unzip -l "$essai/jeu/export/android/plateforme.apk" | grep -q "assets/jeu.pck"
+	grep -aq "APK Sig Block 42" "$essai/jeu/export/android/plateforme.apk"
+	# L'identifiant du préréglage est bien dans le manifeste binaire (UTF-16).
+	unzip -p "$essai/jeu/export/android/plateforme.apk" AndroidManifest.xml | tr -d '\000' | grep -aq "org.metoushela.essai.plateforme"
 	;;
 esac
 # Le jeu exporté est déplacé seul dans un autre dossier, puis lancé.

@@ -17,7 +17,16 @@ void MeshInstance3D::_update_instance() {
 	}
 	RS3D->instance_set_mesh(instance, mesh.is_valid() ? mesh->get_rid() : RID());
 	_update_skin(true);
-	RS3D->instance_set_material(instance, material_override.is_valid() ? material_override->get_rid() : RID());
+	// Matériau : celui du nœud, sinon celui que le fichier du maillage a fourni (texture d'un .glb).
+	RID material_rid;
+	if (material_override.is_valid()) {
+		material_rid = material_override->get_rid();
+	} else if (ArrayMesh *own = Object::cast_to<ArrayMesh>(mesh.ptr())) {
+		if (Material *mesh_material = Object::cast_to<Material>(own->get_material().ptr())) {
+			material_rid = mesh_material->get_rid();
+		}
+	}
+	RS3D->instance_set_material(instance, material_rid);
 	RS3D->instance_set_cast_shadows(instance, cast_shadow);
 	RS3D->instance_set_transform(instance, get_global_transform());
 	RS3D->instance_set_visible(instance, is_visible_in_tree());
@@ -33,6 +42,9 @@ void MeshInstance3D::_update_skin(bool p_force) {
 	if (!skinned) {
 		skin_skeleton = 0;
 		return;
+	}
+	if (!p_force && !is_visible_in_tree()) {
+		return; // caché : rien à déformer, le calcul reprendra à la prochaine image visible
 	}
 	if (!p_force && skin_skeleton == skeleton->get_instance_id() && skin_version == skeleton->get_pose_version()) {
 		return;

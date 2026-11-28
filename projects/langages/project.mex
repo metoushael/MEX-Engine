@@ -1,0 +1,19 @@
+; Projet d'exemple MEX : le même script écrit en Lua, JavaScript, Python et C#.
+; MEX lance les outils installés sur l'ordinateur (Aide > Langages de script) :
+; une pièce dont l'outil manque reste immobile, et la sortie dit quoi installer.
+
+[application]
+name = "Quatre langages"
+main_scene = "res://principal.scn"
+
+[display]
+width = 640
+height = 360
+
+[rendering]
+clear_color = Color(0.13, 0.15, 0.2, 1)
+texture_filter = "nearest"
+
+[input]
+gauche = ["Left", "A", "JoyDpadLeft", "JoyLeftX-"]
+droite = ["Right", "D", "JoyDpadRight", "JoyLeftX+"]

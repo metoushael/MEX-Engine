@@ -22,6 +22,7 @@ var evenements_manette = 0
 var bouton_tactile
 var stick_tactile
 var signaux_tactiles = 0
+var squelette_fondu
 
 func verifier(nom, condition):
 	if condition:
@@ -126,6 +127,21 @@ func essai_gltf():
 	instance.mesh = binaire
 	add_child(instance)
 	instance.queue_free()
+	# Texture intégrée au fichier : elle devient le matériau du maillage.
+	var peint = load("res://peint.glb")
+	verifier("glTF : deux matériaux réunis en un maillage", peint != null and peint.get_vertex_count() == 7 and peint.get_triangle_count() == 3)
+	var matiere = peint.get_material() if peint != null else null
+	verifier("glTF : texture intégrée lue", matiere != null and matiere.albedo_texture != null and matiere.albedo_texture.get_width() == 2 and matiere.albedo_texture.get_height() == 2)
+	var peint2 = load("res://peint2.glb")
+	verifier("glTF : même image, même matériau pour deux fichiers", peint2 != null and matiere != null and peint2.get_material() == matiere and abs(peint2.get_aabb_size().x - 3.0) < 0.001)
+	verifier("glTF : sans texture, pas de matériau imposé", binaire.get_material() == null)
+	var remplace = StandardMaterial3D.new()
+	var peinte = MeshInstance3D.new()
+	peinte.mesh = peint
+	peinte.material_override = remplace
+	add_child(peinte)
+	verifier("glTF : material_override reste prioritaire", peinte.material_override == remplace and peint.get_material() == matiere)
+	peinte.queue_free()
 
 func proche(a, b):
 	return (a - b).length() < 0.001
@@ -168,7 +184,33 @@ func essai_squelette():
 	fait_main.set_bone_parent(a, b)
 	verifier("squelette : boucle de parents refusée", fait_main.get_bone_parent(a) == -1)
 	fait_main.free()
+	# Attache d'os : un nœud qui suit un os, pour tenir une arme ou un chapeau.
+	squelette.play("Plier")
+	squelette.seek(1.0)
+	var attache = BoneAttachment3D.new()
+	squelette.add_child(attache)
+	attache.bone_name = "Bout"
+	var objet = Node3D.new()
+	objet.position = Vector3(0, 0.5, 0)
+	attache.add_child(objet)
+	verifier("attache d'os : placée sur l'os", proche(attache.position, squelette.get_bone_global_position(bout)) and proche(attache.position, Vector3(-1, 1, 0)))
+	verifier("attache d'os : l'enfant suit, tourné avec l'os", proche(objet.global_position, Vector3(-1.5, 1, 0)))
+	attache.bone_name = "AvantBras"
+	verifier("attache d'os : changement d'os", proche(attache.position, squelette.get_bone_global_position(1)))
+	attache.bone_name = "Inconnu"
+	verifier("attache d'os : os inconnu, le nœud ne bouge plus", proche(attache.position, squelette.get_bone_global_position(1)))
+	squelette.stop()
 	squelette.queue_free()
+	# Fondu entre deux animations : on part de la pose du moment.
+	squelette_fondu = Skeleton3D.new()
+	add_child(squelette_fondu)
+	squelette_fondu.source = "res://bras.glb"
+	squelette_fondu.play("Plier")
+	squelette_fondu.seek(1.0)
+	squelette_fondu.speed_scale = 0.0001
+	squelette_fondu.blend_time = 0.2
+	squelette_fondu.play("Plier")
+	verifier("squelette : le fondu part de la pose en cours", proche(squelette_fondu.get_bone_global_position(bout), Vector3(-1, 1, 0)))
 
 func essai_maths():
 	verifier("maths : ease", abs(ease(0.5, 2.0) - 0.25) < 0.0001 and abs(ease(0.5, 0.5) - 0.75) < 0.0001 and abs(ease(0.25, -2.0) - 0.125) < 0.0001)
@@ -750,6 +792,12 @@ func _process(delta):
 		essai_reseau_fin()
 	if images == 24:
 		verifier("réseau : réponse puis fermeture détectée", reseau.client.get_data() == "réponse" and reseau.client.get_status() == StreamPeerTCP.STATUS_NONE)
+	if images == 4:
+		var en_route = squelette_fondu.get_bone_global_position(squelette_fondu.find_bone("Bout"))
+		verifier("squelette : fondu en cours, pose intermédiaire", en_route.x < -0.02 and en_route.x > -0.98)
+	if images == 36:
+		verifier("squelette : fondu terminé, pose de la nouvelle animation", (squelette_fondu.get_bone_global_position(squelette_fondu.find_bone("Bout")) - Vector3(0, 2, 0)).length() < 0.01)
+		squelette_fondu.queue_free()
 	if images == 39:
 		verifier("tween : avance avec l'arbre de scène", cible_libre.position.x == 10 and fins == 2 and not tween_libre.is_valid())
 	if images == 26:

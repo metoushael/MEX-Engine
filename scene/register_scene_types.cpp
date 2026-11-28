@@ -179,6 +179,7 @@ void register_scene_types() {
 	GDREGISTER_CLASS(AudioStreamPlayer3D);
 	GDREGISTER_CLASS(AudioListener3D);
 	GDREGISTER_CLASS(Skeleton3D);
+	GDREGISTER_CLASS(BoneAttachment3D);
 	GDREGISTER_ABSTRACT_CLASS(AudioServer);
 
 	ResourceLoader::add_loader(new ResourceFormatLoaderTexture);
@@ -193,5 +194,6 @@ void register_scene_types() {
 
 void unregister_scene_types() {
 	SceneTree::flush_delete_queue();
+	gltf_clear_cache();
 	Font::free_default();
 }

@@ -84,7 +84,7 @@ String _extension(const String &p_path) {
 }
 
 bool _is_text_extension(const String &p_extension) {
-	static const char *const ALLOWED[] = { "mx", "scn", "res", "md", "txt", "csv", "cfg", "json", "shader", "mexignore", "gitignore" };
+	static const char *const ALLOWED[] = { "mx", "lua", "js", "py", "cs", "scn", "res", "md", "txt", "csv", "cfg", "json", "shader", "mexignore", "gitignore" };
 	for (const char *allowed : ALLOWED) {
 		if (p_extension == allowed) {
 			return true;
@@ -346,22 +346,13 @@ void EditorAgentTools::refresh_editor(EditorAgent *p_agent, const String &p_path
 	EditorNode *editor = p_agent->editor;
 	editor->_scan_filesystem();
 	// Script ouvert dans l'éditeur de code : on montre le nouveau texte.
-	if (!editor->script_path.empty() && (p_path.empty() || p_path == editor->script_path)) {
-		Error err = OK;
-		const String text = FileAccess::get_file_as_string(editor->script_path, &err);
-		if (err == OK) {
-			editor->script_text = text;
-			editor->script_dirty = false;
-			editor->script_error.clear();
-			editor->script_error_line = 0;
-			editor->script_last_length = (int)text.size();
-			editor->script_mtime = FileAccess::get_modified_time(editor->script_path);
-		}
-	}
+	editor->_reload_script_from_disk(p_path);
+	editor->script_error.clear();
+	editor->script_error_line = 0;
 	// Scène ouverte : rechargée si elle a changé, ou si un de ses scripts ou sous-scènes a changé.
 	if (!editor->scene_path.empty() && !editor->game.is_running()) {
 		const String extension = _extension(p_path);
-		if (p_path.empty() || p_path == editor->scene_path || extension == "mx" || extension == "scn" || extension == "png") {
+		if (p_path.empty() || p_path == editor->scene_path || extension == "mx" || Pont::find_language(extension) >= 0 || extension == "scn" || extension == "png") {
 			if (FileAccess::exists(editor->scene_path)) {
 				editor->_open_scene(editor->scene_path);
 			}
@@ -728,7 +719,7 @@ bool EditorAgentTools::execute(EditorAgent *p_agent, const EditorAgent::ToolCall
 			p_agent->run_console_start = editor->pref_clear_output_on_run ? 0 : (int)editor->console_lines.size();
 			p_agent->run_remaining = std::clamp(seconds, 0.5, 20.0);
 			p_agent->run_started_game = true;
-			editor->_play(scene);
+			editor->_play(scene, true);
 			if (editor->game.is_running()) {
 				return false;
 			}

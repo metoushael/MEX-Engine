@@ -105,6 +105,9 @@ public:
 	void init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_size);
 	void finish();
 	bool is_available() const;
+	// Vrai sous OpenGL ES 2 / WebGL (navigateur, Android) : la 3D fonctionne, mais pas les
+	// shaders et lumières 2D, écrits en GLSL 1.20 pour OpenGL 2.1.
+	bool is_gles() const;
 	String get_driver_info() const;
 
 	// --- Textures 3D (mipmaps, répétition) ---

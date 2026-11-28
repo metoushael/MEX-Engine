@@ -78,7 +78,12 @@ void EditorNode::_draw_monitor_dock() {
 	}
 	ImGui::SameLine();
 	ImGui::AlignTextToFramePadding();
-	ImGui::TextDisabled("%s", game.is_running() ? "Jeu en cours : les mesures « Jeu » sont actives." : "Lancez le jeu (F5) pour mesurer sa simulation et son rendu.");
+	if (game_process) {
+		// Le jeu tourne dans un autre programme : ses mesures ne sont pas visibles d'ici.
+		ImGui::TextDisabled("Le jeu tourne dans sa propre fenêtre : pour le mesurer ici, lancez-le dans le panneau « Jeu » (Éditeur > Préférences).");
+	} else {
+		ImGui::TextDisabled("%s", game.is_running() ? "Jeu en cours : les mesures « Jeu » sont actives." : "Lancez le jeu (F5) pour mesurer sa simulation et son rendu.");
+	}
 
 	ImGui::BeginChild("##monitors");
 	const ImGuiStyle &style = ImGui::GetStyle();

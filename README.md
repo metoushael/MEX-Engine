@@ -11,11 +11,18 @@
 et son langage de script, **MexScript**. Son architecture s'inspire de celle de Godot :
 objets réfléchis (`Object` / `ClassDB`), `Variant`, arbre de nœuds, serveurs de rendu et de
 physique, ressources, scènes au format texte, langage de script intégré, éditeur visuel,
-animation, interface de jeu à ancres et conteneurs, export de jeux autonomes.
+animation, interface de jeu à ancres et conteneurs, export de jeux autonomes. Les scripts
+s'écrivent aussi en **Lua, JavaScript, Python et C#**, avec les outils installés sur
+l'ordinateur.
 
 ![Éditeur, vue 3D](docs/editeur3d.png)
 ![Gestionnaire de projets](docs/gestionnaire.png)
 ![Éditeur, vue 2D](docs/editeur.png)
+
+Pour commencer : le [tutoriel « votre premier jeu »](docs/tutoriel.md), dix minutes avec des
+captures d'écran, puis le [guide de MexScript](docs/mexscript.md) ou celui des
+[autres langages](docs/langages.md). Ces textes et ce
+manuel sont aussi [dans l'éditeur](#documentation-intégrée) : touche `F1`.
 
 ## Télécharger
 
@@ -130,7 +137,7 @@ Options CMake :
 | `MEX_VENDORED_SDL` | `OFF` | Télécharge SDL2 2.32.10 et la lie statiquement : l'exécutable ne dépend plus d'une SDL2 installée. Sous Linux, `libsdl2-dev` reste utile pour les en-têtes de X11, Wayland et de l'audio. |
 | `MEX_STATIC_RUNTIME` | `OFF` | GCC et MinGW : lie statiquement les bibliothèques du compilateur. Sous Windows, aucune DLL n'accompagne alors l'exécutable. |
 | `MEX_WINDOWS_GUI` | `ON` | Windows : pas de fenêtre de console. Les messages restent visibles quand le programme est lancé depuis un terminal. |
-| `MEX_VERSION` | vide | Numéro de version affiché par `mex --version`. Vide : celui de `project()` dans `CMakeLists.txt` (0.11.2). |
+| `MEX_VERSION` | vide | Numéro de version affiché par `mex --version`. Vide : celui de `project()` dans `CMakeLists.txt` (0.16.0). |
 | `MEX_SANITIZE` | `OFF` | AddressSanitizer et UBSan (GCC / Clang). |
 
 > Ce qui a été essayé : la compilation sous Linux avec GCC 14 et avec Clang 19 (libc++) ;
@@ -149,6 +156,7 @@ mex                                    # gestionnaire de projets, puis éditeur
 mex -e --path projects/plateforme      # ouvre le projet d'exemple dans l'éditeur
 mex --path projects/plateforme         # lance le jeu
 mex --path projects/demo3d             # lance la démonstration 3D
+mex --path projects/fps                # lance « La Crypte », le jeu de tir à la première personne
 ```
 
 | Option | Rôle |
@@ -178,8 +186,8 @@ de l'éditeur** : il démarre l'éditeur dans le terminal, y affiche ses message
 scripts, erreurs, résultat d'un export) et rend son code de retour.
 
 ```bat
-mex-v0.11.2-windows-x86_64.console.exe --path mon_projet --export "*"
-mex-v0.11.2-windows-x86_64.console.exe --version
+mex-v0.16.0-windows-x86_64.console.exe --path mon_projet --export "*"
+mex-v0.16.0-windows-x86_64.console.exe --version
 ```
 
 Le lanceur cherche l'éditeur qui porte le même nom que lui sans `.console` : renommez les
@@ -248,6 +256,9 @@ d'affichage.
 
 ## Premiers pas
 
+Pour créer un jeu en partant de zéro, suivez le [tutoriel](docs/tutoriel.md). Pour
+découvrir MEX sur un jeu déjà fait :
+
 1. Ouvrez le projet d'exemple dans l'éditeur. Depuis une archive téléchargée :
    `./mex -e --path projects/plateforme` (sous Windows, dans un terminal ouvert dans le
    dossier : `mex.exe -e --path projects\plateforme`). Après une compilation, l'exécutable
@@ -260,7 +271,8 @@ d'affichage.
    montre un aperçu.
 5. Pour la 3D, ouvrez l'autre exemple : `./mex -e --path projects/demo3d`. Le bouton droit
    de la souris fait tourner la vue ; cliquez sur un objet puis tirez une flèche du
-   manipulateur pour le déplacer. **F5** lance la démonstration.
+   manipulateur pour le déplacer. **F5** lance la démonstration. Pour voir un jeu 3D
+   complet, avec des personnages animés : `./mex --path projects/fps`.
 6. Pour créer votre propre jeu, lancez `mex` sans argument : dans le gestionnaire de
    projets, cliquez sur *Créer*, choisissez un nom, un dossier et un modèle de départ
    (projet vide, jeu 2D ou jeu 3D), puis *Créer et modifier*.
@@ -307,14 +319,147 @@ ouverte, pause, arrêt).
 | Vue 3D | Le même dock, qui passe en 3D quand un nœud 3D est sélectionné (boutons *2D* / *3D* de la barre du haut pour forcer). Voir ci-dessous |
 | Inspecteur | Propriétés, variables exportées des scripts, signaux et groupes ; aperçu des textures, des maillages et des matériaux |
 | Fichiers | Fichiers du projet, en arborescence ou en grille de miniatures ; filtre, double-clic pour ouvrir, glisser vers la vue ou l'inspecteur |
-| Script | Éditeur de texte avec indentation automatique et vérification à l'enregistrement |
-| Jeu | Le jeu en cours d'exécution (F5 : projet, F6 : scène courante, F8 : arrêter) |
+| Script | Éditeur de code à onglets : coloration, thèmes, complétion, erreurs signalées pendant la saisie avec leurs corrections, mise en forme. Voir [Éditeur de code](#éditeur-de-code) |
+| Jeu | Le jeu en cours d'exécution quand il est lancé dans l'éditeur ; sinon, l'état du jeu lancé dans sa propre fenêtre (F5 : projet, F6 : scène courante, F8 : arrêter) |
 | Sortie | Messages, avertissements et erreurs |
 | Moniteur | Courbes en temps réel : images par seconde, durée d'une image, coût de la simulation et du rendu du jeu, éléments 2D, appels de dessin et triangles 3D, nœuds, objets en mémoire |
 | Animation | Animations du `AnimationPlayer` ou de l'`AnimatedSprite2D` sélectionné |
 
 Ctrl+S enregistre, Ctrl+Z annule, Ctrl+Y rétablit. Les touches des actions se règlent dans
 *Projet > Paramètres du projet > Contrôles*. *Projet > Exporter le jeu...* produit un jeu autonome.
+
+### Lancer le jeu : sa propre fenêtre ou le panneau « Jeu »
+
+Depuis la version 0.16, **F5 lance le jeu dans sa propre fenêtre**, à côté de l'éditeur : un
+second processus MEX, qui tourne comme le jeu une fois exporté. Ses messages arrivent dans
+*Sortie*, F8 l'arrête, et il s'arrête avec l'éditeur. *Éditeur > Préférences > Fenêtre du
+jeu* règle cette fenêtre :
+
+| Réglage | Choix |
+| --- | --- |
+| Le jeu se lance | *Dans sa propre fenêtre* (au départ) ou *Dans le panneau « Jeu » de l'éditeur* |
+| Taille | Celle du projet, ou personnalisée (largeur × hauteur, avec une liste de tailles courantes) |
+| Mode | Fenêtrée, agrandie ou plein écran |
+| Position | Au centre de l'écran, en haut à gauche, ou personnalisée (X, Y) |
+| Toujours au-dessus des autres fenêtres | La fenêtre du jeu reste au-dessus de l'éditeur |
+| Afficher l'écran de démarrage | Décochée : le jeu lancé depuis l'éditeur démarre tout de suite (le jeu exporté suit le réglage du projet) |
+
+La **pause** de la barre du haut, le **moniteur** et le **profileur** mesurent le jeu
+affiché dans l'éditeur : ils demandent le mode *Dans le panneau « Jeu »*. MEX Agent lance
+toujours le jeu dans l'éditeur, pour en lire la sortie et l'arrêter lui-même.
+
+En ligne de commande, `mex-jeu` (ou un jeu exporté) accepte les mêmes réglages :
+`--resolution 1280x720`, `--position 100,80`, `--windowed`, `--maximized`, `--fullscreen`,
+`--always-on-top`, `--sans-demarrage`.
+
+### Langue de l'éditeur
+
+*Éditeur > Langue* (ou *Préférences > Langue*) : français, anglais, espagnol, portugais,
+italien, danois, allemand et chinois simplifié. *Celle du système* suit la langue de
+l'ordinateur. Le changement est immédiat, sans redémarrage. Restent en français : les
+messages du panneau *Sortie*, la documentation intégrée et les pages de MexScript.
+
+Pour le chinois, l'éditeur complète sa police avec une police du système (Microsoft YaHei,
+SimHei ou SimSun sous Windows, PingFang sous macOS, Noto Sans CJK ou WenQuanYi sous Linux).
+Sans aucune de ces polices, les caractères chinois s'affichent comme des carrés.
+
+Chaque langue est un fichier texte de `editor/langues/` : une ligne par texte, le français,
+une tabulation, la traduction.
+
+```
+@code de
+@nom Deutsch
+Fichier	Datei
+Enregistrer la scène	Szene speichern
+%d erreur(s), %d avertissement(s)	%d Fehler, %d Warnung(en)
+```
+
+- Une traduction vide garde le texte français. `\n` et `\"` s'écrivent tels quels.
+- Les `%d`, `%s`... doivent être les mêmes et dans le même ordre que dans le français ;
+  sinon la ligne est ignorée.
+- `@police cjk` demande la police du système décrite ci-dessus.
+- **Ajouter une langue sans recompiler** : copiez `editor/langues/modele.txt` (tous les
+  textes, traductions vides) dans un dossier `langues` placé à côté de l'éditeur ou dans le
+  dossier de préférences, nommez-le par exemple `sw.txt`, remplissez `@code`, `@nom` et les
+  traductions. La langue apparaît dans le menu au lancement suivant.
+- Après une modification de l'éditeur, `python3 tools/extraire_textes.py --maj` relit le
+  code, régénère `modele.txt` et réordonne les fichiers de langue en gardant les
+  traductions ; `--etat` affiche le nombre de textes traduits par langue.
+
+### Importer des fichiers de l'ordinateur
+
+Le bouton **Importer** du dock *Fichiers* (ou *Projet > Importer des fichiers...*, ou le
+clic droit sur un dossier > *Importer depuis l'ordinateur...*) ouvre un
+explorateur de l'ordinateur : choisissez un ou plusieurs fichiers (Ctrl + clic pour en
+ajouter) ou un dossier entier, ils sont copiés dans le dossier du projet ouvert dans le
+dock. On peut aussi **glisser des fichiers** de l'explorateur du système sur la fenêtre de
+l'éditeur. Un modèle `.gltf` est copié avec ses fichiers `.bin` et ses images. Échap ou
+*Annuler* ferme la fenêtre.
+
+### Aperçu des modèles 3D
+
+Un **clic** sur un fichier `.glb`, `.gltf` ou `.obj` du dock *Fichiers* ouvre la fenêtre
+*Aperçu 3D* : le modèle (glisser pour le tourner, molette pour zoomer), ses propriétés
+(sommets, triangles, dimensions, texture, os) et, pour un personnage articulé, la liste de
+ses animations avec lecture, boucle et vitesse. **Glisser** le fichier dans la vue 3D
+l'ajoute à la scène, sans ouvrir l'aperçu.
+
+### Éditeur de code
+
+![Éditeur de code : complétion d'après la scène ouverte](docs/editeur_code.png)
+
+L'espace **Script** est un éditeur de code complet. Chaque fichier ouvert a son onglet (un
+point remplace la croix tant qu'il n'est pas enregistré, le nom passe en rouge s'il contient
+une erreur) ; clic du milieu ou Ctrl+W pour fermer.
+
+**Coloration et thèmes.** MexScript (`.mx`), Lua, JavaScript, Python, C#, JSON, Markdown,
+GLSL, C et C++ sont colorés ; les autres fichiers texte s'ouvrent sans couleurs.
+*Affichage > Thème de couleurs* propose quatorze thèmes : MEX Nuit, MEX Clair, Sombre+ et
+Clair+ (ceux de VS Code), Monokai, Dracula, One Dark, Nord, Tokyo Night, Gruvbox sombre,
+Solarized sombre et clair, GitHub clair, Contraste élevé. *Automatique* (le réglage de
+départ) suit le thème de l'éditeur. Numéros de ligne, mini-carte, pliage des blocs, retour à
+la ligne automatique, espaces visibles et taille du texte (Ctrl + molette, Ctrl +, Ctrl -)
+se règlent dans le même menu.
+
+**Complétion** (en tapant, ou Ctrl+Espace). Pour MexScript, les propositions dépendent de
+l'endroit : classes après `extends`, fonctions du moteur après `func` (`_ready():`,
+`_process(delta):`...), annotations après `@`, membres de l'objet après un point. Derrière
+`$Sprite.` ou une variable `@onready var sprite = $Sprite`, l'éditeur lit la classe du nœud
+dans la scène ouverte et ne propose que ses membres. Ailleurs : variables et fonctions du
+script, mots-clés, membres de la classe de base, fonctions intégrées. Pour les autres
+langages : mots-clés et mots déjà présents dans le fichier.
+
+![Erreurs signalées pendant la saisie, avec leurs corrections](docs/editeur_code_corrections.png)
+
+**Erreurs et corrections automatiques.** Un script MexScript est vérifié pendant la saisie :
+la faute est soulignée, son numéro de ligne est teinté, et la liste sous le texte l'explique
+(un clic y mène). Les fautes courantes ont une correction en un clic : bloc entre accolades
+`{ }`, deux-points oublié, point-virgule final, `function`/`def` au lieu de `func`,
+`let`/`local` au lieu de `var`, `else if`/`elseif`, `i++`, `True`/`None`/`nil`, `===`,
+commentaire `//`, indentation avec des espaces, nom de classe ou de fonction mal orthographié
+(« Vouliez-vous dire... »). Ctrl+. propose les corrections de la ligne du curseur, le clic
+droit aussi, et *Tout corriger* les applique toutes (Ctrl+Z annule). Un fichier JSON invalide
+est signalé de la même façon. Un script Lua, JavaScript, Python ou C# est vérifié **à
+l'enregistrement**, par l'outil du langage installé sur l'ordinateur : l'erreur est
+soulignée à sa ligne (voir [Lua, JavaScript, Python et C#](#lua-javascript-python-et-c)).
+
+**Mise en forme** (Maj+Alt+F, ou menu *Mise en forme*). MexScript : indentation en
+tabulations, espaces autour des opérateurs et après les virgules, deux espaces avant un
+commentaire de fin de ligne, deux lignes vides entre les fonctions. Le résultat est vérifié
+avant d'être appliqué : si le script mis en forme ne se compilait plus à l'identique, rien
+n'est changé. JSON : réécrit avec une indentation régulière. Le même menu règle ce qui se
+fait **à l'enregistrement** : nettoyer les fins de ligne (activé au départ), appliquer les
+corrections sûres, mettre en forme.
+
+**Édition.** Rechercher et remplacer (Ctrl+F, Ctrl+G pour l'occurrence suivante), aller à la
+ligne (Ctrl+Maj+G), commenter (Ctrl+/), déplacer la ligne (Alt+Haut, Alt+Bas), curseurs
+multiples (Ctrl+clic, Ctrl+D pour l'occurrence suivante du mot), parenthèses et guillemets
+fermés automatiquement, paires de parenthèses colorées, indentation automatique après une
+ligne terminée par « : ». Le survol d'un mot affiche son aide (signature d'une fonction,
+classe d'une propriété) ; F1 ouvre la référence de la classe sous le curseur.
+
+Un fichier modifié par un autre programme (ou par MEX Agent) est relu automatiquement s'il
+n'a pas de modification en cours dans l'éditeur.
 
 ### Barre de titre et taille de la fenêtre
 
@@ -405,9 +550,12 @@ préférences ; le bouton *Actualiser* les recalcule.
   du texte et l'arrondi des angles ;
 - la **barre de titre** : intégrée à l'éditeur ou celle du système ;
 - les aperçus de fichiers et la taille des miniatures ;
-- **script et jeu** : la taille du texte de l'éditeur de script (celle de l'interface, ou de
-  10 à 32 px), l'enregistrement de la scène et du script avant chaque lancement du jeu
-  (activé au départ), le vidage du panneau *Sortie* à chaque lancement ;
+- **script et jeu** : la taille du texte du code (celle de l'interface, ou de 10 à 32 px),
+  le thème du code, les numéros de ligne, la mini-carte, le pliage, la largeur d'une
+  tabulation, la complétion, la liste des problèmes, ce qui se fait à l'enregistrement
+  (nettoyage, corrections sûres, mise en forme), l'enregistrement de la scène et des scripts
+  avant chaque lancement du jeu (activé au départ), le vidage du panneau *Sortie* à chaque
+  lancement ;
 - **MEX Agent** : un bouton ouvre les réglages de connexion de l'assistant (voir
   [MEX Agent](#mex-agent)).
 
@@ -432,14 +580,27 @@ Dans la vue 3D :
 
 | Action | Commande |
 | --- | --- |
-| Tourner autour de la scène | Bouton droit ou bouton du milieu |
+| Tourner autour de la scène | Bouton droit ou bouton du milieu, ou glisser dans le repère d'orientation |
 | Déplacer la vue | Maj + bouton droit ou du milieu |
 | Zoomer | Molette |
 | Sélectionner | Clic gauche |
 | Déplacer / pivoter / mettre à l'échelle | Q / E / R, puis tirer une poignée du manipulateur (rouge : X, vert : Y, bleu : Z) |
 | Centrer sur la sélection | F |
-| Vues de face, de droite, de dessus | 1, 3, 7 du pavé numérique, ou menu *Vue* |
+| Vues de face, de droite, de dessus | 1, 3, 7 du pavé numérique, menu *Vue*, ou clic sur un axe du repère |
+| Vues arrière, de gauche, de dessous | Ctrl + 1, 3, 7 du pavé numérique, menu *Vue*, ou clic sur un axe du repère |
 | Perspective / orthogonale | 5 du pavé numérique, ou menu *Vue* |
+
+Le **repère d'orientation**, en haut à droite de la vue, se manipule comme celui de Godot :
+
+- un **clic sur une pastille** place la caméra de ce côté : X (droite), Y (dessus), Z (face),
+  et les pastilles sombres pour les côtés opposés (gauche, dessous, arrière). Un second clic
+  sur la pastille qui fait face donne la vue opposée ;
+- **glisser** dans le disque fait tourner la vue autour de la scène ;
+- la légende, en bas de la vue, dit ce que fera le clic et donne le nom de la vue (*Dessus*,
+  *Face*...).
+
+Une vue alignée passe en projection orthogonale ; dès que la vue tourne, la perspective
+revient. Un choix fait dans le menu *Vue* (ou avec le 5) est conservé.
 
 *Local* aligne le manipulateur sur le nœud plutôt que sur le monde, *Aimant* arrondit les
 déplacements au pas indiqué ; Ctrl pendant une rotation l'arrondit à 15°. Les formes de
@@ -448,8 +609,9 @@ collision, les caméras et les lumières sont dessinées en fil de fer. Un fichi
 
 ## Paramètres du projet
 
-*Projet > Paramètres du projet...* règle ce qui est enregistré dans `project.mex`. Trois
-onglets : *Général*, *Chargement automatique*, *Contrôles*.
+*Projet > Paramètres du projet...* règle ce qui est enregistré dans `project.mex`. Six
+onglets : *Général*, *Démarrage*, *Mobile*, *Personnalisés*, *Chargement automatique*,
+*Contrôles*. Chaque changement est enregistré aussitôt.
 
 | Réglage (onglet *Général*) | Clé dans `project.mex` | Rôle |
 | --- | --- | --- |
@@ -462,6 +624,38 @@ onglets : *Général*, *Chargement automatique*, *Contrôles*.
 | Images par seconde au plus | `display/max_fps` | `0` : pas de limite (la synchronisation verticale règle la cadence) |
 | Gravité et autres réglages de physique | `physics/...` | |
 | Simuler l'écran tactile avec la souris, un toucher agit aussi comme un clic | `input_devices/pointing/...` | Voir [Écran tactile](#écran-tactile) |
+
+### Écran de démarrage
+
+Un jeu MEX s'ouvre sur un écran de démarrage : le logo de MEX au centre, sur fond sombre.
+L'onglet *Démarrage* le règle ou le retire.
+
+| Réglage | Clé dans `project.mex` | Rôle |
+| --- | --- | --- |
+| Afficher l'écran de démarrage | `application/boot_splash/show` (`true`) | Décochée : le jeu commence tout de suite |
+| Image | `application/boot_splash/image` (vide) | Votre image, par exemple `res://demarrage.png` ; vide : le logo de MEX |
+| Couleur du fond | `application/boot_splash/bg_color` | |
+| Durée minimale | `application/boot_splash/minimum_display_time` (1200 ms) | L'écran reste au moins ce temps, même si le jeu est déjà chargé |
+
+### Mobile
+
+L'onglet *Mobile* réunit ce qui concerne les téléphones et les tablettes.
+
+| Réglage | Clé dans `project.mex` | Rôle |
+| --- | --- | --- |
+| Orientation | `mobile/orientation` (`landscape`) | `landscape`, `portrait`, `sensor_landscape`, `sensor_portrait` (dans les deux sens) ou `sensor` (suit l'appareil) |
+| Garder l'écran allumé | `mobile/keep_screen_on` (`true`) | L'écran ne se met pas en veille pendant le jeu |
+| Plein écran immersif | `mobile/immersive` (`true`) | Masque les barres du système |
+| Simuler l'écran tactile avec la souris | `input_devices/pointing/emulate_touch_from_mouse` | Pour essayer les commandes tactiles sur un ordinateur |
+| Commandes tactiles à l'écran | `mobile/touch_controls/...` | Voir [Commandes tactiles intégrées](#commandes-tactiles-intégrées) |
+
+### Paramètres personnalisés
+
+L'onglet *Personnalisés* ajoute vos propres réglages à `project.mex` : un nom avec une
+section (`jeu/vitesse_du_joueur`), un type (texte, nombre entier, nombre décimal, oui / non,
+couleur) et une valeur.
+Un script les lit avec `ProjectSettings.get_setting("jeu/vitesse_du_joueur")`. Pratique
+pour régler un jeu (difficulté, vitesse, vies) sans toucher aux scripts.
 
 ### Chargements automatiques
 
@@ -482,8 +676,8 @@ Partie.score += 1
 get_tree().change_scene_to_file("res://niveau2.scn")   # Partie.score est conservé
 ```
 
-L'onglet *Chargement automatique* liste les entrées, en ajoute (un nom, puis un fichier `.mx`
-ou `.scn` du projet) et en retire. Dans `project.mex` :
+L'onglet *Chargement automatique* liste les entrées, en ajoute (un nom, puis un fichier `.mx`,
+`.lua`, `.js`, `.py`, `.cs` ou `.scn` du projet) et en retire. Dans `project.mex` :
 
 ```ini
 [autoload]
@@ -494,6 +688,38 @@ Le nœud est ajouté sous la racine (`/root/Partie`), avant la scène. Un nom d�
 classe ou un objet du moteur (`Input`, `Node`...) est refusé, avec un message dans la sortie.
 
 ## Projets d'exemple
+
+`projects/fps` est **« La Crypte »**, un jeu de tir à la première personne complet : cinq
+vagues de squelettes à repousser à l'arbalète dans une crypte éclairée aux torches.
+
+![La Crypte](docs/crypte.png)
+
+- les personnages, les armes et le décor sont de vrais modèles 3D animés, pris dans des packs
+  libres (KayKit de Kay Lousberg, licence CC0) : quatre squelettes de 41 os et 23 animations
+  chacun, 41 pièces de donjon ; les sons viennent de packs CC0 (Kenney, artisticdude).
+  `CREDITS.md` donne les sources, `licences/` les textes d'origine ;
+- `ennemi.scn` montre le montage d'un personnage : un `Skeleton3D` (`source`, `blend_time`),
+  son `MeshInstance3D`, et deux `BoneAttachment3D` qui lui mettent une arme et un bouclier
+  dans les mains. `ennemi.mx` en fait cinq adversaires (sbire, voleur, guerrier, mage qui
+  lance des boules de feu, seigneur géant) : poursuite, contournement des obstacles,
+  attaque, recul sous les coups, mort ;
+- `joueur.mx` : déplacement et course, saut, visée à la souris, arbalète qui
+  se balance, recule et se recharge, tir par `RayCast3D` avec coup à la tête ;
+- `principal.mx` construit la salle à partir d'un plan écrit en texte (une lettre par case),
+  gère les vagues, les étincelles, les torches qui vacillent, les potions, le score, l'écran
+  titre et les écrans de fin ;
+- `project.mex` règle les [commandes tactiles](#commandes-tactiles-intégrées) : manette de
+  gauche pour marcher, manette de droite pour regarder, A pour tirer, B pour sauter (et
+  rejouer), X pour recharger, Y pour courir. `export_presets.cfg` contient quatre
+  préréglages prêts à l'emploi : Windows, Linux, Android et Web.
+
+Touches : ZQSD ou WASD pour bouger, souris pour viser, clic gauche pour tirer, R pour
+recharger, Maj pour courir, Espace pour sauter, Entrée pour rejouer, Échap pour quitter.
+F8 foudroie les squelettes présents : pratique pour visiter les cinq vagues.
+
+Le projet contient deux préréglages d'export (`export_presets.cfg`) : *Projet > Exporter le
+jeu...* puis **Tout exporter** donne `export/windows/LaCrypte.exe` et
+`export/linux/LaCrypte.x86_64`, chacun en un seul fichier d'environ 20 Mo.
 
 `projects/demo3d` est une démonstration 3D à la troisième personne :
 
@@ -507,6 +733,11 @@ classe ou un objet du moteur (`Input`, `Node`...) est refusé, avec un message d
 - `piece.scn` : des pièces (`Area3D`) à ramasser.
 
 ![Démo 3D](docs/jeu3d.png)
+
+`projects/langages` montre le même script écrit en Lua, JavaScript, Python et C# : quatre
+pièces qui montent et descendent, chacune pilotée par un langage, avec des variables
+exportées, un minuteur créé par le script et son signal. Une pièce dont l'outil n'est pas
+installé reste immobile, et la sortie dit quoi installer.
 
 `projects/plateforme` est un petit jeu de plateforme 2D :
 
@@ -745,7 +976,27 @@ En script, les événements arrivent dans `_input(event)` :
 
 `Input.is_touchscreen_available()` dit si un écran tactile est présent.
 
-Deux réglages du projet (onglet *Général*, *Écran tactile*) :
+### Commandes tactiles intégrées
+
+Depuis la version 0.16, aucun nœud n'est nécessaire : *Paramètres du projet > Mobile >
+Commandes tactiles à l'écran* dessine par-dessus le jeu deux manettes et quatre boutons (A,
+B, X, Y), que l'on place en les glissant dans l'aperçu de l'onglet.
+
+- **Affichage** (`mobile/touch_controls/show`) : `auto` (sur écran tactile seulement, au
+  départ), `always` (aussi sur ordinateur) ou `never`.
+- **Opacité** (`mobile/touch_controls/opacity`, 0,55).
+- Chaque **manette** (`left_stick`, `right_stick`) a un rôle : *Déplacement* (quatre
+  actions du projet, avec une force proportionnelle à l'écart du doigt) ou *Regard* (elle
+  agit comme un mouvement de souris, pour tourner la caméra d'un jeu en vue subjective).
+- Chaque **bouton** (`button_a`, `button_b`, `button_c`, `button_d`, affichés A, B, X, Y)
+  presse une action du projet.
+- Deux boutons préparent l'ensemble : *Jeu de plateforme : manette + saut* et *Vue
+  subjective : deux manettes*.
+
+Comme ces commandes pressent des actions, le même script répond au clavier, à la manette et
+au doigt. Le jeu d'exemple *La Crypte* se joue ainsi sur un écran tactile.
+
+Deux réglages du projet (onglet *Mobile* et onglet *Général*, *Écran tactile*) :
 
 - **Simuler l'écran tactile avec la souris** (`emulate_touch_from_mouse`, désactivé au départ) :
   le clic gauche devient le doigt n° 0, pour essayer des commandes tactiles sur un
@@ -991,16 +1242,49 @@ bruts (ne mélangez pas les deux sur une même connexion).
 
 ## Documentation intégrée
 
-*Aide > Référence des classes* (ou `F1`) ouvre la documentation dans l'éditeur, sur la classe
-du nœud sélectionné. À gauche, l'arbre des classes et une recherche qui porte sur les noms
-de classes, de propriétés, de méthodes et de signaux. À droite, la page de la classe : ce
-qu'elle fait en une phrase, la chaîne d'héritage et les classes qui en héritent (cliquables),
-ses propriétés avec leur type et leurs valeurs possibles, ses méthodes, ses signaux et leurs
-arguments, ses constantes, puis les membres hérités, classe par classe.
+Toute la documentation est dans l'éditeur, depuis la version 0.13 : elle se lit sans
+connexion à Internet et correspond à la version utilisée. `F1`, le menu *Aide*, ou le bouton
+*Documentation* du gestionnaire de projets l'ouvrent.
 
-Ces listes sont lues dans le moteur en cours d'exécution : elles sont toujours à jour. En
-revanche, il n'y a pas encore de description rédigée pour chaque propriété et chaque
-méthode, ni le nom et le type des arguments des méthodes (seulement leur nombre).
+![La documentation dans l'éditeur](docs/documentation.png)
+
+Elle réunit cinq parties, listées à gauche :
+
+| Partie | Contenu | Source |
+| --- | --- | --- |
+| Tutoriel | Votre premier jeu, pas à pas, avec des captures d'écran | [`docs/tutoriel.md`](docs/tutoriel.md) |
+| Manuel | Ce document, une page par chapitre | `README.md` |
+| MexScript | Le langage de script, avec des exemples à copier | [`docs/mexscript.md`](docs/mexscript.md) |
+| Autres langages | Lua, JavaScript, Python et C# | [`docs/langages.md`](docs/langages.md) |
+| Classes | Chaque classe du moteur | lue dans le moteur en cours d'exécution |
+
+Ce sont les mêmes fichiers que ceux affichés sur GitHub : ils sont incorporés à
+l'exécutable à la compilation, avec leurs images, et l'éditeur reste un seul fichier.
+
+- **Recherche.** Le champ en haut à gauche cherche dans le texte de toutes les pages, sans
+  tenir compte des accents ni des majuscules, et dans les noms de classes, de propriétés,
+  de méthodes et de signaux. Chaque résultat montre un extrait.
+- **Navigation.** Les liens d'une page mènent à une autre page, à une classe ou, pour une
+  adresse web, au navigateur. Les flèches en haut (ou `Alt+Gauche` et `Alt+Droite`)
+  parcourent l'historique ; en bas de page, deux boutons mènent à la page précédente et à
+  la suivante.
+- **Images.** Un clic sur une capture l'affiche en grand ; un second clic ou `Échap` la
+  referme.
+- **Code.** Les exemples sont colorés comme dans l'éditeur de code ; quand la souris passe
+  sur un bloc, un bouton apparaît en haut à droite pour le copier. Un clic droit dans la
+  page copie tout son texte.
+- **`F1` selon l'endroit.** Sur un nom de classe dans un script : la page de cette classe.
+  Ailleurs dans l'éditeur de code : le guide de MexScript. Avec un nœud sélectionné : la
+  page de sa classe.
+
+La page d'une classe donne ce qu'elle fait en une phrase, les pages du manuel qui la
+citent, la chaîne d'héritage et les classes qui en héritent (cliquables), ses propriétés
+avec leur type et leurs valeurs possibles, ses méthodes avec le nom de leurs arguments et
+leurs valeurs par défaut, ses signaux, ses constantes, puis les membres hérités, classe par
+classe. Ces listes sont lues dans le moteur : elles sont toujours à jour.
+
+Ce qui manque encore : une description rédigée pour chaque propriété et chaque méthode, et
+le type des arguments des méthodes. La documentation n'existe qu'en français.
 
 ## MEX Agent
 
@@ -1051,6 +1335,15 @@ des champs libres** : les noms proposés au départ ne sont que des suggestions,
 ceux que publie votre fournisseur. Les réglages sont enregistrés dans `agent.cfg`, dans le
 dossier de données de l'utilisateur : la clé y est écrite en clair, sur votre machine
 seulement ; elle n'est jamais placée dans le projet.
+
+**Gemini.** À partir de Gemini 3, Google joint à chaque étape d'appels d'outils une
+« signature de réflexion » (`extra_content.google.thought_signature`) et refuse la requête
+suivante si elle ne revient pas (HTTP 400, *Function call is missing a thought_signature*).
+MEX Agent garde cette signature avec l'appel et la renvoie telle quelle, au seul modèle qui
+l'a écrite. Une étape venue d'un autre modèle ou d'un autre service (vous avez changé de
+modèle en cours de conversation) reçoit la valeur de remplacement prévue par Google. Derrière
+un relais dont l'adresse n'est pas celle de Google, le même refus fait repartir la requête
+avec cette valeur.
 
 ### Modèles locaux : LM Studio et Ollama
 
@@ -1140,14 +1433,15 @@ L'export suit le modèle de Godot : des **préréglages** enregistrés dans
 `export_presets.cfg` à la racine du projet (mêmes sections `[preset.N]` et
 `[preset.N.options]`), un **modèle d'export** par système (l'exécutable `mex-jeu`), et une
 archive `.pck` placée à côté de l'exécutable ou **incorporée** à celui-ci. Systèmes visés :
-Windows, Linux, macOS et le **web** (voir [Exporter pour le web](#exporter-pour-le-web)).
+Windows, Linux, macOS, le **web** (voir [Exporter pour le web](#exporter-pour-le-web)) et
+**Android** (voir [Exporter pour Android](#exporter-pour-android)).
 
 *Projet > Exporter le jeu...* ouvre la fenêtre : la liste des préréglages à gauche, les
 réglages de celui qui est choisi à droite.
 
 | Réglage | Rôle |
 | --- | --- |
-| Système | `Windows Desktop`, `Linux`, `macOS` ou `Web`, choisi à la création (*Ajouter...*) |
+| Système | `Windows Desktop`, `Linux`, `macOS`, `Web` ou `Android`, choisi à la création (*Ajouter...*) |
 | Exécutable à produire | Par défaut `export/windows/Jeu.exe`, `export/linux/Jeu.x86_64`, `export/macos/Jeu.app` ; relatif au projet ou chemin complet |
 | Incorporer l'archive à l'exécutable | Cochée : un seul fichier à distribuer. Décochée : `Jeu.exe` et `Jeu.pck`, à garder ensemble |
 | Fichiers à exclure / à inclure quand même | Listes séparées par des virgules, avec `*` et `?` : `*.psd, brouillons/*` |
@@ -1155,6 +1449,20 @@ réglages de celui qui est choisi à droite.
 | Identifiant du paquet (macOS) | `CFBundleIdentifier` du fichier `Info.plist`, par exemple `com.exemple.jeu` |
 
 **Exporter** produit le préréglage choisi, **Tout exporter** les produit tous.
+
+**Identité du jeu.** Chaque préréglage peut donner au jeu exporté son nom, sa version et son
+icône. Un champ vide prend la valeur des paramètres du projet (elle est indiquée en gris).
+
+| Réglage | Clé dans `[preset.N.options]` | Où cela se voit |
+| --- | --- | --- |
+| Nom du jeu | `application/product_name` | Titre de la fenêtre, nom de l'application (Android, macOS, propriétés du `.exe`, titre de la page web) |
+| Version | `application/file_version` | Propriétés du `.exe`, `Info.plist`, version du paquet Android |
+| Icône | `application/icon` | Image PNG du projet, carrée de préférence (256 px ou plus) : icône du `.exe`, `icon.icns` du paquet macOS, `Jeu.png` à côté de l'exécutable Linux, icône de la page web, icône de l'application Android |
+| Société ou auteur, droits d'auteur, description du fichier | `application/company_name`, `application/copyright`, `application/file_description` | Windows : clic droit > *Propriétés* > *Détails* ; macOS : `Info.plist` |
+
+Sous Windows, l'icône et ces renseignements sont inscrits dans le fichier `.exe` lui-même :
+l'Explorateur et la barre des tâches montrent votre icône, pas celle de MEX. L'éditeur le
+fait seul, sans outil extérieur, depuis n'importe quel système.
 
 Tout le projet est exporté, sauf : les fichiers et dossiers cachés (nom commençant par un
 point), le dossier `export/` et le dossier de destination, les archives `.pck`,
@@ -1213,6 +1521,7 @@ export/macos/Jeu.app/Contents/Info.plist
                      Contents/Resources/Jeu.pck
                      Contents/Resources/icon.icns   (icon.icns du projet, sinon celle de MEX)
 export/web/Jeu.html             tout dans la page : un seul fichier
+export/android/Jeu.apk          paquet signé, à copier sur le téléphone
 ```
 
 Au lancement, l'exécutable cherche ses données dans cet ordre : archive incorporée à la fin
@@ -1244,8 +1553,10 @@ et affiche « Le jeu est terminé ».
 
 Limites de l'export web :
 
-- **jeux 2D seulement** : le rendu 3D, les shaders 2D et les lumières 2D reposent sur
-  OpenGL 2.1, absent des navigateurs. Un jeu qui les utilise démarre, mais sans eux ;
+- **jeux 2D et 3D** depuis la version 0.16 : la 3D passe par WebGL (OpenGL ES 2). Les
+  **shaders 2D** restent absents (ils sont écrits pour OpenGL 2.1) : un jeu qui en utilise
+  démarre, mais sans eux. Les ombres 3D demandent l'extension `WEBGL_depth_texture`, présente
+  dans les navigateurs courants ; l'anticrénelage 3D (MSAA) n'est pas appliqué ;
 - pas de sockets TCP ou UDP ; pas de clavier virtuel sur téléphone pour `LineEdit` ;
 - la page est en français (« Chargement… ») et n'est pas personnalisable depuis l'éditeur ;
 - essayé dans Chromium sans écran (clavier, souris, toucher, affichage) ; le son n'a pas pu
@@ -1262,6 +1573,43 @@ cmake --build build-web          # produit build-web/bin/mex-jeu.js
 
 Placez `mex-jeu.js` dans `templates/web-wasm32/` à côté de l'éditeur, ou incorporez-le avec
 `--incorporer-modeles`.
+
+### Exporter pour Android
+
+Le préréglage **Android** produit un fichier `.apk` prêt à installer. Rien d'autre n'est
+nécessaire sur votre ordinateur : ni Android Studio, ni SDK, ni Java. L'éditeur part du
+modèle `mex-jeu.apk` (le moteur compilé pour les téléphones ARM 64 bits et 32 bits et pour
+x86-64), y ajoute le jeu, le nom, l'identifiant, la version et les icônes, puis signe le
+paquet lui-même (signature APK v2).
+
+| Réglage | Clé dans `[preset.N.options]` | Rôle |
+| --- | --- | --- |
+| Identifiant de l'application | `application/bundle_identifier` | Par exemple `com.monstudio.monjeu` : au moins deux parties séparées par des points, chacune commençant par une lettre ; lettres sans accent, chiffres et `_` seulement. **Unique et définitif** : Android s'en sert pour reconnaître les mises à jour. Obligatoire |
+| Numéro de version | `version/code` | Entier, à augmenter à chaque mise à jour : Android refuse d'installer un numéro plus petit par-dessus un jeu déjà installé |
+| Clé de signature (fichier `.pem`) | `keystore/release` | Vide : clé de mise au point de MEX. *Créer une clé...* fabrique la vôtre |
+
+L'orientation, l'écran allumé, le plein écran immersif et les commandes tactiles viennent
+de l'onglet [Mobile](#mobile) des paramètres du projet.
+
+**Signature.** Avec le champ vide, le paquet est signé avec la clé de mise au point de MEX,
+la même pour tout le monde : c'est suffisant pour essayer le jeu et le donner à des amis.
+Pour le publier, cliquez sur *Créer une clé...* : MEX fabrique une clé RSA de 2048 bits et
+son certificat, valable 30 ans, dans un fichier `.pem`. **Gardez ce fichier hors du dossier
+du projet et faites-en une copie** : sans lui, vous ne pourrez plus publier de mise à jour
+du même jeu. Un paquet signé avec une autre clé ne remplace pas le jeu installé ; il faut
+d'abord le désinstaller.
+
+**Installer.** Copiez le fichier `.apk` sur le téléphone (câble, carte mémoire, messagerie)
+et ouvrez-le ; Android demande d'autoriser l'installation depuis cette source. Il faut
+Android 7.0 ou plus récent.
+
+**Limites.** Le paquet convient à l'installation directe ; Google Play demande le format
+`.aab` et un niveau d'API cible récent, que MEX ne produit pas. Les scripts Lua, JavaScript,
+Python et C# ne fonctionnent pas sur Android (MexScript seulement). Le rendu passe par
+OpenGL ES 2. Voir aussi [Limites actuelles](#limites-actuelles).
+
+Le modèle `mex-jeu.apk` est compilé par `platform/android/construire_modele.sh` (SDK et NDK
+d'Android, JDK 11 ou 17 pour `javac`) ; les versions publiées le contiennent déjà.
 
 ### En ligne de commande
 
@@ -1282,15 +1630,16 @@ Aucune fenêtre n'est ouverte ; le code de retour est 0 si tout a été exporté
 - Le paquet macOS n'est ni signé ni notarié : au premier lancement, clic droit > *Ouvrir*,
   ou la commande `xattr` de la section [Télécharger](#télécharger). L'incorporation est
   désactivée pour macOS (elle invaliderait la signature de l'exécutable).
-- Par rapport à Godot, il manque : l'export **Android** et iOS, le rendu 3D dans l'export
-  web, le chiffrement de l'archive, la signature de code, le changement de l'icône et des
-  informations de version du `.exe`, les archives de correctifs et le choix des ressources
-  une à une.
-- **Android n'est pas pris en charge.** Un export Android demande le SDK et le NDK d'Android,
-  un projet Gradle, la signature du paquet, et un rendu OpenGL ES que le moteur n'a pas
-  encore pour la 3D ; rien de cela n'a pu être construit ni essayé. En attendant, un jeu 2D
-  exporté pour le web se joue dans le navigateur d'un téléphone Android, commandes tactiles
-  comprises.
+- Un jeu qui contient des scripts **Lua, JavaScript, Python ou C#** a besoin, chez le
+  joueur, des outils de ces langages (rien pour C# sous Windows) ; l'export le rappelle.
+  Ces scripts ne s'exécutent pas dans un export web.
+- Par rapport à Godot, il manque : l'export iOS, le format `.aab` de Google Play, le
+  chiffrement de l'archive, la signature de code Windows et macOS, les archives de
+  correctifs et le choix des ressources une à une.
+- **Android** : le paquet produit a été vérifié avec les outils d'Android (`apksigner`,
+  `zipalign`, `aapt2`), mais **n'a pas pu être lancé sur un téléphone** pendant le
+  développement. Si le jeu ne démarre pas ou si l'image est fausse sur votre appareil,
+  signalez le modèle du téléphone et sa version d'Android.
 
 ## La 3D
 
@@ -1350,9 +1699,24 @@ l'éditeur, on dépose le fichier dans la vue 3D. Sont lus : les triangles de to
 mailles de la scène, les transformations des nœuds, les normales (calculées si elles
 manquent), les coordonnées UV, les couleurs de sommet et la couleur de base de chaque
 matériau, reportée sur les sommets, ainsi que les peaux et les animations (voir
-ci-dessous). Ne sont pas lus : les textures, les matériaux en tant que tels (métal,
-rugosité), les formes de mélange, les caméras, les lumières et les extensions (Draco,
-etc.). Godot importe tout cela comme une scène complète.
+ci-dessous).
+
+**Texture.** L'image de couleur du premier matériau texturé du fichier (intégrée au `.glb`,
+ou posée à côté du `.gltf`) devient la texture du maillage : `load` rend un `ArrayMesh` qui
+porte son matériau (`get_material()`, `set_material()`), et le `MeshInstance3D` l'emploie
+tant que `material_override` est vide. Les matériaux sans texture du même fichier gardent
+leur couleur unie, et leur couleur d'émission les fait briller (des yeux, une lampe). Deux
+fichiers qui contiennent la même image partagent un seul matériau et une seule texture :
+un décor fait de cent pièces d'un même pack ne charge son image qu'une fois.
+
+Ne sont pas lus : une deuxième texture de couleur (un fichier, une image), les textures de
+relief, de métal et de rugosité, les formes de mélange, les caméras, les lumières et les
+extensions (Draco, etc.). Godot importe tout cela comme une scène complète.
+
+Où trouver des modèles : les packs **KayKit** (https://github.com/KayKit-Game-Assets) et
+**Quaternius** sont en CC0 et fournis en glTF ; `projects/fps/outils/` contient deux petits
+programmes Python, l'un pour réunir un `.gltf`, son `.bin` et son image en un `.glb`,
+l'autre pour ne garder que les animations utiles d'un personnage.
 
 ### Squelettes et animations 3D
 
@@ -1383,22 +1747,41 @@ print(squelette.get_bone_global_position(tete))  # dans le repère du squelette
 | Fichier | `source` (`.glb` ou `.gltf`) : chaque nœud du fichier devient un os |
 | Os | `get_bone_count`, `find_bone`, `get_bone_name`, `get_bone_parent`, `add_bone`, `set_bone_parent`, `set_bone_rest` |
 | Pose | `set_bone_pose_position`, `set_bone_pose_rotation` (angles d'Euler, radians), `set_bone_pose_scale`, `reset_bone_pose`, `reset_bone_poses`, `get_bone_global_position` |
-| Animation | `play`, `stop`, `seek`, `is_playing`, `get_current_animation`, `get_animation_list`, `get_animation_length`, `autoplay`, `loop`, `speed_scale`, signal `animation_finished` |
+| Animation | `play`, `stop`, `seek`, `is_playing`, `get_current_animation`, `get_current_animation_position`, `get_animation_list`, `has_animation`, `get_animation_length`, `autoplay`, `loop`, `speed_scale`, `blend_time`, signal `animation_finished` |
+
+**Fondu.** Avec `blend_time` (en secondes, 0 par défaut), `play` ne saute plus d'une
+animation à l'autre : le personnage glisse de sa pose du moment vers la nouvelle animation.
+0,15 s suffit pour passer de la marche à l'attaque sans à-coup.
+
+**Tenir un objet.** `BoneAttachment3D`, enfant d'un `Skeleton3D`, suit l'os nommé par
+`bone_name` ; ses enfants bougent avec lui :
+
+```
+Squelette      Skeleton3D         source = "res://squelette.glb", blend_time = 0.15
+  Maillage     MeshInstance3D     mesh = res://squelette.glb
+  MainDroite   BoneAttachment3D   bone_name = "handslot.r"
+    Epee       MeshInstance3D     mesh = res://epee.glb
+```
+
+Plusieurs personnages tirés du même fichier se partagent ses os et ses animations en
+mémoire : en créer vingt ne relit pas le fichier vingt fois.
 
 Les rotations sont interpolées par quaternions (`core/math/quaternion.h`, porté de Godot).
 Un modèle sans peau mais animé (pièces rigides) est animé de la même façon : chaque pièce
 suit son nœud.
 
 Différences avec Godot : les animations sont jouées par le `Skeleton3D` lui-même (Godot
-crée un `AnimationPlayer`), une seule à la fois, sans fondu ni mélange (`AnimationTree`) ;
-la peau est calculée sur le processeur, ce qui convient à des modèles de quelques milliers
-de sommets ; les courbes « CUBICSPLINE » sont lues en linéaire ; pas de cinématique
-inverse, de `BoneAttachment3D` ni de formes de mélange ; MexScript n'a pas de type
-`Quaternion`.
+crée un `AnimationPlayer`), une seule à la fois, avec un fondu simple mais sans mélange de
+plusieurs animations (`AnimationTree`) ; la peau est calculée sur le processeur, ce qui
+convient à des modèles de quelques milliers de sommets ; les courbes « CUBICSPLINE » sont
+lues en linéaire ; pas de cinématique inverse ni de formes de mélange ; MexScript n'a pas
+de type `Quaternion`. Une animation plus courte que `blend_time` s'arrête avant la fin du
+fondu.
 
 ## MexScript
 
-Le langage de script ressemble à GDScript. Exemple, simplifié depuis `projects/plateforme/joueur.mx` :
+Le [guide de MexScript](docs/mexscript.md) présente le langage en entier, avec des exemples
+à copier. En résumé : il ressemble à GDScript. Exemple, simplifié depuis `projects/plateforme/joueur.mx` :
 
 ```gdscript
 extends CharacterBody2D
@@ -1425,7 +1808,8 @@ Pris en charge : `var`, `const`, `signal`, `enum`, `func`, `static func`, `@expo
 sur une ligne, `$Chemin/Du/Noeud`, annotations de type, paramètres par défaut.
 
 Pas encore pris en charge : `await`, `extends "chemin"`, classes internes (`class Nom:`),
-accesseurs `set / get`, `%Nom`, lambdas sur plusieurs lignes, opérateur `**` (`pow(a, b)`).
+accesseurs `set / get`, `%Nom`, lambdas sur plusieurs lignes, opérateur `**` (`pow(a, b)`),
+textes entre triples guillemets.
 
 `JSON.stringify(valeur, "\t")` donne le texte JSON d'une valeur (dictionnaire, tableau,
 nombre, texte...) ; `JSON.parse_string(texte)` rend la valeur, ou `null` et une erreur dans la
@@ -1436,6 +1820,51 @@ autres.
 Fonctions appelées par le moteur : `_init`, `_ready`, `_process(delta)`,
 `_physics_process(delta)`, `_input(event)`, `_unhandled_input(event)`, `_draw`.
 
+## Lua, JavaScript, Python et C#
+
+Depuis la version 0.14, un nœud peut recevoir un script `.lua`, `.js`, `.py` ou `.cs`. MEX
+ne contient pas ces langages : il **lance les outils installés sur l'ordinateur** (`lua` ou
+`luajit`, Node.js, Python 3, le compilateur C# de Windows ou Mono) et dialogue avec eux
+pendant le jeu. Le [guide des langages](docs/langages.md) donne les détails et un exemple
+complet dans chacun.
+
+![Aide > Langages de script : les outils trouvés sur l'ordinateur](docs/langages.png)
+
+- **Aide > Langages de script** montre les outils trouvés, leur version, ce qui manque, et
+  permet d'indiquer un emplacement. Sous Windows 10 et 11, C# ne demande rien : le
+  compilateur du .NET Framework est fourni avec le système.
+- **Créer un script** : *Attacher un script...* ou *Nouveau script*, en donnant au fichier
+  l'extension du langage (`joueur.lua`, `joueur.py`...). MEX écrit un modèle qui fonctionne.
+- Les variables exportées apparaissent dans l'inspecteur ; les scripts appellent les nœuds,
+  `Input`, les chargements automatiques et les scripts des autres langages.
+- Une erreur, à l'enregistrement ou pendant le jeu, est donnée avec son fichier et sa ligne.
+
+```lua
+local Piece = { extends = "Sprite2D" }
+Piece.export = { vitesse = 3.0, hauteur = 40.0 }
+
+function Piece:_ready()
+	self.depart = self.position
+	self.temps = 0
+end
+
+function Piece:_process(delta)
+	self.temps = self.temps + delta
+	self.position = self.depart + Vector2(0, math.sin(self.temps * self.vitesse) * self.hauteur)
+end
+
+return Piece
+```
+
+À savoir avant de choisir un de ces langages :
+
+- un **jeu exporté** lance lui aussi ces outils : ils doivent être installés chez le joueur
+  (sauf C# sous Windows) ;
+- ces scripts **ne fonctionnent pas dans un jeu exporté pour le web** ;
+- chaque échange avec l'outil a un coût : environ 0,065 ms par script et par image sur la
+  machine d'essai. Quelques dizaines de scripts ne se remarquent pas ; pour des centaines
+  d'objets animés à chaque image, MexScript est bien plus rapide.
+
 ## Nœuds disponibles
 
 | Famille | Classes |
@@ -1444,7 +1873,7 @@ Fonctions appelées par le moteur : `_init`, `_ready`, `_process(delta)`,
 | Écran tactile | `TouchScreenButton`, `VirtualJoystick` |
 | Effets 2D | `CPUParticles2D`, `PointLight2D`, `LightOccluder2D`, `CanvasModulate`, `AudioStreamPlayer2D` |
 | Son 3D | `AudioStreamPlayer3D`, `AudioListener3D` |
-| Animation 3D | `Skeleton3D` |
+| Animation 3D | `Skeleton3D`, `BoneAttachment3D` |
 | 2D | `Node2D`, `Marker2D`, `Sprite2D`, `AnimatedSprite2D`, `Camera2D`, `TileMap`, `RayCast2D` |
 | Physique 2D | `StaticBody2D`, `CharacterBody2D`, `RigidBody2D`, `Area2D`, `CollisionShape2D` |
 | Formes 2D | `RectangleShape2D`, `CircleShape2D`, `CapsuleShape2D`, `ConvexPolygonShape2D` |
@@ -1468,14 +1897,19 @@ archives de jeu `.pck`.
 | `servers/` | Fenêtre (SDL2 ; `window_platform.cpp` : barre de titre sombre et agrandissement sous Windows et X11), rendu 2D, rendu 3D (OpenGL 2.1), physique 2D et 3D, audio |
 | `scene/` | Nœuds 2D (`2d/`) et 3D (`3d/`), `SceneTree`, interface (`gui/`), animation, ressources, scènes empaquetées |
 | `modules/mexscript/` | Analyseur et interpréteur du langage de script |
-| `editor/` | Éditeur (Dear ImGui) : gestionnaire de projets, docks, thèmes, aperçus, moniteur ; `editor/icons/` génère la police d'icônes |
+| `modules/pont/` | Scripts Lua, JavaScript, Python et C# : recherche des outils installés, dialogue avec eux (`pont.cpp`), et les programmes d'aide lancés dans chaque langage (`aides/`) |
+| `editor/` | Éditeur (Dear ImGui) : gestionnaire de projets, docks, thèmes, aperçus, moniteur ; `editor_code.cpp` (éditeur de code), `editor_code_tools.cpp` (mise en forme, vérification, corrections, complétion, thèmes du code : sans interface, donc testable), `editor_code_languages.cpp` (langages colorés) ; `editor_doc.cpp` (documentation intégrée) et `editor_doc_markdown.cpp` (lecture du Markdown et découpage en pages : sans interface, donc testable) ; `editor/icons/` génère la police d'icônes |
 | `main/` | Point d'entrée et boucle de jeu |
-| `cmake/` | Fichier de compilation croisée vers Windows |
+| `cmake/` | Fichier de compilation croisée vers Windows ; `embarquer_doc.cmake` incorpore la documentation à l'éditeur |
+| `docs/` | Tutoriel, guide de MexScript, guide des autres langages et captures d'écran : affichés sur GitHub et dans l'éditeur |
 | `platform/` | Ressources propres à chaque système : icône et version de l'exécutable Windows, lanceur Linux |
 | `branding/` | Identité visuelle : pack de logo, guide d'usage, icônes de l'application et le programme qui les dérive des SVG |
 | `.github/workflows/` | Compilation et publication automatiques (GitHub Actions) |
 | `projects/` | Projets d'exemple |
 | `tests/essais/` | Essais automatiques du moteur (voir *Tests automatiques*) |
+| `tests/code/` | Essais des outils de l'éditeur de code |
+| `tests/pont/` | Essais des scripts Lua, JavaScript, Python et C# |
+| `tests/agent/` | Essais de MEX Agent |
 | `thirdparty/` | Bibliothèques tierces |
 
 Le code suit les conventions de Godot : `GDCLASS`, `_bind_methods`, `ClassDB::bind_method`,
@@ -1503,13 +1937,29 @@ encore, par ordre d'ampleur :
 - **Import** : pas de réglages d'import par fichier ni de dossier d'import ; les fichiers
   sont lus tels quels.
 - **Classes** : environ 150, contre plus de mille dans Godot.
-- **Export** : pas d'Android ni d'iOS.
+- **Export** : pas d'iOS ; pour Android, un `.apk` à installer directement (pas le format
+  `.aab` de Google Play).
+- **Langages de script** : seul MexScript est intégré au moteur. Lua, JavaScript, Python et
+  C# sont exécutés par les outils installés sur l'ordinateur, que MEX lance : il faut ces
+  outils chez le développeur et chez le joueur, chaque appel coûte un échange entre deux
+  programmes, et ces scripts ne fonctionnent pas dans un export web. Pas de complétion
+  d'après les classes du moteur ni de débogueur pour eux. Voir
+  [les limites détaillées](docs/langages.md#limites).
+- **Éditeur de code** : pas de débogueur (points d'arrêt, pas à pas), pas de renommage d'un
+  symbole dans tout le projet, pas d'« aller à la définition ». La vérification pendant la
+  saisie couvre MexScript et JSON ; Lua, JavaScript, Python et C# sont vérifiés à
+  l'enregistrement. Le compilateur de MexScript
+  s'arrête à la première erreur : au-delà des fautes courantes reconnues une à une, les
+  erreurs suivantes n'apparaissent qu'une fois la première corrigée. La complétion ne connaît
+  le type d'une variable que s'il est écrit (`var x: Sprite2D`, `var x = Sprite2D.new()`) ou
+  si elle désigne un nœud de la scène ouverte (`$Sprite`) ; sinon elle propose les membres
+  de toutes les classes.
 
 **Feuille de route.** Dans l'ordre où ces manques seront traités, du plus proche au plus
 lointain. Rien de ce qui suit n'est fait :
 
-1. *Documentation* : descriptions rédigées de chaque propriété et de chaque méthode, noms et
-   types des arguments. *Traductions* : fenêtre de l'éditeur pour gérer les langues d'un
+1. *Documentation* : descriptions rédigées de chaque propriété et de chaque méthode, types
+   des arguments. *Traductions* : fenêtre de l'éditeur pour gérer les langues d'un
    projet. *Import* : réglages par fichier (filtrage, répétition, compression des textures).
 2. *Physique* : articulations 2D et 3D (pivot, ressort, glissière), formes convexes et
    maillages de collision, détection continue.
@@ -1520,10 +1970,11 @@ lointain. Rien de ce qui suit n'est fait :
    gauche et la mise en forme des écritures complexes, qui demandent d'intégrer HarfBuzz et
    un algorithme bidirectionnel.
 5. *Rendu* : un langage de shaders propre à MEX, traduit vers GLSL, pour la 2D puis la 3D ;
-   un second moteur de rendu (OpenGL 3.3 / WebGL 2, qui apporterait la 3D sur le web) ;
+   un second moteur de rendu (OpenGL 3.3 / WebGL 2 ; la 3D fonctionne déjà sur le web et sur
+   Android avec OpenGL ES 2, sans les shaders 2D) ;
    Vulkan et Direct3D 12 en dernier : c'est le chantier le plus lourd de la liste.
-6. *Export Android* : il demande le SDK et le NDK Android, une couche Java et la signature
-   des paquets.
+6. *Export Android* : fait dans la version 0.16 (`.apk` signé par l'éditeur). Restent le
+   format `.aab`, le clavier virtuel, les achats et les services de Google.
 
 - 2D : shaders et lumières seulement avec le rendu OpenGL ; pas de cartes de normales, de
   `BackBufferCopy`, de particules sur carte graphique ni de lumière directionnelle 2D ; les
@@ -1531,9 +1982,10 @@ lointain. Rien de ce qui suit n'est fait :
 - 3D : rendu direct en OpenGL 2.1, sans réflexions du ciel, éclairage global ni
   post-traitement ; seule la lumière directionnelle projette des ombres ; pas de shaders
   écrits par l'utilisateur ; import OBJ
-  (sans lecture des fichiers `.mtl`) et glTF sans textures ni matériaux séparés ;
-  squelettes sans mélange d'animations ni cinématique inverse, peau calculée sur le
-  processeur.
+  (sans lecture des fichiers `.mtl`) et glTF avec une seule texture de couleur par fichier,
+  sans textures de relief, de métal ni de rugosité ;
+  squelettes avec fondu mais sans mélange de plusieurs animations ni cinématique inverse,
+  peau calculée sur le processeur ; pas de particules 3D.
 - Physique 3D : sphères, boîtes et capsules uniquement (pas de maillages de collision ni de
   formes convexes quelconques), pas d'articulations, pas de détection continue : un objet
   petit et très rapide peut traverser une paroi mince.
@@ -1560,10 +2012,14 @@ lointain. Rien de ce qui suit n'est fait :
   toutes les cartes graphiques. Si l'image est mauvaise sur une machine, le mode de
   compatibilité (voir *Pilote de rendu et mode de compatibilité*) rend un affichage sûr, et
   `diagnostic.txt` dit quel pilote est en cause.
-- Export : Windows, Linux, macOS et web ; **pas d'export Android ni iOS**. L'export web est
-  limité aux jeux 2D sans shaders ni lumières (voir [Exporter pour le web](#exporter-pour-le-web)).
-- Export : pas d'icône d'application dans le `.exe` ni de compression de l'archive ; les
-  exécutables ne sont pas signés.
+- Export : Windows, Linux, macOS, web et Android ; **pas d'export iOS**. Sur le web et sur
+  Android, les shaders 2D ne sont pas disponibles (voir [Exporter pour le web](#exporter-pour-le-web)).
+- Export Android : **jamais lancé sur un vrai téléphone** pendant le développement (voir
+  [Exporter pour Android](#exporter-pour-android)).
+- Export : pas de compression de l'archive ; les exécutables Windows et macOS ne sont pas
+  signés.
+- Langues de l'éditeur : les traductions ont été écrites sans relecture par des personnes
+  dont c'est la langue ; un mot maladroit se corrige dans `editor/langues/<code>.txt`.
 - Paramètres du projet : pas de mode d'étirement de l'image (`stretch`), de calques de
   physique nommés ni de réglages de rendu avancés de Godot.
 - Écran tactile et MEX Agent : voir la fin des sections [Écran tactile](#écran-tactile) et
@@ -1596,7 +2052,7 @@ ni licence), puis, dans le dossier du moteur :
 ```sh
 git init -b main
 git add .
-git commit -m "MEX 0.11.2"
+git commit -m "MEX 0.16.0"
 git remote add origin https://github.com/VOTRE_COMPTE/VOTRE_DEPOT.git
 git push -u origin main
 ```
@@ -1606,7 +2062,7 @@ Ce qui est publié, selon ce qui déclenche le travail :
 | Déclencheur | Publication |
 | --- | --- |
 | Envoi sur `main` (ou `master`) | Préversion **« Dernière compilation »** (étiquette `continu`), remplacée à chaque envoi. Fichiers `mex-continu-...` |
-| Étiquette `v...` | Version numérotée, par exemple **MEX v0.11.2**. Fichiers `mex-v0.11.2-...` |
+| Étiquette `v...` | Version numérotée, par exemple **MEX v0.16.0**. Fichiers `mex-v0.16.0-...` |
 | Bouton *Run workflow* avec une version | La même version numérotée ; l'étiquette est créée pour vous |
 | Bouton *Run workflow*, champ vide | « Dernière compilation » |
 | Demande de fusion (*pull request*) | Rien : compilation et essais seulement |
@@ -1616,28 +2072,28 @@ Ce qui est publié, selon ce qui déclenche le travail :
 - en ligne de commande :
 
   ```sh
-  git tag v0.11.2
-  git push origin v0.11.2
+  git tag v0.16.0
+  git push origin v0.16.0
   ```
 
 - sans ligne de commande : onglet **Actions** du dépôt, *Compilation et publication*,
-  bouton **Run workflow**, saisissez `v0.11.2` dans *Version à publier*, validez.
+  bouton **Run workflow**, saisissez `v0.16.0` dans *Version à publier*, validez.
 
 La *Release* contient :
 
-- `mex-v0.11.2-windows-x86_64.exe` : l'éditeur pour Windows, **un seul fichier** ;
-- `mex-v0.11.2-windows-x86_64.console.exe` : sa version console ;
-- `mex-v0.11.2-linux-x86_64` : l'éditeur pour Linux, un seul fichier ;
-- `mex-v0.11.2-windows-x86_64.zip`, `mex-v0.11.2-linux-x86_64.tar.gz`,
-  `mex-v0.11.2-macos-universal.tar.gz` : les archives complètes (éditeur, version console,
+- `mex-v0.16.0-windows-x86_64.exe` : l'éditeur pour Windows, **un seul fichier** ;
+- `mex-v0.16.0-windows-x86_64.console.exe` : sa version console ;
+- `mex-v0.16.0-linux-x86_64` : l'éditeur pour Linux, un seul fichier ;
+- `mex-v0.16.0-windows-x86_64.zip`, `mex-v0.16.0-linux-x86_64.tar.gz`,
+  `mex-v0.16.0-macos-universal.tar.gz` : les archives complètes (éditeur, version console,
   `mex-jeu`, et les modèles d'export de tous les systèmes dans `templates/`) ;
-- `mex-v0.11.2-web-wasm32.zip` : le modèle d'export web seul ;
-- `mex-v0.11.2-modeles-export.tpz` : le paquet des modèles d'export ;
-- `mex-v0.11.2-exemples.zip` : les projets d'exemple ;
+- `mex-v0.16.0-web-wasm32.zip` : le modèle d'export web seul ;
+- `mex-v0.16.0-modeles-export.tpz` : le paquet des modèles d'export ;
+- `mex-v0.16.0-exemples.zip` : les projets d'exemple ;
 - `SHA256SUMS.txt`, les empreintes de ces fichiers.
 
 Le numéro devient celui qu'affiche `mex --version`. Un numéro avec un tiret, par exemple
-`v0.11.2-beta1`, donne une préversion. Si la compilation d'un système échoue, les autres
+`v0.16.0-beta1`, donne une préversion. Si la compilation d'un système échoue, les autres
 fichiers sont tout de même publiés et la note de version le signale ; seul l'éditeur Linux
 est indispensable, car c'est lui qui assemble les fichiers.
 
@@ -1684,13 +2140,51 @@ SDL_AUDIODRIVER=dummy xvfb-run -a mex-jeu --path tests/essais --quit-after 60
 ```
 
 Chaque vérification affiche `OK` ou `ECHEC`, la dernière ligne donne le bilan
-(`BILAN  128 réussis, 0 échecs`). Avec `MEX_VIRTUAL_JOYPAD=1`, SDL crée une manette
-virtuelle et un essai de plus vérifie le trajet complet, de SDL jusqu'au script (bilan : 129) ;
+(`BILAN  140 réussis, 0 échecs`). Avec `MEX_VIRTUAL_JOYPAD=1`, SDL crée une manette
+virtuelle et un essai de plus vérifie le trajet complet, de SDL jusqu'au script (bilan : 141) ;
 `Input.virtual_joy_button(bouton, appuye)`, `Input.virtual_joy_axis(axe, valeur)` et
 `Input.virtual_joy_disconnect()` la pilotent. La ligne d'erreur « Shader 2D ... 'inconnu' undeclared » est
 attendue : un essai vérifie qu'un shader faux est bien signalé (de même pour un texte JSON
 invalide). Les essais couvrent aussi l'écran tactile (boutons, stick, deux doigts), `JSON`
 et les chargements automatiques.
+
+**Les outils d'exportation** ont leur programme d'essais, `mex-essais-export` (source :
+`tests/export/essais_export.cpp`, lancé par `ctest` sous le nom `outils_export`) : SHA-256
+et CRC-32 sur des valeurs connues, signature RSA et relecture d'une clé `.pem`, archive ZIP
+alignée, manifeste binaire Android, signature APK v2, images PNG, ICO et ICNS, ressources
+d'un `.exe` (icône et version). `mex-essais-export --cle <fichier.pem>`, `--exe` et `--apk`
+produisent des fichiers à contrôler avec `openssl`, `apksigner` ou sous Windows.
+
+**L'éditeur de code** a son programme d'essais, `mex-essais-code` (source :
+`tests/code/essais_code.cpp`), compilé avec l'éditeur et lancé par `ctest` : découpage en
+mots, mise en forme (stable quand on l'applique deux fois, jamais de changement de sens),
+règles de vérification et leurs corrections, complétion, contraste des thèmes, et la
+documentation intégrée : lecture du Markdown, découpage en pages, liens et images des
+fichiers incorporés (aucun ne doit être cassé), et compilation de chaque exemple de code du
+tutoriel et du guide de MexScript. Les dossiers
+passés en arguments sont parcourus : chaque script `.mx` trouvé est mis en forme, puis doit
+encore compiler et ne plus rien avoir à corriger.
+
+```sh
+build/bin/mex-essais-code projects tests/essais   # BILAN CODE : 512 vérifications réussies, 0 échec(s)
+```
+
+**Les scripts Lua, JavaScript, Python et C#** ont deux essais, dans `tests/pont/`. Chacun
+essaie les langages dont l'outil est installé sur la machine et signale les autres
+(`ABSENT`), sans les compter.
+
+```sh
+build/bin/mex-essais-pont tests/pont              # BILAN PONT : 80 vérifications réussies, 0 échec(s)
+SDL_AUDIODRIVER=dummy xvfb-run -a mex-jeu --path tests/pont --quit-after 60   # BILAN PONT : 109 réussis, 0 échecs
+```
+
+Le premier (lancé aussi par `ctest`) vérifie la recherche des outils, la description d'un
+script, les erreurs de syntaxe et leur ligne, l'arrêt d'un script qui ne répond plus et les
+modèles de scripts proposés par l'éditeur. Le second lance un vrai jeu : le même script
+témoin, écrit dans chaque langage, doit lire et écrire les propriétés de son nœud, créer des
+nœuds, appeler un script MexScript et en être appelé, émettre un signal, charger un fichier
+voisin et instancier une scène ; une erreur d'exécution doit être signalée avec sa ligne
+sans arrêter le jeu. Les bilans ci-dessus sont ceux des quatre langages réunis.
 
 **MEX Agent** a trois niveaux d'essais.
 
@@ -1701,14 +2195,15 @@ et les chargements automatiques.
    et Ollama. `ctest` le lance aussi.
 
    ```sh
-   build/bin/mex-essais-agent        # BILAN AGENT : 359 vérifications réussies, 0 échec(s)
+   build/bin/mex-essais-agent        # BILAN AGENT : 392 vérifications réussies, 0 échec(s)
    ```
 
 2. `tests/agent/essai_modeles_locaux.sh <mex>` lance l'éditeur contre
    `tests/agent/faux_service.py`, un faux service qui imite les API d'Anthropic et d'OpenAI
    sous `/v1`, les réponses de LM Studio et d'Ollama (chemin inattendu, « does not support
-   tools », erreur du gabarit Jinja de Gemma, capacités des modèles) et des pannes (page HTML
-   502, texte qui n'est pas du JSON, réponse vide). Dix-sept cas : adresses saisies de toutes
+   tools », erreur du gabarit Jinja de Gemma, capacités des modèles), les signatures de
+   réflexion de Gemini et des pannes (page HTML 502, texte qui n'est pas du JSON, réponse
+   vide). Dix-neuf cas : adresses saisies de toutes
    les façons, modèles sans outils, pannes, et le scénario complet qui emploie chaque outil,
    dans les deux formats. Les réglages de l'utilisateur ne sont pas touchés.
 
@@ -1752,7 +2247,10 @@ Commandes : `move x y`, `down`, `up`, `click [bouton]`, `wheel dy`, `key <touche
 `resize <largeur> <hauteur>` (demande une taille de fenêtre ; la taille minimale s'applique),
 `agent <demande>` (envoie une demande à MEX Agent), `agent_modeles` (le bouton *Lister*),
 `agent_attendre` (à partir de là, les images ne sont plus comptées tant que MEX Agent
-travaille : la suite du scénario attend la réponse du modèle).
+travaille : la suite du scénario attend la réponse du modèle), `script <action> [argument]`
+(éditeur de code : `ouvrir res://fichier`, `theme <nom>`, `minimap 0|1`, `ligne <n>`,
+`fin <n>` pour placer le curseur en fin de ligne, `former`, `corriger [tout]`, `enregistrer`,
+`fermer`, et `curseur`, `problemes`, `texte` qui écrivent l'état dans la sortie).
 Avec `SDL_VIDEODRIVER=dummy`, l'éditeur tourne sans écran (et donc sans rendu 3D ; pour
 la 3D, utilisez un écran virtuel : `xvfb-run -a mex ...`).
 
@@ -1831,6 +2329,7 @@ exporté) dans un terminal.
 | --- | --- |
 | [SDL2](https://www.libsdl.org) | zlib |
 | [Dear ImGui](https://github.com/ocornut/imgui) 1.93 (branche docking) | MIT, voir `thirdparty/imgui/LICENSE.txt` |
+| [ImGuiColorTextEdit](https://github.com/goossens/ImGuiColorTextEdit) (Johan A. Goossens), le champ de texte de l'éditeur de code ; quatre retouches, listées dans `thirdparty/imguicolortextedit/LISEZMOI.md` | MIT, voir `thirdparty/imguicolortextedit/LICENSE.txt` |
 | [stb_image, stb_truetype, stb_vorbis](https://github.com/nothings/stb) | Domaine public ou MIT, voir `thirdparty/stb/LICENSE.txt` |
 | [dr_mp3](https://github.com/mackron/dr_libs) (David Reid) | Domaine public ou MIT-0, voir `thirdparty/dr_libs/LICENSE` |
 | Police Roboto Medium (Christian Robertson) | Apache 2.0, voir `thirdparty/fonts/LICENSE.txt` |

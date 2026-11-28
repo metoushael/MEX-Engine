@@ -306,7 +306,10 @@ Node *PackedScene::instantiate() const {
 		for (auto &kv : nd.properties) {
 			bool valid = false;
 			node->set(kv.first, kv.second, &valid);
-			if (!valid) {
+			// Un script qui n'a pas pu être chargé (erreur, outil du langage absent) a déjà
+			// été signalé : ses variables exportées ne sont pas des propriétés inconnues.
+			const Script *node_script = Object::cast_to<Script>(node->get_script().as_object());
+			if (!valid && !(node_script && !node_script->is_valid())) {
 				print_warning(get_path() + " : propriété inconnue '" + kv.first + "' pour le nœud '" + nd.name + "' (" + node->get_class() + ").");
 			}
 		}

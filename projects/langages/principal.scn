@@ -1,0 +1,61 @@
+[mex_scene format=1]
+
+[ext_resource type="Texture2D" path="res://piece.png" id="1"]
+[ext_resource type="PontScript" path="res://piece.lua" id="2"]
+[ext_resource type="PontScript" path="res://piece.js" id="3"]
+[ext_resource type="PontScript" path="res://piece.py" id="4"]
+[ext_resource type="PontScript" path="res://Piece.cs" id="5"]
+
+[node name="Principal" type="Node2D"]
+
+[node name="Titre" type="Label" parent="."]
+position = Vector2(20, 14)
+text = "Flèches gauche et droite : déplacer les quatre pièces"
+font_size = 18
+
+[node name="Lua" type="Sprite2D" parent="."]
+position = Vector2(110, 180)
+texture = ExtResource("1")
+script = ExtResource("2")
+langage = "Lua"
+
+[node name="Nom" type="Label" parent="Lua"]
+position = Vector2(-44, 34)
+font_size = 15
+text = "Lua"
+
+[node name="JavaScript" type="Sprite2D" parent="."]
+position = Vector2(250, 180)
+texture = ExtResource("1")
+script = ExtResource("3")
+langage = "JavaScript"
+vitesse = 4.0
+
+[node name="Nom" type="Label" parent="JavaScript"]
+position = Vector2(-44, 34)
+font_size = 15
+text = "JavaScript"
+
+[node name="Python" type="Sprite2D" parent="."]
+position = Vector2(390, 180)
+texture = ExtResource("1")
+script = ExtResource("4")
+langage = "Python"
+vitesse = 5.0
+
+[node name="Nom" type="Label" parent="Python"]
+position = Vector2(-44, 34)
+font_size = 15
+text = "Python"
+
+[node name="CSharp" type="Sprite2D" parent="."]
+position = Vector2(530, 180)
+texture = ExtResource("1")
+script = ExtResource("5")
+langage = "C#"
+vitesse = 6.0
+
+[node name="Nom" type="Label" parent="CSharp"]
+position = Vector2(-44, 34)
+font_size = 15
+text = "C#"

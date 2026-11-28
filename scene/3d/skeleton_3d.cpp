@@ -1,6 +1,9 @@
 #include "skeleton_3d.h"
 
+#include "core/io/file_access.h"
 #include "scene/main/scene_tree.h"
+
+#include <algorithm>
 
 #include <cmath>
 
@@ -13,18 +16,19 @@ void Skeleton3D::set_source(const String &p_path) {
 	source = p_path;
 	stop();
 	bones.clear();
-	clips.clear();
+	shared.reset();
+	blend_left = 0;
 	_mark_dirty();
 	if (p_path.empty()) {
 		return;
 	}
-	GLTFData data;
 	String message;
-	if (gltf_load(p_path, data, &message) != OK) {
-		print_error("Skeleton3D : " + p_path + " illisible (" + message + ").");
+	shared = FileAccess::exists(p_path) ? gltf_load_shared(p_path, &message) : std::shared_ptr<const GLTFData>();
+	if (!shared) {
+		print_error("Skeleton3D : " + p_path + " illisible (" + (message.empty() ? String("fichier introuvable") : message) + ").");
 		return;
 	}
-	for (const GLTFData::Bone &b : data.bones) {
+	for (const GLTFData::Bone &b : shared->bones) {
 		Bone bone;
 		bone.name = b.name;
 		bone.parent = b.parent;
@@ -33,7 +37,11 @@ void Skeleton3D::set_source(const String &p_path) {
 		bone.rest_scale = bone.scale = b.scale;
 		bones.push_back(bone);
 	}
-	clips = data.clips;
+}
+
+const std::vector<GLTFData::Clip> &Skeleton3D::_clips() const {
+	static const std::vector<GLTFData::Clip> none;
+	return shared ? shared->clips : none;
 }
 
 int Skeleton3D::add_bone(const String &p_name) {
@@ -158,7 +166,7 @@ Vector3 Skeleton3D::get_bone_global_position(int p_bone) const {
 
 // --- Animations ---
 const GLTFData::Clip *Skeleton3D::_find_clip(const String &p_name) const {
-	for (const GLTFData::Clip &clip : clips) {
+	for (const GLTFData::Clip &clip : _clips()) {
 		if (clip.name == p_name) {
 			return &clip;
 		}
@@ -168,7 +176,7 @@ const GLTFData::Clip *Skeleton3D::_find_clip(const String &p_name) const {
 
 Array Skeleton3D::get_animation_list() const {
 	Array list;
-	for (const GLTFData::Clip &clip : clips) {
+	for (const GLTFData::Clip &clip : _clips()) {
 		list.push_back(Variant(clip.name));
 	}
 	return list;
@@ -214,15 +222,36 @@ void Skeleton3D::_apply_clip(const GLTFData::Clip &p_clip, double p_time) {
 			}
 		}
 	}
+	if (blend_left > 0 && blend_total > 0 && blend_from.size() == bones.size()) {
+		float w = 1.0f - (float)(blend_left / blend_total);
+		w = w * w * (3.0f - 2.0f * w); // départ et arrivée en douceur
+		for (size_t i = 0; i < bones.size(); i++) {
+			bones[i].position = blend_from[i].position.lerp(bones[i].position, w);
+			bones[i].scale = blend_from[i].scale.lerp(bones[i].scale, w);
+			bones[i].rotation = blend_from[i].rotation.slerp(bones[i].rotation, w).normalized();
+		}
+	}
 	_mark_dirty();
 }
 
 void Skeleton3D::play(const String &p_name) {
-	const String name = p_name.empty() ? (current.empty() && !clips.empty() ? clips[0].name : current) : p_name;
+	const String name = p_name.empty() ? (current.empty() && !_clips().empty() ? _clips()[0].name : current) : p_name;
 	const GLTFData::Clip *clip = _find_clip(name);
 	if (!clip) {
 		print_error("Skeleton3D : animation « " + name + " » introuvable.");
 		return;
+	}
+	// Fondu : on retient la pose du moment, et on glisse d'elle vers la nouvelle animation.
+	if (blend_time > 0 && is_inside_tree() && !bones.empty()) {
+		blend_from.resize(bones.size());
+		for (size_t i = 0; i < bones.size(); i++) {
+			blend_from[i].position = bones[i].position;
+			blend_from[i].rotation = bones[i].rotation;
+			blend_from[i].scale = bones[i].scale;
+		}
+		blend_left = blend_total = blend_time;
+	} else {
+		blend_left = 0;
 	}
 	current = name;
 	time = 0.0;
@@ -258,6 +287,9 @@ void Skeleton3D::_notification(int p_what) {
 				break;
 			}
 			time += get_process_delta_time() * speed_scale;
+			if (blend_left > 0) {
+				blend_left = std::max(blend_left - get_process_delta_time(), 0.0);
+			}
 			bool finished = false;
 			if (clip->length <= 0) {
 				time = 0;
@@ -312,6 +344,8 @@ void Skeleton3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_autoplay"), &Skeleton3D::get_autoplay);
 	ClassDB::bind_method(D_METHOD("set_loop", "loop"), &Skeleton3D::set_loop);
 	ClassDB::bind_method(D_METHOD("has_loop"), &Skeleton3D::has_loop);
+	ClassDB::bind_method(D_METHOD("set_blend_time", "time"), &Skeleton3D::set_blend_time);
+	ClassDB::bind_method(D_METHOD("get_blend_time"), &Skeleton3D::get_blend_time);
 	ClassDB::bind_method(D_METHOD("set_speed_scale", "scale"), &Skeleton3D::set_speed_scale);
 	ClassDB::bind_method(D_METHOD("get_speed_scale"), &Skeleton3D::get_speed_scale);
 
@@ -319,6 +353,52 @@ void Skeleton3D::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::STRING, "autoplay"), "set_autoplay", "get_autoplay");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "loop"), "set_loop", "has_loop");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "speed_scale", PROPERTY_HINT_RANGE, "-4,4,0.01"), "set_speed_scale", "get_speed_scale");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "blend_time", PROPERTY_HINT_RANGE, "0,2,0.01"), "set_blend_time", "get_blend_time");
 
 	ADD_SIGNAL(MethodInfo("animation_finished", PropertyInfo(Variant::STRING, "name")));
+}
+
+// ---------------------------------------------------------------------------
+// BoneAttachment3D
+// ---------------------------------------------------------------------------
+void BoneAttachment3D::_follow(bool p_force) {
+	Skeleton3D *skeleton = is_inside_tree() ? Object::cast_to<Skeleton3D>(get_parent()) : nullptr;
+	if (!skeleton) {
+		followed = 0;
+		return;
+	}
+	// L'os est recherché de nouveau si le squelette a changé (autre nœud, autre fichier source).
+	if (p_force || followed != skeleton->get_instance_id() || bone < 0 || skeleton->get_bone_name(bone) != bone_name) {
+		followed = skeleton->get_instance_id();
+		bone = skeleton->find_bone(bone_name);
+		followed_version = 0;
+	}
+	if (bone < 0 || bone >= skeleton->get_bone_count() || followed_version == skeleton->get_pose_version()) {
+		return;
+	}
+	followed_version = skeleton->get_pose_version();
+	set_transform(skeleton->get_bone_global_poses()[bone]);
+}
+
+void BoneAttachment3D::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			set_process_internal(true);
+			_follow(true);
+		} break;
+		case NOTIFICATION_INTERNAL_PROCESS: {
+			_follow(false);
+		} break;
+	}
+}
+
+void BoneAttachment3D::set_bone_name(const String &p_name) {
+	bone_name = p_name;
+	_follow(true);
+}
+
+void BoneAttachment3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_bone_name", "name"), &BoneAttachment3D::set_bone_name);
+	ClassDB::bind_method(D_METHOD("get_bone_name"), &BoneAttachment3D::get_bone_name);
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "bone_name"), "set_bone_name", "get_bone_name");
 }

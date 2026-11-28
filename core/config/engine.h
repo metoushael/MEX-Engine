@@ -56,6 +56,14 @@ public:
 		return it == singletons.end() ? nullptr : it->second;
 	}
 	bool has_singleton(const String &p_name) const { return singletons.count(p_name) > 0; }
+	std::vector<String> get_singleton_names() const {
+		std::vector<String> names;
+		for (const auto &entry : singletons) {
+			names.push_back(entry.first);
+		}
+		return names;
+	}
+	const std::map<String, Object *> &get_singletons() const { return singletons; }
 	void remove_singleton(const String &p_name) { singletons.erase(p_name); }
 
 	Engine() { singleton = this; }
