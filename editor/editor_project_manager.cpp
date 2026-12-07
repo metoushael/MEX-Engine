@@ -41,7 +41,7 @@ String _absolute(const String &p_path) {
 	if (ec) {
 		return p_path;
 	}
-	String result = str_replace(abs.lexically_normal().u8string(), "\\", "/");
+	String result = str_replace(abs.lexically_normal().string(), "\\", "/");
 	while (result.size() > 1 && result.back() == '/' && !(result.size() == 3 && result[1] == ':')) {
 		result.pop_back();
 	}

@@ -94,7 +94,7 @@ Error ProjectSettings::setup(const String &p_path) {
 	if (ec) {
 		return ERR_FILE_NOT_FOUND;
 	}
-	resource_path = str_replace(abs.lexically_normal().u8string(), "\\", "/");
+	resource_path = str_replace(abs.lexically_normal().string(), "\\", "/");
 	while (resource_path.size() > 1 && resource_path.back() == '/') {
 		resource_path.pop_back();
 	}
