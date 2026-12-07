@@ -1,0 +1,25 @@
+extends Control
+# Menu principal de La Crypte.
+
+@onready var jouer_btn = $Centre/Boite/Jouer
+@onready var controles_btn = $Centre/Boite/Controles
+@onready var quitter_btn = $Centre/Boite/Quitter
+
+func _ready():
+	# Focus initial sur le bouton Jouer pour la navigation clavier/manette.
+	jouer_btn.grab_focus()
+
+func _sur_jouer():
+	get_tree().change_scene_to_file("res://principal.scn")
+
+func _sur_controles():
+	get_tree().change_scene_to_file("res://controles.scn")
+
+func _sur_quitter():
+	get_tree().quit()
+
+# Raccourcis clavier : Entrée = valider, Échap = quitter.
+func _unhandled_input(event):
+	if event is InputEventKey and event.pressed:
+		if event.keycode == KEY_ESCAPE:
+			get_tree().quit()

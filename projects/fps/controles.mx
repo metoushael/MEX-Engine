@@ -1,0 +1,14 @@
+extends Control
+# Écran des contrôles.
+
+@onready var retour_btn = $Centre/Boite/Retour
+
+func _ready():
+	retour_btn.grab_focus()
+
+func _sur_retour():
+	get_tree().change_scene_to_file("res://menu.scn")
+
+func _unhandled_input(event):
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		get_tree().change_scene_to_file("res://menu.scn")

@@ -1,0 +1,8 @@
+^D:\MEX-ENGINE\THIRDPARTY\SDL2-2.32.10\TEST\AXIS.BMP
+copy D:\MEX-Engine\thirdparty\SDL2-2.32.10\test\axis.bmp D:\MEX-Engine\thirdparty\SDL2-2.32.10\VisualC\tests\controllermap\\
+^D:\MEX-ENGINE\THIRDPARTY\SDL2-2.32.10\TEST\BUTTON.BMP
+copy D:\MEX-Engine\thirdparty\SDL2-2.32.10\test\button.bmp D:\MEX-Engine\thirdparty\SDL2-2.32.10\VisualC\tests\controllermap\\
+^D:\MEX-ENGINE\THIRDPARTY\SDL2-2.32.10\TEST\CONTROLLERMAP.BMP
+copy "D:\MEX-Engine\thirdparty\SDL2-2.32.10\test\controllermap.bmp" "D:\MEX-Engine\thirdparty\SDL2-2.32.10\VisualC\tests\controllermap\\"
+^D:\MEX-ENGINE\THIRDPARTY\SDL2-2.32.10\TEST\CONTROLLERMAP_BACK.BMP
+copy "D:\MEX-Engine\thirdparty\SDL2-2.32.10\test\controllermap_back.bmp" "D:\MEX-Engine\thirdparty\SDL2-2.32.10\VisualC\tests\controllermap\\"

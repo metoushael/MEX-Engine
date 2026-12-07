@@ -1,0 +1,27 @@
+extends Control
+# Menu pause (superposé au jeu).
+
+@onready var reprendre_btn = $Centre/Boite/Reprendre
+@onready var controles_btn = $Centre/Boite/Controles
+@onready var quitter_btn = $Centre/Boite/Quitter
+
+func _ready():
+	reprendre_btn.grab_focus()
+
+func _on_visibility_changed():
+	if visible:
+		reprendre_btn.grab_focus()
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	else:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+func _sur_reprendre():
+	get_tree().paused = false
+
+func _sur_controles():
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://controles.scn")
+
+func _sur_quitter():
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://menu.scn")

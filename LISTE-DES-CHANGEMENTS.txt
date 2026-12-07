@@ -1,0 +1,82 @@
+MEX 0.16.0 : fichiers ajoutés ou modifiés depuis la version 0.15.0.
+Décompressez cette archive dans le dossier du dépôt, en remplaçant les fichiers existants.
+
+Fichiers ajoutés (32) :
+  cmake/embarquer_langues.cmake
+  editor/editor_export_android.cpp
+  editor/editor_export_crypto.cpp
+  editor/editor_export_debug_key.gen.h
+  editor/editor_export_tools.h
+  editor/editor_export_windows.cpp
+  editor/editor_i18n.cpp
+  editor/editor_i18n.h
+  editor/editor_import.cpp
+  editor/editor_settings_tabs.cpp
+  editor/langues/da.txt
+  editor/langues/de.txt
+  editor/langues/en.txt
+  editor/langues/es.txt
+  editor/langues/it.txt
+  editor/langues/modele.txt
+  editor/langues/pt.txt
+  editor/langues/zh.txt
+  main/mex_splash.gen.h
+  platform/android/AndroidManifest.xml
+  platform/android/construire_modele.sh
+  platform/android/java/org/metoushela/mex/MexActivity.java
+  platform/android/res/mipmap-hdpi/ic_launcher.png
+  platform/android/res/mipmap-mdpi/ic_launcher.png
+  platform/android/res/mipmap-xhdpi/ic_launcher.png
+  platform/android/res/mipmap-xxhdpi/ic_launcher.png
+  platform/android/res/mipmap-xxxhdpi/ic_launcher.png
+  platform/android/res/values/styles.xml
+  scene/main/touch_controls.cpp
+  scene/main/touch_controls.h
+  tests/export/essais_export.cpp
+  tools/extraire_textes.py
+
+Fichiers modifiés (41) :
+  .github/workflows/build.yml
+  .gitignore
+  CMakeLists.txt
+  README.md
+  core/config/project_settings.cpp
+  core/config/project_settings.h
+  core/string/ustring.cpp
+  core/typedefs.h
+  editor/editor_agent_tools.cpp
+  editor/editor_brand.cpp
+  editor/editor_docks.cpp
+  editor/editor_export.cpp
+  editor/editor_export.h
+  editor/editor_export_presets.cpp
+  editor/editor_export_templates.cpp
+  editor/editor_inspector.cpp
+  editor/editor_languages.cpp
+  editor/editor_monitor.cpp
+  editor/editor_node.cpp
+  editor/editor_node.h
+  editor/editor_preview.cpp
+  editor/editor_project_manager.cpp
+  editor/editor_script.cpp
+  editor/editor_theme.cpp
+  editor/editor_viewport.cpp
+  editor/editor_viewport_3d.cpp
+  main/game_runner.cpp
+  main/game_runner.h
+  main/main.cpp
+  projects/fps/export_presets.cfg
+  projects/fps/principal.mx
+  projects/fps/project.mex
+  servers/display_server.cpp
+  servers/gl_api.h
+  servers/rendering_server_3d.cpp
+  servers/rendering_server_3d.h
+  servers/rendering_server_fx.cpp
+  thirdparty/imgui/imgui.cpp
+  tools/assembler_publication.sh
+  tools/essai_archive_complete.sh
+  tools/essai_fichier_unique.sh
+
+Fichiers à supprimer (0) :
+  aucun

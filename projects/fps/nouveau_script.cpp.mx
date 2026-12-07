@@ -1,0 +1,11 @@
+extends Node
+extends Input
+
+# Appelée une fois, quand le nœud et ses enfants sont entrés dans la scène.
+func _ready():
+	InputEvent.get_meta(randf)
+	pass
+
+# Appelée à chaque image ; delta est le temps écoulé (en secondes) depuis l'image précédente.
+func _process(delta):
+	pass

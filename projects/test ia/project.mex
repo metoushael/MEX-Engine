@@ -1,0 +1,5 @@
+; Projet MEX
+
+[application]
+name = "test ia"
+icon = "res://icon.png"
