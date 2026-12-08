@@ -391,12 +391,29 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             unzip -l dist/mex-jeu.apk | grep -q "lib/$abi/libmain.so" || { echo "::error::libmain.so manque pour $abi"; exit 1; }
           done
+          # Le jeu démo embarqué : l'app doit lancer le moteur au démarrage, pas erreur-quit.
+          unzip -l dist/mex-jeu.apk | grep -q "assets/jeu.pck" || { echo "::error::assets/jeu.pck manquant : l'app afficherait « Archive du jeu absente » et quitterait"; exit 1; }
+
+      # Une app installable doit être signée. Clé de mise au point générée dans le workflow.
+      - name: Signage (clé de mise au point)
+        run: |
+          outils="$ANDROID_HOME/build-tools/34.0.0"
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/mex.keystore" -alias mex \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass mexpass -keypass mexpass \
+            -dname "CN=MEX, OU=MEX, O=MEX, L=, ST=, C=FR" > /dev/null
+          "$outils/apksigner" sign \
+            --ks "$RUNNER_TEMP/mex.keystore" --ks-pass pass:mexpass --key-pass pass:mexpass \
+            --out dist/mex-jeu-signed.apk dist/mex-jeu.apk
+          "$outils/apksigner" verify --verbose dist/mex-jeu-signed.apk
 
       - name: Envoi du modèle Android
         uses: actions/upload-artifact@v7
         with:
           name: binaires-android
-          path: dist/mex-jeu.apk
+          path: |
+            dist/mex-jeu.apk
+            dist/mex-jeu-signed.apk
           if-no-files-found: error
 
   # Réunit les exécutables de tous les systèmes : l'éditeur de Windows et celui de Linux
