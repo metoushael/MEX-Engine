@@ -1221,8 +1221,9 @@ void EditorAgent::draw() {
 	if (focus > 0.01f) {
 		dl->AddRect(ImVec2(composer.x - ES(2), composer.y - ES(2)), ImVec2(composer_max.x + ES(2), composer_max.y + ES(2)), U(L.accent, 0.22f * focus), ES(16), 0, ES(3));
 	}
-	dl->AddRectFilled(composer, composer_max, U(mix(L.frame, L.bg_light, 0.35f)), ES(14));
-	dl->AddRect(composer, composer_max, U(mix(L.border, L.accent, focus * 0.9f)), ES(14), 0, 1.0f);
+	// Surface de saisie nettement détachée du panneau : une carte claire visible même sans focus.
+	dl->AddRectFilled(composer, composer_max, U(mix(L.bg_light, L.frame, 0.28f)), ES(14));
+	dl->AddRect(composer, composer_max, U(mix(mix(L.border, L.text_dim, 0.55f), L.accent, focus * 0.9f)), ES(14), 0, 1.0f);
 
 	ImGui::SetCursorScreenPos(ImVec2(composer.x + composer_pad, composer.y + composer_pad - ES(2)));
 	if (want_focus || focus_input) {
@@ -1250,6 +1251,10 @@ void EditorAgent::draw() {
 
 	// Rangée d'outils : modèle, accord, envoi.
 	const float tools_y = composer_max.y - composer_pad - tools_height + ES(2);
+	// Séparation nette entre la zone de texte et la rangée d'outils.
+	dl->AddLine(ImVec2(composer.x + composer_pad, tools_y - ES(6)),
+		ImVec2(composer_max.x - composer_pad, tools_y - ES(6)),
+		U(mix(L.border, L.bg_dark, 0.25f), 0.8f), 1.0f);
 	const float send_size = ES(30);
 	ImGui::SetCursorScreenPos(ImVec2(composer.x + composer_pad - ES(2), tools_y + (tools_height - ES(26)) * 0.5f));
 	const float chips_width = column - composer_pad * 2.0f - send_size - ES(10);
