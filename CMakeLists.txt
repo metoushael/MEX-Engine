@@ -118,6 +118,9 @@ target_include_directories(mex_engine PUBLIC
 	${CMAKE_CURRENT_SOURCE_DIR}
 	${CMAKE_CURRENT_SOURCE_DIR}/thirdparty
 )
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sdl2/include/SDL.h")
+	target_include_directories(mex_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sdl2/include)
+endif()
 target_link_libraries(mex_engine PUBLIC ${MEX_SDL2_LIBS})
 if(WIN32)
 	target_link_libraries(mex_engine PUBLIC ws2_32) # sockets (core/io/net_socket.cpp)
