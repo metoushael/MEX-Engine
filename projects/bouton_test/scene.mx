@@ -1,0 +1,66 @@
+extends Node2D
+# Test : boutons personnalisables (style Godot) — icône, coins arrondis, bordure, mode plat, bascule.
+
+func _ready():
+	# 1. Bouton arrondi, couleurs d'état, bordure blanche.
+	var b1 = Button.new()
+	b1.text = "Bouton arrondi"
+	b1.position = Vector2(60, 50)
+	b1.size = Vector2(280, 56)
+	b1.color_normal = Color(0.2, 0.45, 0.9)
+	b1.color_hover = Color(0.3, 0.6, 1.0)
+	b1.color_pressed = Color(0.1, 0.35, 0.8)
+	b1.corner_radius = 20
+	b1.border_width = 2
+	b1.border_color = Color(1, 1, 1, 0.5)
+	b1.font_size = 22
+	b1.font_color = Color(1, 1, 1, 1)
+	add_child(b1)
+
+	# 2. Bouton plat (sans fond), coins arrondis, vert.
+	var b2 = Button.new()
+	b2.text = "Bouton plat"
+	b2.position = Vector2(60, 126)
+	b2.size = Vector2(280, 56)
+	b2.flat = true
+	b2.corner_radius = 16
+	b2.color_normal = Color(0.3, 0.8, 0.45)
+	b2.color_hover = Color(0.4, 0.9, 0.55)
+	b2.font_size = 22
+	b2.font_color = Color(0.15, 0.5, 0.25)
+	add_child(b2)
+
+	# 3. Bouton coins carrés, bordure rouge.
+	var b3 = Button.new()
+	b3.text = "Boutons coins carres"
+	b3.position = Vector2(60, 202)
+	b3.size = Vector2(280, 56)
+	b3.corner_radius = 0
+	b3.border_width = 3
+	b3.border_color = Color(0.9, 0.3, 0.3)
+	b3.color_normal = Color(0.28, 0.22, 0.28)
+	b3.font_size = 22
+	add_child(b3)
+
+	# 4. Bouton à bascule (toggle).
+	var b4 = Button.new()
+	b4.text = "Bascule"
+	b4.position = Vector2(60, 278)
+	b4.size = Vector2(280, 56)
+	b4.toggle_mode = true
+	b4.corner_radius = 20
+	b4.color_normal = Color(0.3, 0.3, 0.36)
+	b4.color_pressed = Color(0.45, 0.8, 0.55)
+	b4.font_size = 22
+	add_child(b4)
+
+	# 5. Bouton noir, coins très arrondis (pill).
+	var b5 = Button.new()
+	b5.text = "Forme pill"
+	b5.position = Vector2(60, 354)
+	b5.size = Vector2(280, 56)
+	b5.corner_radius = 28
+	b5.color_normal = Color(0.1, 0.1, 0.12)
+	b5.color_hover = Color(0.2, 0.2, 0.24)
+	b5.font_size = 22
+	add_child(b5)

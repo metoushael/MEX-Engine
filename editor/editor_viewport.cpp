@@ -314,6 +314,27 @@ void EditorNode::_draw_viewport_dock() {
 	ImGui::SameLine();
 	ImGui::TextDisabled("%d %%", (int)std::round(view_zoom * 100.0f));
 
+	// Création rapide : un bouton personnalisable à la position du curseur.
+	ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+	ImGui::SameLine();
+	if (ImGui::Button(ICON_PLUS "  Bouton")) {
+		_defer([this]() {
+			if (!scene_root) {
+				print_warning("Créez d'abord un nœud racine avant d'ajouter un bouton.");
+				return;
+			}
+			Node *created = _create_node("Button", scene_root);
+			if (created) {
+				if (CanvasItem *ci = Object::cast_to<CanvasItem>(created)) {
+					ci->set("position", Variant(viewport_mouse_world));
+					_mark_modified();
+				}
+			}
+		});
+	}
+	ImGui::SetItemTooltip("Ajouter un bouton personnalisable à la position du curseur");
+	ImGui::SameLine();
+
 	// --- Palette de tuiles (à droite) ---
 	const float palette_width = (tile_map && tile_paint) ? ES(196) : 0.0f;
 
