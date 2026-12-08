@@ -36,10 +36,12 @@
 #endif
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <sstream>
 #include <fstream>
 #include <functional>
 #include <SDL.h>
+namespace fs = std::filesystem;
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -71,6 +73,8 @@ struct CommandLine {
 	bool show_licences = false;
 	bool hidden = false;
 	String export_preset; // --export : nom du préréglage, ou « * »
+	String pack_path;    // --pack : dossier du projet à empaqueter en .pck (moteur nu)
+	String pack_output;  // --pack : archive .pck de sortie
 	std::vector<String> embed_templates; // --incorporer-modeles <sortie> <système>=<fichier>...
 	String install_templates; // --installer-modeles <paquet.tpz>
 	int quit_after = -1; // nombre d'images avant de quitter (tests)
@@ -99,6 +103,8 @@ void print_help() {
 	print_line("  --hidden              N'affiche pas la fenêtre.");
 	print_line("  --export <préréglage> Exporte le projet (--path) avec ce préréglage d'export_presets.cfg,");
 	print_line("                        sans ouvrir de fenêtre. « * » : tous les préréglages.");
+	print_line("  --pack <dossier> <sortie.pck> Empaquette le projet (dossier contenant project.mex)");
+	print_line("                        en une archive .pck autonome, sans ouvrir de fenêtre.");
 	print_line("  --installer-modeles <paquet.tpz>   Installer un paquet de modèles d'exportation.");
 	print_line("  --incorporer-modeles <sortie> <système>=<mex-jeu> [...]");
 	print_line("                        Écrit une copie de l'éditeur qui contient ces modèles d'export");
@@ -150,6 +156,11 @@ bool parse_command_line(int p_argc, char **p_argv, CommandLine &r_cmd) {
 			}
 		} else if (arg == "--export" || arg == "--export-release") {
 			if (!next(r_cmd.export_preset)) {
+				return false;
+			}
+		} else if (arg == "--pack") {
+			if (!next(r_cmd.pack_path) || !next(r_cmd.pack_output)) {
+				print_error("--pack <dossier> <sortie.pck>");
 				return false;
 			}
 		} else if (arg == "--sans-echec" || arg == "--safe-mode") {
@@ -597,6 +608,59 @@ const char MEX_TEMPLATE_MARKER[] = "MEX-MODELE-VERSION:" MEX_VERSION ";";
 static String _android_extract_pack();
 #endif
 
+// Empaquette un projet (dossier contenant project.mex) en une archive .pck autonome,
+// sans fenêtre : --pack <dossier> <sortie.pck>. Réutilise PackedData, comme l'export.
+static String _pack_generic(const fs::path &p_path) {
+	return str_replace(p_path.lexically_normal().u8string(), "\\", "/");
+}
+
+static Error _pack_project(const String &p_dir, const String &p_output) {
+	const fs::path project_dir = fs::u8path(p_dir);
+	std::error_code ec0;
+	if (!fs::is_directory(project_dir, ec0) || !fs::exists(project_dir / fs::u8path(ProjectSettings::PROJECT_FILE), ec0)) {
+		print_error("--pack : « " + p_dir + " » n'est pas un projet MEX (pas de project.mex).");
+		return ERR_FILE_CANT_OPEN;
+	}
+	// Fichiers du projet. Écartés d'office : fichiers et dossiers cachés, archives .pck,
+	// export_presets.cfg, le dossier « export » et les dossiers avec un « .mexignore ».
+	std::vector<std::pair<String, String>> files;
+	uint64_t total_size = 0;
+	const fs::path default_export_dir = project_dir / "export";
+	std::error_code ec;
+	for (fs::recursive_directory_iterator it(project_dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+		const fs::path &path = it->path();
+		const String name = path.filename().u8string();
+		std::error_code ec2;
+		if (it->is_directory(ec2)) {
+			if (fs::equivalent(path, default_export_dir, ec2) || fs::exists(path / ".mexignore", ec2)) {
+				it.disable_recursion_pending();
+			}
+			continue;
+		}
+		if (!it->is_regular_file(ec2)) {
+			continue;
+		}
+		const String relative = _pack_generic(fs::relative(path, project_dir, ec2));
+		const String ext = path_get_extension(name);
+		if (relative[0] == '.' || relative.find("/.") != String::npos || ext == "pck" || name == "export_presets.cfg") {
+			continue;
+		}
+		files.push_back(std::make_pair(relative, _pack_generic(path)));
+		total_size += (uint64_t)it->file_size(ec2);
+	}
+	std::sort(files.begin(), files.end());
+	if (files.empty()) {
+		print_error("--pack : le projet « " + p_dir + " » ne contient aucun fichier à empaqueter.");
+		return ERR_FILE_CANT_OPEN;
+	}
+	if (PackedData::create(p_output, files, false) != OK) {
+		print_error("--pack : échec de l'écriture de l'archive « " + p_output + " ».");
+		return ERR_FILE_CANT_WRITE;
+	}
+	print_line("Archive du jeu : " + p_output + " (" + itos(int64_t(files.size())) + " fichiers, " + itos(int64_t((total_size + 1023) / 1024)) + " Ko).");
+	return OK;
+}
+
 int Main::run(int p_argc, char **p_argv) {
 	{
 		static const char *volatile marker = MEX_TEMPLATE_MARKER; // gardé dans le binaire
@@ -624,6 +688,12 @@ int Main::run(int p_argc, char **p_argv) {
 	}
 
 	register_core_types();
+
+	if (!cmd.pack_path.empty()) {
+		int result = _pack_project(cmd.pack_path, cmd.pack_output);
+		unregister_core_types();
+		return result == OK ? 0 : 1;
+	}
 
 	if (!cmd.install_templates.empty()) {
 		int result = 1;

@@ -20,8 +20,6 @@ std::vector<Vector2> rounded_rect_points(const Rect2 &p_rect, real_t p_radius) {
 	const int seg = 8; // segments par quart de cercle.
 	std::vector<Vector2> pts;
 	pts.reserve((seg + 1) * 4);
-	// Traversée sens trigo (sens des aiguilles d'une montre en écran) : bord supérieur,
-	// puis les quatre coins, puis les autres bords.
 	pts.push_back(Vector2(rx + rad, ry)); // départ : bord supérieur, après le coin supérieur gauche.
 	for (int i = 1; i < seg; i++) { // coin supérieur droit.
 		real_t a = -Math_PI * 0.5f + Math_TAU * (real_t)i / seg;
@@ -314,9 +312,9 @@ void Button::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_border_color"), &Button::get_border_color);
 	ClassDB::bind_method(D_METHOD("set_icon", "icon"), &Button::set_icon);
 	ClassDB::bind_method(D_METHOD("get_icon"), &Button::get_icon);
-	ClassDB::bind_method(D_METHOD("set_corner_radius", "radius"), &Button::set_corner_radius);
+	ClassDB::bind_method(D_METHOD("set_corner_radius", "corner_radius"), &Button::set_corner_radius);
 	ClassDB::bind_method(D_METHOD("get_corner_radius"), &Button::get_corner_radius);
-	ClassDB::bind_method(D_METHOD("set_border_width", "width"), &Button::set_border_width);
+	ClassDB::bind_method(D_METHOD("set_border_width", "border_width"), &Button::set_border_width);
 	ClassDB::bind_method(D_METHOD("get_border_width"), &Button::get_border_width);
 	ClassDB::bind_method(D_METHOD("set_flat", "flat"), &Button::set_flat);
 	ClassDB::bind_method(D_METHOD("is_flat"), &Button::is_flat);
@@ -327,16 +325,16 @@ void Button::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "font_size", PROPERTY_HINT_RANGE, "4,256,1"), "set_font_size", "get_font_size");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "disabled"), "set_disabled", "is_disabled");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "toggle_mode"), "set_toggle_mode", "is_toggle_mode");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "icon", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_icon", "get_icon");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "corner_radius", PROPERTY_HINT_RANGE, "0,256,1"), "set_corner_radius", "get_corner_radius");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "border_width", PROPERTY_HINT_RANGE, "0,8,1"), "set_border_width", "get_border_width");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "flat"), "set_flat", "is_flat");
 	ADD_GROUP("Colors");
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "color_normal"), "set_color_normal", "get_color_normal");
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "color_hover"), "set_color_hover", "get_color_hover");
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "color_pressed"), "set_color_pressed", "get_color_pressed");
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "font_color"), "set_font_color", "get_font_color");
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "border_color"), "set_border_color", "get_border_color");
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "icon", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_icon", "get_icon");
-	ADD_PROPERTY(PropertyInfo(Variant::INT, "corner_radius", PROPERTY_HINT_RANGE, "0,256,1"), "set_corner_radius", "get_corner_radius");
-	ADD_PROPERTY(PropertyInfo(Variant::INT, "border_width", PROPERTY_HINT_RANGE, "0,8,1"), "set_border_width", "get_border_width");
-	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "flat"), "set_flat", "is_flat");
 
 	ADD_SIGNAL(MethodInfo("pressed"));
 	ADD_SIGNAL(MethodInfo("button_down"));

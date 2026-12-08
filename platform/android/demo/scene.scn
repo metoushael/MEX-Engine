@@ -1,0 +1,6 @@
+[mex_scene format=1]
+
+[ext_resource type="MexScript" path="res://scene.mx" id="1"]
+
+[node name="Demo" type="Node2D"]
+script = ExtResource("1")

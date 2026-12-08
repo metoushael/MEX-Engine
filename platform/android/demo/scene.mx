@@ -1,0 +1,91 @@
+extends Node2D
+# Démo MEX embarquée dans le modèle Android : prouve que le moteur tourne sur
+# téléphone (multiplateforme). Affiche une animation et un bouton personnalisable
+# (nouveau système GUI) pour valider le rendu, l'input tactile et la boucle.
+
+var balle: ColorRect
+var vitesse = Vector2(220.0, 160.0)
+var compteur = 0
+var bouton: Button
+var compteur_label: Label
+
+func _ready():
+	# Fond plein écran.
+	var fond = ColorRect.new()
+	fond.size = Vector2(960, 540)
+	fond.color = Color(0.08, 0.1, 0.14, 1)
+	add_child(fond)
+
+	# Titre.
+	var titre = Label.new()
+	titre.text = "MEX"
+	titre.position = Vector2(480, 96) - Vector2(140, 40)
+	titre.size = Vector2(280, 80)
+	titre.set_horizontal_alignment(1)
+	titre.font_size = 56
+	titre.font_color = Color(0.8, 0.9, 1, 1)
+	add_child(titre)
+
+	# Sous-titre.
+	var sous = Label.new()
+	sous.text = "Moteur multiplateforme — mobile"
+	sous.position = Vector2(480, 176) - Vector2(220, 20)
+	sous.size = Vector2(440, 40)
+	sous.set_horizontal_alignment(1)
+	sous.font_size = 22
+	sous.font_color = Color(0.6, 0.66, 0.78, 1)
+	add_child(sous)
+
+	# Bouton personnalisable (coins arrondis, bordure, couleurs d'état).
+	bouton = Button.new()
+	bouton.text = "Taper pour jouer"
+	bouton.position = Vector2(480, 250) - Vector2(130, 28)
+	bouton.size = Vector2(260, 56)
+	bouton.corner_radius = 20
+	bouton.border_width = 2
+	bouton.border_color = Color(1, 1, 1, 0.4)
+	bouton.color_normal = Color(0.2, 0.5, 0.9)
+	bouton.color_hover = Color(0.3, 0.65, 1.0)
+	bouton.color_pressed = Color(0.1, 0.4, 0.8)
+	bouton.font_size = 22
+	bouton.font_color = Color(1, 1, 1, 1)
+	bouton.pressed.connect(_on_bouton)
+	add_child(bouton)
+
+	# Compteur (augmente au clic).
+	compteur_label = Label.new()
+	compteur_label.text = "0"
+	compteur_label.position = Vector2(480, 336) - Vector2(60, 24)
+	compteur_label.size = Vector2(120, 48)
+	compteur_label.set_horizontal_alignment(1)
+	compteur_label.font_size = 32
+	compteur_label.font_color = Color(1, 1, 1, 1)
+	add_child(compteur_label)
+
+	# Balle animée : valide la boucle de rendu/mise à jour.
+	balle = ColorRect.new()
+	balle.size = Vector2(40, 40)
+	balle.color = Color(0.3, 0.9, 0.6, 1)
+	balle.position = Vector2(480, 410) - Vector2(20, 20)
+	add_child(balle)
+
+func _on_bouton():
+	compteur += 1
+	compteur_label.text = str(compteur)
+	vitesse = Vector2(-vitesse.x, -vitesse.y)
+
+func _process(_delta):
+	var pos = balle.position + vitesse * _delta
+	if pos.x <= 0.0:
+		pos.x = 0.0
+		vitesse.x = -vitesse.x
+	elif pos.x + balle.size.x >= 960.0:
+		pos.x = 960.0 - balle.size.x
+		vitesse.x = -vitesse.x
+	if pos.y <= 0.0:
+		pos.y = 0.0
+		vitesse.y = -vitesse.y
+	elif pos.y + balle.size.y >= 540.0:
+		pos.y = 540.0 - balle.size.y
+		vitesse.y = -vitesse.y
+	balle.position = pos
