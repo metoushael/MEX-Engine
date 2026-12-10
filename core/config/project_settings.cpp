@@ -2,6 +2,7 @@
 
 #include "core/io/config_file.h"
 #include "core/io/file_access.h"
+#include "core/io/user_data.h"
 #include "core/string/ustring.h"
 
 #include <filesystem>
@@ -79,6 +80,7 @@ void ProjectSettings::_register_defaults() {
 	defaults["rendering/driver"] = Variant("auto");
 	defaults["rendering/3d/msaa"] = Variant(4); // 0, 2, 4 ou 8 échantillons
 	defaults["rendering/3d/shadow_size"] = Variant(2048);
+	defaults["rendering/3d/anisotropic_filter"] = Variant(8); // 1 : coupé, jusqu'à 8
 	defaults["rendering/3d/shadow_distance"] = Variant(40.0);
 	defaults["debug/visible_collision_shapes"] = Variant(false);
 	// Écran tactile (mêmes noms que dans Godot).
@@ -167,6 +169,9 @@ void ProjectSettings::erase_setting(const String &p_name) {
 String ProjectSettings::globalize_path(const String &p_path) const {
 	if (str_begins_with(p_path, "res://")) {
 		return path_join(resource_path, p_path.substr(6));
+	}
+	if (str_begins_with(p_path, "user://")) {
+		return path_join(user_data_dir(), p_path.substr(7));
 	}
 	return p_path;
 }

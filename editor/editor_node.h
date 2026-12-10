@@ -233,6 +233,7 @@ private:
 		int width = 0, height = 0;
 		bool favorite = false;
 		bool missing = false; // le dossier ou project.mex n'existe plus
+		bool demo = false; // projet livré avec le moteur : page « Projets démo » distincte
 		int64_t last_opened = 0; // secondes depuis 1970 ; 0 : jamais ouvert ici
 		Ref<Texture2D> icon;
 		bool icon_loaded = false;
@@ -256,6 +257,7 @@ private:
 	} dir_browser;
 	std::vector<ProjectEntry> pm_projects;
 	std::vector<String> pm_removed; // projets retirés de la liste : ne pas les rajouter au scan
+	int pm_view = 0; // 0 : Mes projets, 1 : Projets démo
 	String pm_selected; // chemin du projet sélectionné
 	std::string pm_filter;
 	int pm_sort = 0; // 0 : dernière ouverture, 1 : nom, 2 : chemin
@@ -269,15 +271,15 @@ private:
 	bool pm_scanned = false;
 	bool pm_play_after_open = false;
 	void _draw_project_manager();
-	void _draw_project_row(ProjectEntry &p_project, float p_width);
+	void _draw_project_card(ProjectEntry &p_project, const ImVec2 &p_size);
 	void _draw_project_dialogs();
 	void _draw_dir_browser();
 	void _browse_dir(const String &p_title, const String &p_start, std::function<void(const String &)> p_callback);
 	void _pm_load_list();
 	void _pm_save_list();
-	ProjectEntry *_pm_add(const String &p_path, bool p_force = true);
+	ProjectEntry *_pm_add(const String &p_path, bool p_force = true, bool p_demo = false);
 	void _pm_refresh(ProjectEntry &p_project);
-	int _pm_scan(const String &p_dir, int p_depth);
+	int _pm_scan(const String &p_dir, int p_depth, bool p_demo = false);
 	ProjectEntry *_pm_find(const String &p_path);
 	bool _create_project(const String &p_dir, const String &p_name, int p_template);
 	void _close_project();
