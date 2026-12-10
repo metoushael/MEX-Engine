@@ -381,6 +381,27 @@ jobs:
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
           echo "SDK : $ANDROID_HOME ; NDK : $ndk"
 
+      # Le jeu démo embarqué (assets/jeu.pck) n'est pas dans le dépôt : il est généré à la
+      # compilation. « mex --pack » empaquette le projet démo (platform/android/demo) en une
+      # archive .pck, que construire_modele.sh recopie ensuite dans le APK. Il faut donc
+      # d'abord construire le binaire « mex » (éditeur, Linux) — le moteur nu de l'Android
+      # ne contient pas la commande --pack. SDL2 est compilée avec le moteur (MEX_VENDORED_SDL)
+      # : libsdl2-dev fournit les en-têtes (X11, Wayland, ALSA...) dont SDL2 a besoin.
+      - name: Jeu démo (mex --pack)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev libgl-dev
+          cmake -S . -B build-mex -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DMEX_VENDORED_SDL=ON \
+            -DMEX_STATIC_RUNTIME=ON \
+            -DMEX_VERSION="$VERSION"
+          cmake --build build-mex --target mex
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
+            build-mex/bin/mex --pack platform/android/demo platform/android/demo/jeu.pck
+          test -s platform/android/demo/jeu.pck || { echo "::error::échec de génération de jeu.pck"; exit 1; }
+          ls -l platform/android/demo/jeu.pck
+
       - name: Compilation
         run: |
           MEX_VERSION="$VERSION" bash platform/android/construire_modele.sh "$PWD/build-android"
