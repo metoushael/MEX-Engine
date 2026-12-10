@@ -1,0 +1,261 @@
+extends CanvasLayer
+# Menu principal de City Bay : fond, logo, boutons, écran des options.
+# Les réglages sont gardés par l'autoload Partie dans user://partie.json.
+
+@onready var Partie = get_node_or_null("/root/Partie")
+
+var fond = null
+var panneau = null
+var bouton_options = null
+var bouton_quitter = null
+var bouton_nouvelle = null
+var bouton_continuer = null
+var zone_options = null
+var son_clic = null
+var attente_touche = ""
+
+func _ready():
+	layer = 10
+	Partie.appliquer()
+	_construire()
+
+func _construire():
+	# Fond : image générée, toute la surface.
+	fond = TextureRect.new()
+	fond.texture = load("res://actifs/image/fond_menu.png")
+	fond.stretch_mode = 2
+	fond.position = Vector2(0, 0)
+	fond.size = get_tree().get_viewport_size()
+	add_child(fond)
+
+	# Noircisson léger pour faire ressortir le logo et les boutons.
+	var noir = ColorRect.new()
+	noir.color = Color(0.12, 0.06, 0.16, 0.45)
+	noir.position = Vector2(0, 0)
+	noir.size = get_tree().get_viewport_size()
+	add_child(noir)
+
+	# Logo.
+	var logo = TextureRect.new()
+	logo.texture = load("res://actifs/image/logo.png")
+	var vp = get_tree().get_viewport_size()
+	var lw = min(vp.x * 0.7, 900.0)
+	logo.size = Vector2(lw, lw * logo.texture.get_height() / logo.texture.get_width())
+	logo.position = Vector2((vp.x - logo.size.x) * 0.5, vp.y * 0.06)
+	add_child(logo)
+
+	# Boutons.
+	var bw = 340.0
+	var bh = 74.0
+	var cx = vp.x * 0.5
+	var y = vp.y * 0.52
+	bouton_nouvelle = _bouton(tr("NOUVELLE_PARTIE"), cx - bw / 2, y, bw, bh)
+	bouton_nouvelle.pressed.connect(_nouvelle)
+	y += bh + 18.0
+	bouton_continuer = _bouton(tr("CONTINUER"), cx - bw / 2, y, bw, bh)
+	bouton_continuer.pressed.connect(_continuer)
+	if not Partie.sauvegarde:
+		bouton_continuer.disabled = true
+	y += bh + 18.0
+	bouton_options = _bouton(tr("OPTIONS"), cx - bw / 2, y, bw, bh)
+	bouton_options.pressed.connect(_options)
+	y += bh + 18.0
+	bouton_quitter = _bouton(tr("QUITTER"), cx - bw / 2, y, bw, bh)
+	bouton_quitter.pressed.connect(_quitter)
+
+func _bouton(texte, x, y, w, h):
+	var b = TextureButton.new()
+	var tex = load("res://actifs/image/bouton.png")
+	b.texture_normal = tex
+	b.texture_hover = tex
+	b.texture_pressed = tex
+	b.position = Vector2(x, y)
+	b.size = Vector2(w, h)
+	var lab = Label.new()
+	lab.text = texte
+	lab.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	lab.font_size = 30
+	lab.horizontal_alignment = 1
+	lab.vertical_alignment = 1
+	lab.position = Vector2(0, 0)
+	lab.size = Vector2(w, h)
+	b.add_child(lab)
+	add_child(b)
+	return b
+
+func _nouvelle():
+	_son("click_001")
+	Partie.mission = 0
+	Partie.argent = 0
+	Partie.sauvegarder()
+	get_tree().change_scene_to_file("res://monde.scn")
+
+func _continuer():
+	_son("confirmation_002")
+	get_tree().change_scene_to_file("res://monde.scn")
+
+func _quitter():
+	_son("back_002")
+	get_tree().quit()
+
+func _options():
+	_son("select_001")
+	if zone_options != null:
+		zone_options.queue_free()
+		zone_options = null
+		return
+	var vp = get_tree().get_viewport_size()
+	panneau = Panel.new()
+	panneau.position = Vector2((vp.x - 720.0) * 0.5, (vp.y - 560.0) * 0.5)
+	panneau.size = Vector2(720.0, 560.0)
+	add_child(panneau)
+
+	var titre = Label.new()
+	titre.text = tr("OPTIONS")
+	titre.font = load("res://actifs/fonts/Rajdhani-Bold.ttf")
+	titre.font_size = 38
+	titre.position = Vector2(40.0, 24.0)
+	titre.size = Vector2(640.0, 48.0)
+	panneau.add_child(titre)
+
+	# Langue.
+	var lab_langue = Label.new()
+	lab_langue.text = tr("LANGUE")
+	lab_langue.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	lab_langue.font_size = 22
+	lab_langue.position = Vector2(60.0, 100.0)
+	lab_langue.size = Vector2(300.0, 30.0)
+	panneau.add_child(lab_langue)
+	var langue = OptionButton.new()
+	langue.add_item(tr("LANGUE") + " : FR")
+	langue.add_item(tr("LANGUE") + " : EN")
+	langue.position = Vector2(420.0, 96.0)
+	langue.size = Vector2(240.0, 40.0)
+	if Partie.langue == "en":
+		langue.select(1)
+	langue.item_selected.connect(_langue_choisie)
+	panneau.add_child(langue)
+
+	# Volume.
+	var lab_volume = Label.new()
+	lab_volume.text = tr("VOLUME")
+	lab_volume.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	lab_volume.font_size = 22
+	lab_volume.position = Vector2(60.0, 160.0)
+	lab_volume.size = Vector2(300.0, 30.0)
+	panneau.add_child(lab_volume)
+	var vol = HSlider.new()
+	vol.min_value = 0.0
+	vol.max_value = 1.0
+	vol.step = 0.01
+	vol.value = Partie.volume
+	vol.position = Vector2(420.0, 162.0)
+	vol.size = Vector2(240.0, 26.0)
+	vol.value_changed.connect(_volume_choisi)
+	panneau.add_child(vol)
+
+	# Commandes tactiles.
+	var lab_tactile = Label.new()
+	lab_tactile.text = tr("COMMANDES_TACTILES")
+	lab_tactile.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	lab_tactile.font_size = 22
+	lab_tactile.position = Vector2(60.0, 220.0)
+	lab_tactile.size = Vector2(400.0, 30.0)
+	panneau.add_child(lab_tactile)
+	var tactile = CheckBox.new()
+	tactile.text = tr("PAUSE_TACTILE")
+	tactile.toggled_on = Partie.tactile
+	tactile.position = Vector2(420.0, 216.0)
+	tactile.size = Vector2(260.0, 30.0)
+	tactile.toggled.connect(_tactile_choisi)
+	panneau.add_child(tactile)
+
+	# Touches.
+	var lab_touches = Label.new()
+	lab_touches.text = tr("TOUCHES")
+	lab_touches.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	lab_touches.font_size = 22
+	lab_touches.position = Vector2(60.0, 280.0)
+	lab_touches.size = Vector2(300.0, 30.0)
+	panneau.add_child(lab_touches)
+	var touches = Label.new()
+	touches.name = "TouchesListe"
+	touches.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	touches.font_size = 18
+	touches.position = Vector2(60.0, 320.0)
+	touches.size = Vector2(600.0, 140.0)
+	_affiche_touches(touches)
+	panneau.add_child(touches)
+
+	# Boutons de fin.
+	var b_retour = Button.new()
+	b_retour.text = tr("RETOUR")
+	b_retour.position = Vector2(490.0, 480.0)
+	b_retour.size = Vector2(180.0, 48.0)
+	b_retour.pressed.connect(_options)
+	panneau.add_child(b_retour)
+	var b_sauver = Button.new()
+	b_sauver.text = tr("SAUVEGARDER")
+	b_sauver.position = Vector2(300.0, 480.0)
+	b_sauver.size = Vector2(180.0, 48.0)
+	b_sauver.pressed.connect(_sauver)
+	panneau.add_child(b_sauver)
+
+	# Appui sur une touche pour redéfinir la commande en cours.
+	set_process_input(true)
+
+func _affiche_touches(lab):
+	var noms = Partie.touche_noms()
+	var lignes = []
+	for a in noms.keys():
+		var txt = a + " : "
+		var premier = true
+		for n in noms[a]:
+			if not premier:
+				txt += " / "
+			txt += n
+			premier = false
+		lignes.append(txt)
+	lab.text = lignes.join("\n")
+
+func _langue_choisi(index):
+	Partie.langue = "fr"
+	if index == 1:
+		Partie.langue = "en"
+	Partie.appliquer()
+	_son("switch_001")
+
+func _volume_choisi(valeur):
+	Partie.volume = valeur
+	AudioServer.set_master_volume(valeur)
+
+func _tactile_choisi(etat):
+	Partie.tactile = etat
+	ProjectSettings.set_setting("mobile/touch_controls/show", "always" if etat else "never")
+
+func _sauver():
+	Partie.sauvegarder()
+	_son("confirmation_002")
+
+func _input(event):
+	# Redéfinition d'une touche : on a cliqué sur une ligne du listing.
+	if attente_touche == "":
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var code = event.keycode
+		if code != 0:
+			Partie.touche_definir(attente_touche, code)
+			attente_touche = ""
+			var touches = panneau.get_node_or_null("TouchesListe")
+			if touches != null:
+				_affiche_touches(touches)
+			Partie.sauvegarder()
+			_son("confirmation_002")
+
+func _son(nom):
+	if son_clic == null:
+		son_clic = AudioStreamPlayer.new()
+		add_child(son_clic)
+	son_clic.stream = load("res://actifs/sons/" + nom + ".ogg")
+	son_clic.volume = 0.6
+	son_clic.play()

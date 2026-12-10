@@ -1,0 +1,53 @@
+extends Node2D
+# Mini-carte de City Bay : dessine le quadrillage des rues, la cible de mission,
+# la police, l'adversaire et le joueur, d'après les données de la ville cuite.
+
+var monde = null
+
+func _ready():
+	# Parent : CanvasLayer (HUD) -> Monde.
+	var p = get_parent()
+	if p != null:
+		monde = p.get_parent()
+
+func _draw():
+	if monde == null or monde.ville == null:
+		return
+	var ville = monde.ville
+	var lim = ville.limites
+	var taille = 240.0
+	var sx = taille / (lim[1] - lim[0])
+	var sz = taille / (lim[3] - lim[2])
+	draw_rect(Rect2(0, 0, taille, taille), Color(0.1, 0.1, 0.15, 0.85), true)
+	# Rues.
+	for x in ville.xs:
+		var mx = (x - lim[0]) * sx
+		draw_rect(Rect2(mx - 1.5, 0, 3.0, taille), Color(0.55, 0.55, 0.6, 1), true)
+	for z in ville.zs:
+		var mz = (z - lim[2]) * sz
+		draw_rect(Rect2(0, mz - 1.5, taille, 3.0), Color(0.55, 0.55, 0.6, 1), true)
+	# Cible de mission.
+	var cible_position = monde._objectif_lieu()
+	if cible_position != null:
+		var mx = (cible_position[0] - lim[0]) * sx
+		var mz = (cible_position[1] - lim[2]) * sz
+		draw_circle(Vector2(mx, mz), 6.0, Color(1.0, 0.3, 0.3, 1))
+	# Police.
+	for p in monde.police:
+		if not p["vivant"]:
+			continue
+		var mx = (p.node.position.x - lim[0]) * sx
+		var mz = (p.node.position.z - lim[2]) * sz
+		draw_circle(Vector2(mx, mz), 4.0, Color(0.3, 0.5, 1.0, 1))
+	# Adversaire.
+	if monde.raider != null:
+		var mx = (monde.raider.position.x - lim[0]) * sx
+		var mz = (monde.raider.position.z - lim[2]) * sz
+		draw_circle(Vector2(mx, mz), 4.0, Color(1.0, 0.5, 0.0, 1))
+	# Joueur.
+	var cible = monde._cible()
+	if cible != null:
+		var mx = (cible.position.x - lim[0]) * sx
+		var mz = (cible.position.z - lim[2]) * sz
+		draw_circle(Vector2(mx, mz), 5.0, Color(0.3, 1.0, 0.4, 1))
+		draw_circle(Vector2(mx, mz), 2.0, Color(1.0, 1.0, 1.0, 1))

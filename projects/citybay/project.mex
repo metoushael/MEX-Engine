@@ -1,0 +1,65 @@
+; Projet MEX : « City Bay », petite ville ouverte façon GTA (Miami, polar, FR / EN).
+; Ville cuite hors ligne par outils/construire_ville.py (grille de rues, blocs, néons).
+; Actifs : kits Kenney (CC0), voir CREDITS.md.
+
+[application]
+name = "City Bay"
+company = "Metoushela"
+copyright = "City Bay — actifs Kenney (CC0)"
+icon = "res://actifs/image/icone.png"
+main_scene = "res://menu.scn"
+
+[autoload]
+Partie = "res://partie.mx"
+
+[display]
+width = 1280
+height = 720
+
+[rendering]
+; L'atlas de la ville contient des texels noirs : l'anisotropie les étale et forme des
+; bandes noires sur les surfaces plates (voir README). 1 = filtrage isotrope.
+3d/anisotropic_filter = 1
+3d/shadow_distance = 120.0
+
+[physics]
+3d/gravity = 22.0
+
+; Commandes tactiles : stick gauche = déplacement, stick droit = regard, A = entrer /
+; interagir, B = sauter, X = attaquer, Y = courir.
+[mobile]
+orientation = "sensor_landscape"
+touch_controls/show = "auto"
+touch_controls/left_stick/enabled = true
+touch_controls/left_stick/mode = "actions"
+touch_controls/left_stick/action_left = "gauche"
+touch_controls/left_stick/action_right = "droite"
+touch_controls/left_stick/action_up = "avancer"
+touch_controls/left_stick/action_down = "reculer"
+touch_controls/right_stick/enabled = true
+touch_controls/right_stick/mode = "mouse"
+touch_controls/button_a/enabled = true
+touch_controls/button_a/action = "entrer"
+touch_controls/button_b/enabled = true
+touch_controls/button_b/action = "sauter"
+touch_controls/button_c/enabled = true
+touch_controls/button_c/action = "attaquer"
+touch_controls/button_d/enabled = true
+touch_controls/button_d/action = "courir"
+
+[locale]
+translations = ["res://textes.csv"]
+fallback = "fr"
+
+[input]
+avancer = ["W", "Up", "JoyLeftY-"]
+reculer = ["S", "Down", "JoyLeftY+"]
+gauche = ["A", "Left", "JoyLeftX-"]
+droite = ["D", "Right", "JoyLeftX+"]
+sauter = ["Space", "JoyA"]
+courir = ["Shift", "JoyLeftStick"]
+entrer = ["E", "JoyRightShoulder"]
+attaquer = ["F", "JoyX"]
+regarder_gauche = ["Q", "JoyRightX-"]
+regarder_droite = ["R", "JoyRightX+"]
+quitter = ["Escape", "JoyBack"]

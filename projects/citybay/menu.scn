@@ -1,0 +1,6 @@
+[mex_scene format=1]
+
+[ext_resource type="MexScript" path="res://menu.mx" id="1"]
+
+[node name="Menu" type="CanvasLayer"]
+script = ExtResource("1")

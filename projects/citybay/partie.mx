@@ -1,0 +1,83 @@
+extends Node
+# Partie : état partagé (autoload /root/Partie). Garde en mémoire les réglages et la
+# progression, et les écrit dans user://partie.json via le singleton FileAccess.
+
+var langue = "fr"
+var volume = 1.0
+var tactile = true
+var mission = 0          # mission courante (0 = livraison, 1 = arène, 2 = poursuite, 3 = final)
+var etape = 0            # étape courante de la mission (livraison : 0 = aller au dépôt, 1 = livrer)
+var argent = 0
+var sauvegarde = false
+
+var ACTIONS = ["avancer", "reculer", "gauche", "droite", "sauter", "courir", "entrer", "attaquer"]
+
+func _ready():
+	charger()
+
+func touche_noms():
+	# Noms des touches de chaque action, pour l'écran des touches.
+	var noms = {}
+	for a in ACTIONS:
+		var codes = InputMap.action_get_codes(a)
+		var liste = []
+		for c in codes:
+			liste.append(InputMap.get_code_name(c))
+		noms[a] = liste
+	return noms
+
+func touche_definir(action, code):
+	InputMap.action_erase_codes(action)
+	InputMap.action_add_code(action, code)
+
+func appliquer():
+	TranslationServer.set_locale(langue)
+	AudioServer.set_master_volume(volume)
+
+func sauvegarder():
+	var d = {
+		"langue": langue,
+		"volume": volume,
+		"tactile": tactile,
+		"mission": mission,
+		"etape": etape,
+		"argent": argent,
+	}
+	var noms = {}
+	for a in ACTIONS:
+		var codes = InputMap.action_get_codes(a)
+		var liste = []
+		for c in codes:
+			liste.append(InputMap.get_code_name(c))
+		noms[a] = liste
+	d["touches"] = noms
+	var ok = FileAccess.write_string("user://partie.json", JSON.stringify(d))
+	sauvegarde = ok
+
+func charger():
+	sauvegarde = false
+	if not FileAccess.file_exists("user://partie.json"):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string("user://partie.json"))
+	if d == null:
+		return
+	if d.has("langue"):
+		langue = d["langue"]
+	if d.has("volume"):
+		volume = d["volume"]
+	if d.has("tactile"):
+		tactile = d["tactile"]
+	if d.has("mission"):
+		mission = d["mission"]
+	if d.has("etape"):
+		etape = d["etape"]
+	if d.has("argent"):
+		argent = d["argent"]
+	if d.has("touches"):
+		for a in ACTIONS:
+			if d["touches"].has(a):
+				for nom in d["touches"][a]:
+					var code = InputMap.get_code_from_name(nom)
+					if code != 0:
+						InputMap.action_add_code(a, code)
+	sauvegarde = true

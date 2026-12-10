@@ -1,0 +1,50 @@
+keys,fr,en
+TITRE,City Bay,City Bay
+NOUVELLE_PARTIE,Nouvelle partie,New game
+CONTINUER,Continuer,Continue
+OPTIONS,Options,Options
+QUITTER,Quitter,Quit
+LANGUE,Langue,Language
+VOLUME,Volume,Volume
+TOUCHES,Touches,Keys
+COMMANDES_TACTILES,Commandes tactiles,Touch controls
+PAUSE_TACTILE,Pause tactile,Touch pause
+RETOUR,Retour,Back
+SAUVEGARDER,Sauvegarder,Save
+VIE,Vie,Health
+MISSION,Mission,Mission
+ARGENT,Argent,Money
+ENTRE,Entrée,Enter
+ATTACHER,Attaquer,Attack
+SAUTE,Sauter,Jump
+COURIR,Courir,Run
+PIED,À pied,On foot
+VOITURE,En voiture,In car
+OBJECTIVE,Objectif,Objective
+OBJECTIVE_REUSSI,Objectif terminé,Objective complete
+VIE_PERDUE,Vie perdue,Game over
+MERCI,Merci,Thanks
+RECOMMENCER,Recommencer,Restart
+MENU,Menu,Menu
+MISSION_1,Première livraison,First delivery
+MISSION_2,L'arène,The arena
+MISSION_3,La poursuite,The chase
+MISSION_4,Le dernier coup,The last job
+OBJ_LIVRAISON_1,Rendez-vous au dépôt Flamingo Express.,Go to the Flamingo Express depot.
+OBJ_LIVRAISON_2,Livrez le van au motel Flamingo.,Deliver the van to the Flamingo Motel.
+OBJ_ARENE_1,Rendez-vous à l'arène et battez l'adversaire.,Go to the arena and beat the opponent.
+OBJ_ARENE_2,L'adversaire est à terre,The opponent is down
+OBJ_POURSUITE_1,La police vous poursuit : rentrez à la maison.,The cops are chasing you : get home.
+OBJ_FIN_1,Rendez-vous sur la place de la ville.,Go to the town square.
+SAL_1,Salut. La livraison est pour ce soir.,Hey. The delivery is tonight.
+SAL_2,Prenez le van. Et ne posez pas de questions.,Take the van. And do not ask questions.
+LIVRAISON_FAITE,Livraison faite. Bel argent pour ce soir.,Delivery done. Good money tonight.
+ARENE_DEFI,L'arène vous attend. Prêt à vous battre ?,The arena awaits. Ready to fight ?
+ARENE_GAGNE,Vous tenez debout. La rue vous respecte.,You are standing. The street respects you.
+POURSUITE_ACTIVE,La police est à vos trousses,The cops are on your tail
+FIN_REUSSITE,La nuit tombe sur City Bay. Vous avez survécu.,Night falls on City Bay. You survived.
+ENTREZ_VOITURE,E pour entrer dans la voiture,E to enter the car
+SORTEZ_VOITURE,E pour sortir de la voiture,E to exit the car
+INTERAGIR,E pour interagir,E to interact
+COMBAT,Combat,Fight
+POLICE_PROCHE,La police approche,Police incoming
