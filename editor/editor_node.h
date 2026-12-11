@@ -258,6 +258,7 @@ private:
 	std::vector<ProjectEntry> pm_projects;
 	std::vector<String> pm_removed; // projets retirés de la liste : ne pas les rajouter au scan
 	int pm_view = 0; // 0 : Mes projets, 1 : Projets démo
+	int pm_layout = 0; // 0 : liste, 1 : grille — choix de la disposition des dossiers
 	String pm_selected; // chemin du projet sélectionné
 	std::string pm_filter;
 	int pm_sort = 0; // 0 : dernière ouverture, 1 : nom, 2 : chemin
@@ -272,6 +273,8 @@ private:
 	bool pm_play_after_open = false;
 	void _draw_project_manager();
 	void _draw_project_card(ProjectEntry &p_project, const ImVec2 &p_size);
+	void _draw_project_folder(ProjectEntry &p_project, const ImVec2 &p_size, bool p_grid);
+	void _pm_draw_brand_header(ImDrawList *p_bg, const ImVec2 &p_logo_pos, float p_logo_size, float p_header_h);
 	void _draw_project_dialogs();
 	void _draw_dir_browser();
 	void _browse_dir(const String &p_title, const String &p_start, std::function<void(const String &)> p_callback);
