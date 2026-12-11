@@ -1,47 +1,55 @@
+; Projet d'exemple MEX : « La Crypte », jeu de tir à la première personne.
+; Personnages, armes et décors : kits KayKit de Kay Lousberg (CC0), voir CREDITS.md.
+
 [application]
-main_scene = "res://principal.scn"
 name = "La Crypte"
+main_scene = "res://principal.scn"
 
 [display]
-height = 720
 width = 1280
+height = 720
 
-[input]
-avancer = ["W", "Z", "Up", "JoyLeftY-"]
-camera_droite = ["Right", "JoyRightX+"]
-camera_gauche = ["Left", "JoyRightX-"]
-courir = ["Shift", "JoyLeftStick"]
-droite = ["D", "JoyLeftX+"]
-foudre = ["F8"]
-gauche = ["A", "Q", "JoyLeftX-"]
-quitter = ["Escape", "JoyBack"]
-recharger = ["R", "JoyX"]
-recommencer = ["Enter", "JoyStart"]
-reculer = ["S", "Down", "JoyLeftY+"]
-sauter = ["Space", "JoyA"]
-tirer = ["MouseLeft", "Ctrl", "JoyRightShoulder"]
-
-[mobile]
-orientation = "sensor_landscape"
-touch_controls/button_a/action = "tirer"
-touch_controls/button_a/enabled = true
-touch_controls/button_b/action = "sauter"
-touch_controls/button_b/enabled = true
-touch_controls/button_c/action = "recharger"
-touch_controls/button_c/enabled = true
-touch_controls/button_d/action = "courir"
-touch_controls/button_d/enabled = true
-touch_controls/left_stick/action_down = "reculer"
-touch_controls/left_stick/action_left = "gauche"
-touch_controls/left_stick/action_right = "droite"
-touch_controls/left_stick/action_up = "avancer"
-touch_controls/left_stick/enabled = true
-touch_controls/right_stick/enabled = true
+[rendering]
+clear_color = Color(0.01, 0.015, 0.03, 1)
+3d/shadow_distance = 60.0
 
 [physics]
 3d/gravity = 22.0
 
-[rendering]
-3d/shadow_distance = 60.0
-clear_color = Color(0.01, 0.015, 0.03, 1)
+; Commandes tactiles (téléphone, tablette) : manette de gauche pour marcher, manette de droite
+; pour regarder, A pour tirer, B pour sauter, X pour recharger, Y pour courir. Elles
+; n'apparaissent que sur un écran tactile (« always » les montre aussi sur ordinateur).
+[mobile]
+orientation = "sensor_landscape"
+touch_controls/show = "auto"
+touch_controls/left_stick/enabled = true
+touch_controls/left_stick/mode = "actions"
+touch_controls/left_stick/action_left = "gauche"
+touch_controls/left_stick/action_right = "droite"
+touch_controls/left_stick/action_up = "avancer"
+touch_controls/left_stick/action_down = "reculer"
+touch_controls/right_stick/enabled = true
+touch_controls/right_stick/mode = "mouse"
+touch_controls/button_a/enabled = true
+touch_controls/button_a/action = "tirer"
+touch_controls/button_b/enabled = true
+touch_controls/button_b/action = "sauter"
+touch_controls/button_c/enabled = true
+touch_controls/button_c/action = "recharger"
+touch_controls/button_d/enabled = true
+touch_controls/button_d/action = "courir"
 
+[input]
+avancer = ["W", "Z", "Up", "JoyLeftY-"]
+reculer = ["S", "Down", "JoyLeftY+"]
+gauche = ["A", "Q", "JoyLeftX-"]
+droite = ["D", "JoyLeftX+"]
+camera_gauche = ["Left", "JoyRightX-"]
+camera_droite = ["Right", "JoyRightX+"]
+sauter = ["Space", "JoyA"]
+courir = ["Shift", "JoyLeftStick"]
+tirer = ["MouseLeft", "Ctrl", "JoyRightShoulder"]
+recharger = ["R", "JoyX"]
+recommencer = ["Enter", "JoyStart"]
+foudre = ["F8"]
+quitter = ["Escape", "JoyBack"]

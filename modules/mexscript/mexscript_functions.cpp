@@ -598,6 +598,209 @@ BUILTIN(seed) {
 	return Variant();
 }
 
+// --- Fonctions de manipulation de chaînes --------------------------------
+// MexScript expose les opérations courantes sur les String sans nécessiter
+// d'instancier des objets : recherche, découpage, formatage, transformation.
+
+BUILTIN(str_find) {
+	CHECK_ARGS(2, 3);
+	const String hay = ARG(0).as_string();
+	const String needle = ARG(1).as_string();
+	const int from = p_argc > 2 ? ARG(2).as_int() : 0;
+	if (needle.empty()) {
+		return Variant((int64_t)from);
+	}
+	const int pos = hay.find(needle, from);
+	return Variant((int64_t)pos);
+}
+
+BUILTIN(str_rfind) {
+	CHECK_ARGS(2, 3);
+	const String hay = ARG(0).as_string();
+	const String needle = ARG(1).as_string();
+	const int from = p_argc > 2 ? ARG(2).as_int() : hay.length();
+	if (needle.empty()) {
+		return Variant((int64_t)hay.length());
+	}
+	const int pos = hay.rfind(needle, from);
+	return Variant((int64_t)pos);
+}
+
+BUILTIN(str_contains) {
+	CHECK_ARGS(2, 2);
+	return Variant(ARG(0).as_string().find(ARG(1).as_string()) >= 0);
+}
+
+BUILTIN(str_starts_with) {
+	CHECK_ARGS(2, 2);
+	const String hay = ARG(0).as_string();
+	const String needle = ARG(1).as_string();
+	return Variant(hay.length() >= needle.length() && hay.substr(0, needle.length()) == needle);
+}
+
+BUILTIN(str_ends_with) {
+	CHECK_ARGS(2, 2);
+	const String hay = ARG(0).as_string();
+	const String needle = ARG(1).as_string();
+	return Variant(hay.length() >= needle.length() && hay.substr(hay.length() - needle.length()) == needle);
+}
+
+BUILTIN(str_split) {
+	CHECK_ARGS(2, 3);
+	const String hay = ARG(0).as_string();
+	const String sep = ARG(1).as_string();
+	Array result;
+	if (sep.empty()) {
+		for (int i = 0; i < hay.length(); i++) {
+			result.push_back(String(hay.substr(i, 1)));
+		}
+		return Variant(result);
+	}
+	int start = 0;
+	while (true) {
+		const int pos = hay.find(sep, start);
+		if (pos < 0) {
+			result.push_back(hay.substr(start));
+			break;
+		}
+		result.push_back(hay.substr(start, pos - start));
+		start = pos + sep.length();
+	}
+	return Variant(result);
+}
+
+BUILTIN(str_join) {
+	CHECK_ARGS(2, 2);
+	const Array arr = ARG(0).as_array();
+	const String sep = ARG(1).as_string();
+	String out;
+	for (int i = 0; i < arr.size(); i++) {
+		if (i > 0) {
+			out += sep;
+		}
+		out += arr[i].as_string();
+	}
+	return Variant(out);
+}
+
+BUILTIN(str_strip) {
+	CHECK_ARGS(1, 2);
+	std::string s = ARG(0).as_string();
+	const std::string chars = p_argc > 1 ? ARG(1).as_string() : std::string(" \t\n\r\f\v");
+	auto is_trim = [&chars](unsigned char c) {
+		return chars.find(c) != std::string::npos;
+	};
+	size_t start = 0;
+	while (start < s.size() && is_trim((unsigned char)s[start])) {
+		start++;
+	}
+	size_t end = s.size();
+	while (end > start && is_trim((unsigned char)s[end - 1])) {
+		end--;
+	}
+	return Variant(std::string(s, start, end - start));
+}
+
+BUILTIN(str_to_lower) {
+	CHECK_ARGS(1, 1);
+	return Variant(str_to_lower(ARG(0).as_string()));
+}
+
+BUILTIN(str_to_upper) {
+	CHECK_ARGS(1, 1);
+	return Variant(str_to_upper(ARG(0).as_string()));
+}
+
+BUILTIN(str_replace) {
+	CHECK_ARGS(3, 3);
+	std::string s = ARG(0).as_string();
+	const std::string from = ARG(1).as_string();
+	const std::string to = ARG(2).as_string();
+	if (from.empty()) {
+		return Variant(s);
+	}
+	size_t pos = 0;
+	while ((pos = s.find(from, pos)) != std::string::npos) {
+		s.replace(pos, from.size(), to);
+		pos += to.size();
+	}
+	return Variant(s);
+}
+
+BUILTIN(str_substr) {
+	CHECK_ARGS(2, 3);
+	const String s = ARG(0).as_string();
+	const int from = (int)ARG(1).as_int();
+	const int len = p_argc > 2 ? (int)ARG(2).as_int() : s.length() - from;
+	const int clamped_from = std::max(0, std::min(from, (int)s.length()));
+	const int clamped_len = std::max(0, std::min(len, (int)s.length() - clamped_from));
+	return Variant(s.substr(clamped_from, clamped_len));
+}
+
+BUILTIN(str_format) {
+	CHECK_ARGS(1, 16);
+	// %s %d %i %f %c %x %% : les spécificateurs sont remplacés, dans l'ordre,
+	// par les arguments fournis après la chaîne de format.
+	const String fmt = ARG(0).as_string();
+	int arg_index = 1;
+	String out;
+	out.reserve(fmt.length() + 16);
+	for (int i = 0; i < fmt.length(); i++) {
+		if (fmt[i] == '%' && i + 1 < fmt.length()) {
+			const char spec = fmt[i + 1];
+			switch (spec) {
+				case 's': {
+					if (arg_index < p_argc) {
+						out += ARG(arg_index++).as_string();
+					}
+					i++;
+					break;
+				}
+				case 'd':
+				case 'i': {
+					if (arg_index < p_argc) {
+						out += vformat("%d", (int)ARG(arg_index++).as_int());
+					}
+					i++;
+					break;
+				}
+				case 'f': {
+					if (arg_index < p_argc) {
+						out += vformat("%f", ARG(arg_index++).as_float());
+					}
+					i++;
+					break;
+				}
+				case 'c': {
+					if (arg_index < p_argc) {
+						out += std::string(1, (char)ARG(arg_index++).as_int());
+					}
+					i++;
+					break;
+				}
+				case 'x': {
+					if (arg_index < p_argc) {
+						out += vformat("%x", (unsigned int)ARG(arg_index++).as_int());
+					}
+					i++;
+					break;
+				}
+				case '%':
+					out += "%";
+					i++;
+					break;
+				default:
+					out += fmt.substr(i, 2);
+					i++;
+					break;
+			}
+		} else {
+			out += fmt[i];
+		}
+	}
+	return Variant(out);
+}
+
 const std::unordered_map<String, MXBuiltinFunction> &_builtins() {
 #define REG(m_name) { #m_name, &fn_##m_name }
 	static const std::unordered_map<String, MXBuiltinFunction> map = {
@@ -618,6 +821,9 @@ const std::unordered_map<String, MXBuiltinFunction> &_builtins() {
 		REG(ease), REG(angle_difference), REG(rotate_toward), REG(cubic_interpolate), REG(bezier_interpolate),
 		REG(db_to_linear), REG(linear_to_db), REG(posmod), REG(nearest_po2), REG(sinh), REG(cosh), REG(tanh),
 		REG(randf), REG(randi), REG(randf_range), REG(randi_range), REG(randomize), REG(seed),
+		REG(str_find), REG(str_rfind), REG(str_contains), REG(str_starts_with), REG(str_ends_with),
+		REG(str_split), REG(str_join), REG(str_strip), REG(str_to_lower), REG(str_to_upper),
+		REG(str_replace), REG(str_substr), REG(str_format),
 	};
 #undef REG
 	return map;

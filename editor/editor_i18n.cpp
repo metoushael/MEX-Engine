@@ -236,11 +236,11 @@ void scan(const std::vector<String> &p_dirs) {
 		std::sort(files.begin(), files.end());
 		for (const fs::path &file : files) {
 			Loaded entry;
-			entry.info.source = file.string();
+			entry.info.source = file.u8string();
 			const std::vector<uint8_t> bytes = FileAccess::get_file_as_bytes(entry.info.source);
 			entry.text.assign(bytes.begin(), bytes.end());
 			if (entry.info.code.empty()) {
-				entry.info.code = file.stem().string();
+				entry.info.code = file.stem().u8string();
 			}
 			add(std::move(entry));
 		}

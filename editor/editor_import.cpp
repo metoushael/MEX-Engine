@@ -44,7 +44,7 @@ String _size_text(uint64_t p_bytes) {
 }
 
 String _generic(const fs::path &p_path) {
-	return p_path.generic_string();
+	return p_path.generic_u8string();
 }
 
 String _home_dir() {

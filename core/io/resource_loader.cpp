@@ -71,7 +71,7 @@ String ResourceLoader::get_resource_type(const String &p_path) {
 }
 
 void ResourceLoader::get_extensions_for_type(const String &p_type, std::vector<String> *p_extensions) {
-	for (ResourceFormatLoader* loader : loaders) {
+	for (ResourceFormatLoader *loader : loaders) {
 		std::vector<String> exts;
 		loader->get_recognized_extensions(&exts);
 		for (const String &ext : exts) {

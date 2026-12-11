@@ -43,7 +43,7 @@ struct TemporaryFile {
 };
 
 String _generic(const fs::path &p_path) {
-	return str_replace(p_path.lexically_normal().string(), "\\", "/");
+	return str_replace(p_path.lexically_normal().u8string(), "\\", "/");
 }
 
 // Nom de fichier sûr à partir du nom du jeu.
@@ -690,7 +690,7 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 	const fs::path default_export_dir = project_dir / "export";
 	for (fs::recursive_directory_iterator it(project_dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
 		const fs::path &path = it->path();
-		const String name = path.filename().string();
+		const String name = path.filename().u8string();
 		std::error_code ec2;
 		if (it->is_directory(ec2)) {
 			if (fs::equivalent(path, out_dir, ec2) || fs::equivalent(path, default_export_dir, ec2) || fs::exists(path / ".mexignore", ec2)) {
@@ -731,7 +731,7 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 			}
 			project.set_value("application", "name", Variant(app_name));
 			project.set_value("application", "version", Variant(app_version));
-		project_copy.path = out_dir / fs::u8path(".mex-projet-" + _file_name(target.stem().string()) + ".tmp");
+			project_copy.path = out_dir / fs::u8path(".mex-projet-" + _file_name(target.stem().u8string()) + ".tmp");
 			if (project.save(_generic(project_copy.path)) == OK) {
 				file.second = _generic(project_copy.path);
 			} else {
@@ -811,7 +811,7 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 			key_note = "signé avec votre clé (" + path_get_file(key_path) + ")";
 		}
 		TemporaryFile pack;
-		pack.path = out_dir / fs::u8path(".mex-jeu-" + _file_name(target.stem().string()) + ".pck.tmp");
+		pack.path = out_dir / fs::u8path(".mex-jeu-" + _file_name(target.stem().u8string()) + ".pck.tmp");
 		if (PackedData::create(_generic(pack.path), files, false) != OK) {
 			r_message = "Échec de l'écriture de l'archive : " + _generic(pack.path);
 			return false;
@@ -834,7 +834,7 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 	if (web) {
 		// Web : une page HTML, le moteur (JavaScript et WebAssembly réunis dans « mex-jeu.js »)
 		// et l'archive du jeu. « Tout réunir dans la page » donne un seul fichier .html.
-		const String stem = _file_name(target.stem().string());
+		const String stem = _file_name(target.stem().u8string());
 		const fs::path pack_path = out_dir / fs::u8path(stem + ".pck");
 		const fs::path engine_path = out_dir / fs::u8path(stem + ".js");
 		if (PackedData::create(_generic(pack_path), files, false) != OK) {
@@ -892,7 +892,7 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 		return true;
 	}
 
-	String exe_name = target.stem().string();
+	String exe_name = target.stem().u8string();
 	fs::path exe_path = target;
 	fs::path pack_dir = out_dir;
 	if (macos) {
@@ -927,7 +927,7 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 		info.file_description = str_strip(p_preset.description).empty() ? app_name : str_strip(p_preset.description);
 		info.company = company;
 		info.copyright = copyright;
-		info.original_filename = exe_path.filename().string();
+		info.original_filename = exe_path.filename().u8string();
 		String reason;
 		if (!ExportTools::set_windows_resources(_generic(exe_path), info, reason)) {
 			identity_note += "\n  À savoir : l'icône et la version n'ont pas pu être inscrites dans l'exécutable (" + reason + ") ; il garde celles de MEX.";
@@ -948,7 +948,7 @@ bool EditorExport::export_preset(const String &p_project_dir, const ExportPreset
 	if (!macos) {
 		// Bibliothèques placées à côté du modèle (SDL2.dll quand SDL n'est pas liée statiquement).
 		for (fs::directory_iterator it(fs::u8path(template_path).parent_path(), ec), end; !ec && it != end; it.increment(ec)) {
-		if (path_get_extension(it->path().filename().string()) == "dll" && windows) {
+			if (path_get_extension(it->path().filename().u8string()) == "dll" && windows) {
 				if (FileAccess::copy(_generic(it->path()), _generic(out_dir / it->path().filename())) == OK) {
 					libraries++;
 				}

@@ -134,13 +134,14 @@ void EditorNode::_draw_monitor_dock() {
 		dl->AddLine(ImVec2(graph_min.x, graph_max.y), ImVec2(graph_max.x, graph_max.y), u32(palette.border));
 		dl->AddLine(ImVec2(graph_min.x, graph_min.y + graph_h * 0.5f), ImVec2(graph_max.x, graph_min.y + graph_h * 0.5f), u32(palette.border, 0.45f));
 		if (series.count >= 2) {
-			const int graph_samples = (series.count + 1) / 2;
-			const float step = graph_w / (float)std::max(1, graph_samples - 1);
+			const float step = graph_w / (float)(MONITOR_SAMPLES - 1);
 			ImVec2 previous;
-			for (int i = 0, graph_index = 0; i < series.count; i += 2, graph_index++) {
+			for (int i = 0; i < series.count; i++) {
 				const float value = series.values[(series.head - series.count + i + MONITOR_SAMPLES) % MONITOR_SAMPLES];
-				const ImVec2 point(graph_min.x + (float)graph_index * step, graph_max.y - std::clamp(value / top, 0.0f, 1.0f) * graph_h);
+				const ImVec2 point(graph_max.x - (float)(series.count - 1 - i) * step, graph_max.y - std::clamp(value / top, 0.0f, 1.0f) * graph_h);
 				if (i > 0) {
+					// Aire sous la courbe, puis la courbe elle-même.
+					dl->AddQuadFilled(ImVec2(previous.x, graph_max.y), previous, point, ImVec2(point.x, graph_max.y), u32(color, 0.16f));
 					dl->AddLine(previous, point, u32(color), std::max(1.0f, ES(1.5f)));
 				}
 				previous = point;

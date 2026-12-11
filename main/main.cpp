@@ -611,7 +611,7 @@ static String _android_extract_pack();
 // Empaquette un projet (dossier contenant project.mex) en une archive .pck autonome,
 // sans fenêtre : --pack <dossier> <sortie.pck>. Réutilise PackedData, comme l'export.
 static String _pack_generic(const fs::path &p_path) {
-	return str_replace(p_path.lexically_normal().string(), "\\", "/");
+	return str_replace(p_path.lexically_normal().u8string(), "\\", "/");
 }
 
 static Error _pack_project(const String &p_dir, const String &p_output) {
@@ -629,7 +629,7 @@ static Error _pack_project(const String &p_dir, const String &p_output) {
 	std::error_code ec;
 	for (fs::recursive_directory_iterator it(project_dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
 		const fs::path &path = it->path();
-		const String name = path.filename().string();
+		const String name = path.filename().u8string();
 		std::error_code ec2;
 		if (it->is_directory(ec2)) {
 			if (fs::equivalent(path, default_export_dir, ec2) || fs::exists(path / ".mexignore", ec2)) {

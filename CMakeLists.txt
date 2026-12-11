@@ -1,10 +1,9 @@
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.16)
 # Le nom du projet est en minuscules exprès : project(MEX) créerait une variable MEX_VERSION
 # qui masquerait l'option du même nom ci-dessous dès la deuxième configuration.
-
 project(mex VERSION 0.16.0 LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -70,24 +69,15 @@ elseif(MEX_VENDORED_SDL)
 	FetchContent_MakeAvailable(mex_sdl2)
 	set(MEX_SDL2_LIBS SDL2::SDL2-static)
 else()
-	find_package(SDL2 QUIET)
+	find_package(SDL2 REQUIRED)
 	if(TARGET SDL2::SDL2)
 		set(MEX_SDL2_LIBS SDL2::SDL2)
 	elseif(TARGET SDL2::SDL2-static)
 		set(MEX_SDL2_LIBS SDL2::SDL2-static)
 	else()
-		if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sdl2/CMakeLists.txt")
-			set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-			set(SDL_STATIC ON CACHE BOOL "" FORCE)
-			set(SDL_TEST OFF CACHE BOOL "" FORCE)
-			set(SDL2_DISABLE_SDL2MAIN ON CACHE BOOL "" FORCE)
-			set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
-			set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "" FORCE)
-			add_subdirectory(thirdparty/sdl2 mex_sdl2)
-			set(MEX_SDL2_LIBS SDL2::SDL2-static)
-		else()
-			message(FATAL_ERROR "SDL2 est introuvable. Installez SDL2 ou utilisez -DMEX_VENDORED_SDL=ON.")
-		endif()
+		# Anciennes distributions : variables au lieu de cibles importées.
+		set(MEX_SDL2_LIBS ${SDL2_LIBRARIES})
+		include_directories(${SDL2_INCLUDE_DIRS})
 	endif()
 endif()
 
@@ -118,9 +108,6 @@ target_include_directories(mex_engine PUBLIC
 	${CMAKE_CURRENT_SOURCE_DIR}
 	${CMAKE_CURRENT_SOURCE_DIR}/thirdparty
 )
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sdl2/include/SDL.h")
-	target_include_directories(mex_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sdl2/include)
-endif()
 target_link_libraries(mex_engine PUBLIC ${MEX_SDL2_LIBS})
 if(WIN32)
 	target_link_libraries(mex_engine PUBLIC ws2_32) # sockets (core/io/net_socket.cpp)

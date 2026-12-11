@@ -9,7 +9,7 @@ nouveau projet.
 ## 1. Créer le projet
 
 Lancez MEX. La première fenêtre est le **gestionnaire de projets** : elle liste vos projets
-et les deux exemples fournis.
+et les exemples fournis avec MEX.
 
 ![Le gestionnaire de projets](tutoriel/01_gestionnaire.png)
 
@@ -18,7 +18,7 @@ et les deux exemples fournis.
 3. Dans **Emplacement**, laissez le dossier proposé ou choisissez-en un avec **Parcourir**.
    Le projet aura son propre dossier, dont le chemin est rappelé juste en dessous.
 4. Sous **Modèle de départ**, choisissez **Jeu 2D**.
-5. Cliquez sur **Créer et modifier**.
+5. Cliquez sur **Créer et ouvrir**.
 
 ![La fenêtre « Créer un projet », modèle Jeu 2D choisi](tutoriel/02_creer.png)
 

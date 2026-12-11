@@ -164,7 +164,7 @@ void FileAccess::list_dir(const String &p_path, std::vector<String> *r_files, st
 	}
 	std::error_code ec;
 	for (fs::directory_iterator it(_abs(p_path), ec), end; !ec && it != end; it.increment(ec)) {
-		String name = it->path().filename().string();
+		String name = it->path().filename().u8string();
 		if (name.empty() || name[0] == '.') {
 			continue;
 		}

@@ -263,6 +263,25 @@ const std::vector<int> *InputMap::get_action_codes(const String &p_action) const
 	return it == actions.end() ? nullptr : &it->second;
 }
 
+Array InputMap::action_get_codes(const String &p_action) const {
+	Array out;
+	auto it = actions.find(p_action);
+	if (it != actions.end()) {
+		for (int code : it->second) {
+			out.push_back(Variant(code));
+		}
+	}
+	return out;
+}
+
+String InputMap::get_code_name(int p_code) const {
+	return input_code_get_name(p_code);
+}
+
+int InputMap::get_code_from_name(const String &p_name) const {
+	return input_code_from_name(p_name);
+}
+
 Array InputMap::get_actions() const {
 	Array out;
 	for (auto &kv : actions) {
@@ -367,6 +386,10 @@ void InputMap::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("action_set_deadzone", "action", "deadzone"), &InputMap::action_set_deadzone);
 	ClassDB::bind_method(D_METHOD("action_get_deadzone", "action"), &InputMap::action_get_deadzone);
 	ClassDB::bind_method(D_METHOD("get_actions"), &InputMap::get_actions);
+	ClassDB::bind_method(D_METHOD("action_erase_codes", "action"), &InputMap::action_erase_codes);
+	ClassDB::bind_method(D_METHOD("action_get_codes", "action"), &InputMap::action_get_codes);
+	ClassDB::bind_method(D_METHOD("get_code_name", "code"), &InputMap::get_code_name);
+	ClassDB::bind_method(D_METHOD("get_code_from_name", "name"), &InputMap::get_code_from_name);
 }
 
 InputMap::InputMap() {

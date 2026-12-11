@@ -17,13 +17,6 @@ protected:
 	Color color_hover = Color(0.27f, 0.31f, 0.39f);
 	Color color_pressed = Color(0.16f, 0.42f, 0.72f);
 	Color font_color = Color(0.93f, 0.94f, 0.96f);
-	Color border_color = Color(1.0f, 1.0f, 1.0f, 0.15f);
-
-	// Style personnalisable (inspiré Godot) : icône, coins arrondis, bordure, mode plat.
-	Ref<Texture2D> icon;
-	int corner_radius = 8;
-	int border_width = 1;
-	bool flat = false;
 
 protected:
 	bool hovered = false;
@@ -60,18 +53,6 @@ public:
 	Color get_color_pressed() const { return color_pressed; }
 	void set_font_color(const Color &p_color);
 	Color get_font_color() const { return font_color; }
-	void set_border_color(const Color &p_color);
-	Color get_border_color() const { return border_color; }
-
-	// Style personnalisable.
-	void set_icon(const Ref<Texture2D> &p_icon);
-	Ref<Texture2D> get_icon() const { return icon; }
-	void set_corner_radius(int p_radius);
-	int get_corner_radius() const { return corner_radius; }
-	void set_border_width(int p_width);
-	int get_border_width() const { return border_width; }
-	void set_flat(bool p_flat);
-	bool is_flat() const { return flat; }
 
 	virtual Size2 get_minimum_size() const override;
 

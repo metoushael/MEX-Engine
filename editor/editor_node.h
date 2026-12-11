@@ -272,9 +272,10 @@ private:
 	bool pm_scanned = false;
 	bool pm_play_after_open = false;
 	void _draw_project_manager();
-	void _draw_project_card(ProjectEntry &p_project, const ImVec2 &p_size);
 	void _draw_project_folder(ProjectEntry &p_project, const ImVec2 &p_size, bool p_grid);
 	void _pm_draw_brand_header(ImDrawList *p_bg, const ImVec2 &p_logo_pos, float p_logo_size, float p_header_h);
+	void _pm_open_project(const String &p_path, bool p_run = false);
+	void _pm_remove_project(const String &p_path);
 	void _draw_project_dialogs();
 	void _draw_dir_browser();
 	void _browse_dir(const String &p_title, const String &p_start, std::function<void(const String &)> p_callback);

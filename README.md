@@ -137,11 +137,7 @@ Options CMake :
 | `MEX_VENDORED_SDL` | `OFF` | Télécharge SDL2 2.32.10 et la lie statiquement : l'exécutable ne dépend plus d'une SDL2 installée. Sous Linux, `libsdl2-dev` reste utile pour les en-têtes de X11, Wayland et de l'audio. |
 | `MEX_STATIC_RUNTIME` | `OFF` | GCC et MinGW : lie statiquement les bibliothèques du compilateur. Sous Windows, aucune DLL n'accompagne alors l'exécutable. |
 | `MEX_WINDOWS_GUI` | `ON` | Windows : pas de fenêtre de console. Les messages restent visibles quand le programme est lancé depuis un terminal. |
-
 | `MEX_VERSION` | vide | Numéro de version affiché par `mex --version`. Vide : celui de `project()` dans `CMakeLists.txt` (0.16.0). |
-
-| `MEX_VERSION` | vide | Numéro de version affiché par `mex --version`. Vide : celui de `project()` dans `CMakeLists.txt` (0.11.4). |
-
 | `MEX_SANITIZE` | `OFF` | AddressSanitizer et UBSan (GCC / Clang). |
 
 > Ce qui a été essayé : la compilation sous Linux avec GCC 14 et avec Clang 19 (libc++) ;
@@ -190,13 +186,8 @@ de l'éditeur** : il démarre l'éditeur dans le terminal, y affiche ses message
 scripts, erreurs, résultat d'un export) et rend son code de retour.
 
 ```bat
-
 mex-v0.16.0-windows-x86_64.console.exe --path mon_projet --export "*"
 mex-v0.16.0-windows-x86_64.console.exe --version
-
-mex-v0.11.4-windows-x86_64.console.exe --path mon_projet --export "*"
-mex-v0.11.4-windows-x86_64.console.exe --version
-
 ```
 
 Le lanceur cherche l'éditeur qui porte le même nom que lui sans `.console` : renommez les
@@ -2061,11 +2052,7 @@ ni licence), puis, dans le dossier du moteur :
 ```sh
 git init -b main
 git add .
-
 git commit -m "MEX 0.16.0"
-
-git commit -m "MEX 0.11.4"
-
 git remote add origin https://github.com/VOTRE_COMPTE/VOTRE_DEPOT.git
 git push -u origin main
 ```
@@ -2075,11 +2062,7 @@ Ce qui est publié, selon ce qui déclenche le travail :
 | Déclencheur | Publication |
 | --- | --- |
 | Envoi sur `main` (ou `master`) | Préversion **« Dernière compilation »** (étiquette `continu`), remplacée à chaque envoi. Fichiers `mex-continu-...` |
-
 | Étiquette `v...` | Version numérotée, par exemple **MEX v0.16.0**. Fichiers `mex-v0.16.0-...` |
-
-| Étiquette `v...` | Version numérotée, par exemple **MEX v0.11.4**. Fichiers `mex-v0.11.4-...` |
-
 | Bouton *Run workflow* avec une version | La même version numérotée ; l'étiquette est créée pour vous |
 | Bouton *Run workflow*, champ vide | « Dernière compilation » |
 | Demande de fusion (*pull request*) | Rien : compilation et essais seulement |
@@ -2089,7 +2072,6 @@ Ce qui est publié, selon ce qui déclenche le travail :
 - en ligne de commande :
 
   ```sh
-
   git tag v0.16.0
   git push origin v0.16.0
   ```
@@ -2112,30 +2094,6 @@ La *Release* contient :
 
 Le numéro devient celui qu'affiche `mex --version`. Un numéro avec un tiret, par exemple
 `v0.16.0-beta1`, donne une préversion. Si la compilation d'un système échoue, les autres
-
-  git tag v0.11.4
-  git push origin v0.11.4
-  ```
-
-- sans ligne de commande : onglet **Actions** du dépôt, *Compilation et publication*,
-  bouton **Run workflow**, saisissez `v0.11.4` dans *Version à publier*, validez.
-
-La *Release* contient :
-
-- `mex-v0.11.4-windows-x86_64.exe` : l'éditeur pour Windows, **un seul fichier** ;
-- `mex-v0.11.4-windows-x86_64.console.exe` : sa version console ;
-- `mex-v0.11.4-linux-x86_64` : l'éditeur pour Linux, un seul fichier ;
-- `mex-v0.11.4-windows-x86_64.zip`, `mex-v0.11.4-linux-x86_64.tar.gz`,
-  `mex-v0.11.4-macos-universal.tar.gz` : les archives complètes (éditeur, version console,
-  `mex-jeu`, et les modèles d'export de tous les systèmes dans `templates/`) ;
-- `mex-v0.11.4-web-wasm32.zip` : le modèle d'export web seul ;
-- `mex-v0.11.4-modeles-export.tpz` : le paquet des modèles d'export ;
-- `mex-v0.11.4-exemples.zip` : les projets d'exemple ;
-- `SHA256SUMS.txt`, les empreintes de ces fichiers.
-
-Le numéro devient celui qu'affiche `mex --version`. Un numéro avec un tiret, par exemple
-`v0.11.4-beta1`, donne une préversion. Si la compilation d'un système échoue, les autres
-
 fichiers sont tout de même publiés et la note de version le signale ; seul l'éditeur Linux
 est indispensable, car c'est lui qui assemble les fichiers.
 
