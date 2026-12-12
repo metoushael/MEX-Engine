@@ -645,6 +645,7 @@ private:
 	bool tile_has_last_cell = false;
 	bool focus_viewport = false;
 	bool view_autofit = true; // recadre pendant que la disposition des docks se stabilise
+	bool view_fit_mode = true; // garde la scène cadrée lors d'un redimensionnement tant que l'utilisateur ne zoome/panoramique pas
 	int view_autofit_frames = 6;
 	bool viewport_visible = false; // le dock est affiché : la vue doit être rendue
 	Vector2 viewport_mouse_world;

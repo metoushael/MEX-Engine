@@ -487,17 +487,17 @@ void EditorAgent::_start_request() {
 	const ProviderSettings &settings = _settings();
 	const String url = _effective_url(provider, settings);
 	if (url.empty()) {
-		_notice("Aucune adresse de service. Ouvrez « Connexion » et saisissez l'adresse du service.");
+		_notice("Aucune adresse de service. Ouvrez les paramètres de connexion et saisissez l'adresse du service.");
 		state = IDLE;
 		return;
 	}
 	if (_effective_model(provider, settings).empty()) {
-		_notice("Aucun modèle choisi. Ouvrez « Connexion » : saisissez le nom du modèle ou utilisez « Lister ».");
+		_notice("Aucun modèle choisi. Ouvrez les paramètres de connexion : saisissez le nom du modèle ou utilisez « Lister ».");
 		state = IDLE;
 		return;
 	}
 	if (_effective_key(provider, settings).empty() && provider.key_variable[0] && String(provider.id) != "compatible") {
-		_notice(String("Aucune clé d'API pour ") + provider.label + ". Ouvrez « Connexion » et collez votre clé. " + provider.help);
+		_notice(String("Aucune clé d'API pour ") + provider.label + ". Ouvrez les paramètres de connexion et collez votre clé. " + provider.help);
 		show_settings = true;
 		state = IDLE;
 		return;
@@ -812,7 +812,7 @@ String _curl_failure(bool p_started, int p_exit_code, const String &p_errors, co
 String _failure_hint(int p_kind, int p_http, const String &p_url, const String &p_model) {
 	switch (p_kind) {
 		case EditorAgentProtocol::ERROR_ENDPOINT:
-			return "\nAdresse appelée : " + p_url + "\nLe service ne connaît pas ce chemin : corrigez l'adresse dans « Connexion ». Elle se termine en général par /v1 (LM Studio : http://localhost:1234/v1 ; Ollama : http://localhost:11434/v1)." + (p_http == 404 && !p_model.empty() ? " Si l'adresse est bonne, c'est le modèle « " + p_model + " » qui n'existe pas : « Lister » montre ceux du service." : String());
+			return "\nAdresse appelée : " + p_url + "\nLe service ne connaît pas ce chemin : corrigez l'adresse dans les paramètres de connexion. Elle se termine en général par /v1 (LM Studio : http://localhost:1234/v1 ; Ollama : http://localhost:11434/v1)." + (p_http == 404 && !p_model.empty() ? " Si l'adresse est bonne, c'est le modèle « " + p_model + " » qui n'existe pas : « Lister » montre ceux du service." : String());
 		case EditorAgentProtocol::ERROR_MODEL:
 			return "\nLe modèle « " + p_model + " » est inconnu du service ou n'est pas chargé : « Lister » montre les modèles disponibles.";
 		case EditorAgentProtocol::ERROR_AUTH:
@@ -895,7 +895,7 @@ void EditorAgent::_handle_response(const Job &p_job) {
 	scroll_to_end = 3;
 	if (messages.back().calls.empty()) {
 		if (truncated) {
-			_notice(provider.anthropic_format ? "La réponse a été coupée par la limite de jetons (" + std::to_string(max_tokens) + "). Augmentez « Jetons max. » dans « Connexion » ou écrivez « continue »." : String("La réponse a été coupée par la limite de jetons du service. Écrivez « continue »."));
+			_notice(provider.anthropic_format ? "La réponse a été coupée par la limite de jetons (" + std::to_string(max_tokens) + "). Augmentez « Jetons max. » dans les paramètres de MEX Agent ou écrivez « continue »." : String("La réponse a été coupée par la limite de jetons du service. Écrivez « continue »."));
 		}
 		state = IDLE;
 		return;
@@ -1015,10 +1015,10 @@ void EditorAgent::_revert_changes() {
 // Interface
 
 void EditorAgent::draw_connection_settings() {
-	const Provider &provider = PROVIDERS[provider_index];
 	bool changed = false;
+	ImGui::TextDisabled("FOURNISSEUR");
 	ImGui::SetNextItemWidth(-FLT_MIN);
-	if (ImGui::BeginCombo("##fournisseur", provider.label)) {
+	if (ImGui::BeginCombo("##fournisseur", PROVIDERS[provider_index].label)) {
 		for (int i = 0; i < PROVIDER_COUNT; i++) {
 			if (ImGui::Selectable(PROVIDERS[i].label, i == provider_index)) {
 				provider_index = i;
@@ -1027,40 +1027,41 @@ void EditorAgent::draw_connection_settings() {
 		}
 		ImGui::EndCombo();
 	}
-	ProviderSettings &settings = _settings();
 	ImGui::PushTextWrapPos(0.0f);
 	ImGui::TextDisabled("%s", PROVIDERS[provider_index].help);
 	ImGui::PopTextWrapPos();
 
-	const float label_width = ES(118);
+	ProviderSettings &settings = _settings();
 	if (PROVIDERS[provider_index].key_variable[0]) {
-		ImGui::AlignTextToFramePadding();
-		ImGui::TextUnformatted("Clé d'API");
-		ImGui::SameLine(label_width);
-		ImGui::SetNextItemWidth(-ES(34));
+		ImGui::Dummy(ImVec2(1, ES(3)));
+		ImGui::TextDisabled("CLÉ D'API");
 		const bool from_environment = settings.key.empty() && SDL_getenv(PROVIDERS[provider_index].key_variable);
 		const String hint = from_environment ? String("lue dans ") + PROVIDERS[provider_index].key_variable : String("collez votre clé ici");
+		const float reveal_width = ImGui::GetFrameHeight();
+		ImGui::SetNextItemWidth(std::max(ES(90), ImGui::GetContentRegionAvail().x - reveal_width - ImGui::GetStyle().ItemSpacing.x));
 		changed |= ImGui::InputTextWithHint("##cle", hint.c_str(), &settings.key, show_key ? 0 : ImGuiInputTextFlags_Password);
 		ImGui::SameLine();
-		if (ImGui::Button(show_key ? ICON_EYE_OFF "##voir" : ICON_EYE "##voir")) {
+		if (ImGui::Button(show_key ? ICON_EYE_OFF "##voir" : ICON_EYE "##voir", ImVec2(reveal_width, reveal_width))) {
 			show_key = !show_key;
 		}
 		ImGui::SetItemTooltip("Afficher ou masquer la clé");
 	}
-	ImGui::AlignTextToFramePadding();
-	ImGui::TextUnformatted("Modèle");
-	ImGui::SameLine(label_width);
-	ImGui::SetNextItemWidth(-ES(84));
+
+	ImGui::Dummy(ImVec2(1, ES(3)));
+	ImGui::TextDisabled("MODÈLE");
+	const float list_width = ImGui::CalcTextSize(listing_models ? "..." : "Lister").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+	ImGui::SetNextItemWidth(std::max(ES(90), ImGui::GetContentRegionAvail().x - list_width - ImGui::GetStyle().ItemSpacing.x));
 	changed |= ImGui::InputTextWithHint("##modele", PROVIDERS[provider_index].default_model[0] ? PROVIDERS[provider_index].default_model : "nom du modèle", &settings.model);
 	ImGui::SameLine();
 	ImGui::BeginDisabled(listing_models || state == REQUESTING);
-	if (ImGui::Button(listing_models ? "..." : "Lister", ImVec2(-FLT_MIN, 0))) {
+	if (ImGui::Button(listing_models ? "..." : "Lister")) {
 		list_models();
 	}
 	ImGui::EndDisabled();
 	ImGui::SetItemTooltip("Demander au service la liste des modèles de votre compte");
 	if (!settings.models.empty()) {
-		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + label_width - ImGui::GetStyle().WindowPadding.x);
+		ImGui::Dummy(ImVec2(1, ES(3)));
+		ImGui::TextDisabled("MODÈLES DISPONIBLES");
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		if (ImGui::BeginCombo("##modeles", (std::to_string(settings.models.size()) + " modèles disponibles").c_str())) {
 			for (const String &name : settings.models) {
@@ -1072,24 +1073,21 @@ void EditorAgent::draw_connection_settings() {
 			ImGui::EndCombo();
 		}
 	}
-	ImGui::AlignTextToFramePadding();
-	ImGui::TextUnformatted("Adresse");
-	ImGui::SameLine(label_width);
+
+	ImGui::Dummy(ImVec2(1, ES(3)));
+	ImGui::TextDisabled("ADRESSE DU SERVICE");
 	ImGui::SetNextItemWidth(-FLT_MIN);
 	changed |= ImGui::InputTextWithHint("##adresse", PROVIDERS[provider_index].default_url[0] ? PROVIDERS[provider_index].default_url : "https://exemple.com/v1", &settings.url);
 	ImGui::SetItemTooltip("Laisser vide pour l'adresse officielle. À changer pour un relais ou un serveur local.\nServeur local : http://localhost:1234 (LM Studio) ou http://localhost:11434 (Ollama) suffit, « /v1 » est ajouté tout seul.");
-	ImGui::AlignTextToFramePadding();
-	ImGui::TextUnformatted("Jetons max.");
-	ImGui::SameLine(label_width);
+
+	ImGui::Dummy(ImVec2(1, ES(3)));
+	ImGui::TextDisabled("LIMITE DE RÉPONSE");
 	ImGui::SetNextItemWidth(-FLT_MIN);
 	if (ImGui::InputInt("##jetons", &max_tokens, 1024, 4096)) {
 		max_tokens = std::clamp(max_tokens, 256, 128000);
 		changed = true;
 	}
-	ImGui::SetItemTooltip("Longueur maximale d'une réponse, pour l'API d'Anthropic.\nLes autres services (OpenAI, LM Studio, Ollama...) appliquent leur propre limite :\nce réglage ne leur est pas envoyé.");
-	ImGui::SetItemTooltip("Longueur maximale d'une réponse du modèle (Claude). Trop bas, les longs fichiers sont coupés.");
-	changed |= ImGui::Checkbox("Demander avant de modifier", &ask_before_changes);
-	ImGui::SetItemTooltip("Coché : chaque écriture de fichier et chaque réglage du projet attend votre accord.\nDécoché : MEX Agent écrit sans attendre.\nLe bouton « Annuler les changements » reste disponible.");
+	ImGui::SetItemTooltip("Longueur maximale d'une réponse. Anthropic applique directement cette limite ; les autres services gèrent leur propre plafond.");
 	if (changed) {
 		save_settings();
 	}

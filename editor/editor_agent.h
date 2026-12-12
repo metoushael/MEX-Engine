@@ -99,7 +99,7 @@ public:
 	void load_settings();
 	void save_settings() const;
 	void draw(); // fenêtre « MEX Agent »
-	void draw_connection_settings(); // aussi affiché dans les préférences de l'éditeur
+	void draw_connection_settings(); // formulaire du fournisseur, des identifiants et du modèle
 	void submit(const String &p_text);
 	void list_models(); // bouton « Lister » : GET <adresse>/models
 	void stop();
@@ -199,5 +199,6 @@ private:
 	void _load_skills();
 	void _draw_message(Message &p_message, int p_index);
 	void _draw_welcome(float p_height);
+	void _draw_settings_page();
 	void _draw_text(const String &p_text);
 };

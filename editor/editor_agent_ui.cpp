@@ -3,7 +3,7 @@
 // Tout ce qui se voit est dessiné ici : en-tête, écran d'accueil, bulles, texte mis en forme
 // (titres, listes, gras, code), étapes des outils, zone de saisie. Les mouvements (apparition
 // des messages, texte qui s'écrit, survols, défilement) suivent l'horloge et se désactivent
-// dans « Connexion » ou avec MEX_AGENT_ANIMATIONS=0.
+// dans les paramètres de MEX Agent ou avec MEX_AGENT_ANIMATIONS=0.
 #include "editor_agent.h"
 
 #include "core/config/project_settings.h"
@@ -163,6 +163,99 @@ bool icon_button(const char *p_id, const char *p_icon, const char *p_tip, float 
 		ImGui::SetItemTooltip("%s", p_tip);
 	}
 	return pressed;
+}
+
+enum AgentActionGlyph {
+	AGENT_GLYPH_NEW_CHAT,
+	AGENT_GLYPH_SETTINGS,
+};
+
+// Pictogrammes dessinés pour MEX Agent : un fil de discussion et des réglages en curseurs,
+// plutôt que les deux symboles génériques « plus » et « engrenage ».
+void draw_agent_glyph(ImDrawList *p_dl, const ImVec2 &p_pos, float p_size, ImU32 p_color, AgentActionGlyph p_glyph) {
+	const float stroke = std::max(1.25f, ES(1.5f));
+	if (p_glyph == AGENT_GLYPH_NEW_CHAT) {
+		const ImVec2 a(p_pos.x + p_size * 0.18f, p_pos.y + p_size * 0.20f);
+		const ImVec2 b(p_pos.x + p_size * 0.67f, p_pos.y + p_size * 0.62f);
+		p_dl->AddRect(a, b, p_color, ES(3), 0, stroke);
+		p_dl->AddLine(ImVec2(a.x + p_size * 0.13f, b.y - ES(1)), ImVec2(a.x + p_size * 0.08f, b.y + p_size * 0.12f), p_color, stroke);
+		p_dl->AddLine(ImVec2(a.x + p_size * 0.08f, b.y + p_size * 0.12f), ImVec2(a.x + p_size * 0.24f, b.y + p_size * 0.02f), p_color, stroke);
+		const ImVec2 plus(p_pos.x + p_size * 0.75f, p_pos.y + p_size * 0.65f);
+		const float arm = p_size * 0.13f;
+		p_dl->AddLine(ImVec2(plus.x - arm, plus.y), ImVec2(plus.x + arm, plus.y), p_color, stroke);
+		p_dl->AddLine(ImVec2(plus.x, plus.y - arm), ImVec2(plus.x, plus.y + arm), p_color, stroke);
+		return;
+	}
+
+	const float x0 = p_pos.x + p_size * 0.21f;
+	const float x1 = p_pos.x + p_size * 0.79f;
+	const float ys[3] = { p_pos.y + p_size * 0.30f, p_pos.y + p_size * 0.50f, p_pos.y + p_size * 0.70f };
+	const float stops[3] = { p_pos.x + p_size * 0.43f, p_pos.x + p_size * 0.65f, p_pos.x + p_size * 0.36f };
+	for (int i = 0; i < 3; i++) {
+		p_dl->AddLine(ImVec2(x0, ys[i]), ImVec2(x1, ys[i]), p_color, stroke);
+		p_dl->AddCircleFilled(ImVec2(stops[i], ys[i]), std::max(1.8f, p_size * 0.085f), U(L.bg_dark), 14);
+		p_dl->AddCircle(ImVec2(stops[i], ys[i]), std::max(1.8f, p_size * 0.085f), p_color, 14, stroke);
+	}
+}
+
+bool agent_action_button(const char *p_id, AgentActionGlyph p_glyph, const char *p_tip, bool p_enabled = true, bool p_selected = false) {
+	const float size = ES(28);
+	const ImVec2 pos = ImGui::GetCursorScreenPos();
+	ImGui::BeginDisabled(!p_enabled);
+	const bool pressed = ImGui::InvisibleButton(p_id, ImVec2(size, size));
+	ImGui::EndDisabled();
+	const bool hovered = p_enabled && ImGui::IsItemHovered();
+	const bool active = p_enabled && ImGui::IsItemActive();
+	const float t = approach(ImGui::GetItemID(), hovered ? 1.0f : 0.0f);
+	ImDrawList *dl = ImGui::GetWindowDrawList();
+	if (p_selected || t > 0.01f) {
+		const float alpha = p_selected ? 0.15f : (active ? 0.16f : 0.10f) * t;
+		dl->AddRectFilled(pos, ImVec2(pos.x + size, pos.y + size), U(p_selected ? L.accent : L.text, alpha), size * 0.22f);
+	}
+	const Color color = p_selected ? L.accent : mix(L.text_dim, L.text, t);
+	draw_agent_glyph(dl, pos, size, U(color, p_enabled ? 1.0f : 0.35f), p_glyph);
+	if (p_tip && p_tip[0]) {
+		ImGui::SetItemTooltip("%s", p_tip);
+	}
+	return pressed;
+}
+
+// Petites vignettes dessinées pour les exemples de l'agent : chaque image correspond à la
+// tâche proposée, au lieu d'une rangée de pictogrammes Lucide interchangeables.
+void draw_suggestion_glyph(ImDrawList *p_dl, int p_index, const ImVec2 &p_box, float p_size) {
+	const ImU32 line = U(L.accent);
+	const ImU32 quiet = U(L.text_dim, 0.82f);
+	const float stroke = std::max(1.1f, ES(1.4f));
+	const float x = p_box.x, y = p_box.y, s = p_size;
+	if (p_index == 0) { // Plateforme : sol, plateformes, personnage et pièce.
+		p_dl->AddLine(ImVec2(x + s * 0.14f, y + s * 0.82f), ImVec2(x + s * 0.86f, y + s * 0.82f), line, stroke);
+		p_dl->AddRectFilled(ImVec2(x + s * 0.12f, y + s * 0.60f), ImVec2(x + s * 0.34f, y + s * 0.80f), U(L.accent, 0.28f));
+		p_dl->AddRect(ImVec2(x + s * 0.12f, y + s * 0.60f), ImVec2(x + s * 0.34f, y + s * 0.80f), line, 1.0f, 0, stroke);
+		p_dl->AddLine(ImVec2(x + s * 0.61f, y + s * 0.68f), ImVec2(x + s * 0.87f, y + s * 0.68f), quiet, stroke);
+		p_dl->AddRectFilled(ImVec2(x + s * 0.46f, y + s * 0.42f), ImVec2(x + s * 0.60f, y + s * 0.70f), line, ES(2));
+		p_dl->AddRectFilled(ImVec2(x + s * 0.47f, y + s * 0.27f), ImVec2(x + s * 0.59f, y + s * 0.40f), U(L.text));
+		p_dl->AddCircleFilled(ImVec2(x + s * 0.77f, y + s * 0.42f), s * 0.08f, U(L.warning), 16);
+	} else if (p_index == 1) { // Commandes tactiles : écran, stick et bouton d'action.
+		p_dl->AddRect(ImVec2(x + s * 0.25f, y + s * 0.10f), ImVec2(x + s * 0.75f, y + s * 0.90f), line, ES(3), 0, stroke);
+		p_dl->AddLine(ImVec2(x + s * 0.42f, y + s * 0.18f), ImVec2(x + s * 0.58f, y + s * 0.18f), quiet, stroke);
+		p_dl->AddCircle(ImVec2(x + s * 0.42f, y + s * 0.59f), s * 0.14f, quiet, 20, stroke);
+		p_dl->AddCircleFilled(ImVec2(x + s * 0.42f, y + s * 0.59f), s * 0.045f, line, 12);
+		p_dl->AddCircle(ImVec2(x + s * 0.63f, y + s * 0.57f), s * 0.085f, line, 16, stroke);
+		p_dl->AddCircle(ImVec2(x + s * 0.58f, y + s * 0.72f), s * 0.055f, quiet, 14, stroke);
+	} else if (p_index == 2) { // Débogage : extrait de code et loupe sur une ligne.
+		p_dl->AddRect(ImVec2(x + s * 0.14f, y + s * 0.12f), ImVec2(x + s * 0.78f, y + s * 0.86f), quiet, ES(2), 0, stroke);
+		p_dl->AddLine(ImVec2(x + s * 0.25f, y + s * 0.32f), ImVec2(x + s * 0.60f, y + s * 0.32f), quiet, stroke);
+		p_dl->AddLine(ImVec2(x + s * 0.25f, y + s * 0.45f), ImVec2(x + s * 0.53f, y + s * 0.45f), quiet, stroke);
+		p_dl->AddLine(ImVec2(x + s * 0.25f, y + s * 0.58f), ImVec2(x + s * 0.43f, y + s * 0.58f), line, stroke);
+		p_dl->AddCircle(ImVec2(x + s * 0.66f, y + s * 0.66f), s * 0.13f, line, 18, stroke);
+		p_dl->AddLine(ImVec2(x + s * 0.75f, y + s * 0.75f), ImVec2(x + s * 0.87f, y + s * 0.87f), line, stroke);
+	} else { // Menu principal : barre de fenêtre et deux boutons alignés.
+		p_dl->AddRect(ImVec2(x + s * 0.10f, y + s * 0.16f), ImVec2(x + s * 0.90f, y + s * 0.84f), quiet, ES(2), 0, stroke);
+		p_dl->AddLine(ImVec2(x + s * 0.10f, y + s * 0.34f), ImVec2(x + s * 0.90f, y + s * 0.34f), quiet, stroke);
+		p_dl->AddCircleFilled(ImVec2(x + s * 0.20f, y + s * 0.25f), s * 0.025f, line, 10);
+		p_dl->AddRectFilled(ImVec2(x + s * 0.30f, y + s * 0.45f), ImVec2(x + s * 0.70f, y + s * 0.54f), U(L.accent, 0.70f), ES(2));
+		p_dl->AddRect(ImVec2(x + s * 0.30f, y + s * 0.61f), ImVec2(x + s * 0.70f, y + s * 0.70f), quiet, ES(2), 0, stroke);
+	}
 }
 
 // Pastille « icône + texte » cliquable. p_max_width : largeur maximale (le texte est coupé).
@@ -694,14 +787,14 @@ void EditorAgent::leave_agent_mode() {
 
 void EditorAgent::_draw_welcome(float p_height) {
 	static const struct {
-		const char *icon;
+		int icon;
 		const char *title;
 		const char *text;
 	} SUGGESTIONS[] = {
-		{ ICON_ROCKET, "Un jeu de plateforme", "Crée un petit jeu de plateforme : un personnage qui court et saute, trois plateformes et cinq pièces à ramasser." },
-		{ ICON_NODE_BUTTON, "Des commandes tactiles", "Ajoute des commandes tactiles (stick et bouton de saut) à mon jeu." },
-		{ ICON_SEARCH, "Trouver une erreur", "Mon jeu affiche une erreur au lancement : trouve-la et corrige-la." },
-		{ ICON_LAYOUT, "Un menu principal", "Ajoute un menu principal avec les boutons Jouer et Quitter." },
+		{ 0, "Un jeu de plateforme", "Crée un petit jeu de plateforme : un personnage qui court et saute, trois plateformes et cinq pièces à ramasser." },
+		{ 1, "Des commandes tactiles", "Ajoute des commandes tactiles (stick et bouton de saut) à mon jeu." },
+		{ 2, "Trouver une erreur", "Mon jeu affiche une erreur au lancement : trouve-la et corrige-la." },
+		{ 3, "Un menu principal", "Ajoute un menu principal avec les boutons Jouer et Quitter." },
 	};
 	const int count = (int)(sizeof(SUGGESTIONS) / sizeof(SUGGESTIONS[0]));
 	if (welcome_born < 0.0) {
@@ -776,7 +869,7 @@ void EditorAgent::_draw_welcome(float p_height) {
 	// Clé manquante : le dire tout de suite plutôt qu'à la première demande.
 	const Provider &provider = get_provider(provider_index);
 	if (provider.key_variable[0] && _effective_key(provider, _settings()).empty()) {
-		const char *notice = "Aucune clé d'API pour ce service : ouvrez « Connexion » pour la saisir.";
+		const char *notice = "Aucune clé d'API pour ce service : ouvrez les réglages de connexion pour la saisir.";
 		const float wrap = column - ES(28) - ImGui::CalcTextSize(ICON_INFO).x - ES(10);
 		const ImVec2 size = ImGui::CalcTextSize(notice, nullptr, false, wrap);
 		pos = ImGui::GetCursorScreenPos();
@@ -814,9 +907,9 @@ void EditorAgent::_draw_welcome(float p_height) {
 		dl->AddRectFilled(card, card_max, U(mix(L.frame, L.bg_light, 0.4f + 0.6f * hover)), ES(12));
 		dl->AddRect(card, card_max, U(mix(L.border, L.accent, hover), 0.5f + 0.5f * hover), ES(12));
 		const ImVec2 box(card.x + card_pad, card.y + card_pad);
-		dl->AddRectFilled(box, ImVec2(box.x + icon_box, box.y + icon_box), U(L.accent, 0.16f), ES(8));
-		const ImVec2 icon = ImGui::CalcTextSize(SUGGESTIONS[i].icon);
-		dl->AddText(ImVec2(std::floor(box.x + (icon_box - icon.x) * 0.5f), std::floor(box.y + (icon_box - icon.y) * 0.5f)), U(L.accent), SUGGESTIONS[i].icon);
+		dl->AddRectFilled(box, ImVec2(box.x + icon_box, box.y + icon_box), U(L.bg_dark, 0.72f), ES(5));
+		dl->AddRect(box, ImVec2(box.x + icon_box, box.y + icon_box), U(L.border, 0.8f), ES(5), 0, 1.0f);
+		draw_suggestion_glyph(dl, SUGGESTIONS[i].icon, box, icon_box);
 		if (wide) {
 			text_bold(dl, font, base, ImVec2(box.x, box.y + icon_box + ES(8)), U(L.text), SUGGESTIONS[i].title);
 			dl->AddText(font, base, ImVec2(box.x, box.y + icon_box + ES(8) + base * 1.3f), U(L.text_dim), SUGGESTIONS[i].text, nullptr, card_width - card_pad * 2.0f);
@@ -854,6 +947,96 @@ void EditorAgent::_draw_welcome(float p_height) {
 	}
 	ImGui::PopStyleVar(2);
 	ImGui::Dummy(ImVec2(column, ES(12)));
+}
+
+void EditorAgent::_draw_settings_page() {
+	using EditorUI::col;
+	const ImVec2 page_origin = ImGui::GetCursorScreenPos();
+	const ImVec2 page_size = ImGui::GetContentRegionAvail();
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+	ImGui::PushStyleColor(ImGuiCol_ChildBg, col(mix(L.bg, L.bg_dark, 0.16f)));
+	if (ImGui::BeginChild("##agent_settings_page", page_size, ImGuiChildFlags_None)) {
+		const float margin = page_size.x >= ES(520) ? ES(24) : ES(12);
+		const float content_width = std::max(ES(120), std::min(ES(820), page_size.x - margin * 2.0f));
+		const float content_x = std::floor((page_size.x - content_width) * 0.5f);
+		const bool compact = content_width < ES(420);
+		const char *eyebrow = compact ? "MEX AGENT" : "MEX AGENT  /  PARAMÈTRES";
+		const char *heading = compact ? "Réglages de l'agent" : "Connexion et comportement";
+		const char *subtitle = compact ? "Service, modèle, autorisations et affichage de MEX Agent." : "Choisissez le service et le modèle de MEX Agent, puis définissez ce qu'il peut modifier dans le projet.";
+		const float card_horizontal_padding = ES(compact ? 12.0f : 18.0f);
+		const float card_vertical_padding = ES(compact ? 12.0f : 16.0f);
+		const ImVec2 card_spacing(ES(compact ? 6.0f : 8.0f), ES(compact ? 5.0f : 7.0f));
+		ImGui::Indent(content_x);
+		const float top = page_origin.y + ES(24);
+		ImGui::SetCursorScreenPos(ImVec2(page_origin.x + content_x, top));
+		ImGui::TextDisabled("%s", eyebrow);
+		ImGui::Dummy(ImVec2(1, ES(5)));
+		const float title_size = std::min(ES(compact ? 21.0f : 26.0f), ImGui::GetFontSize() * (compact ? 1.4f : 1.7f));
+		const float title_height = ImGui::GetFont()->CalcTextSizeA(title_size, FLT_MAX, 0.0f, heading).y;
+		const ImVec2 title_pos = ImGui::GetCursorScreenPos();
+		text_bold(ImGui::GetWindowDrawList(), ImGui::GetFont(), title_size, title_pos, U(L.text), heading);
+		ImGui::Dummy(ImVec2(1, title_height + ES(5)));
+		ImGui::PushTextWrapPos(content_x + content_width);
+		ImGui::TextDisabled("%s", subtitle);
+		ImGui::PopTextWrapPos();
+		ImGui::Dummy(ImVec2(1, ES(16)));
+
+		ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, ES(7));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(card_horizontal_padding, card_vertical_padding));
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, card_spacing);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, ES(6));
+		ImGui::PushStyleColor(ImGuiCol_ChildBg, col(mix(L.bg, L.bg_light, 0.24f)));
+		ImGui::PushStyleColor(ImGuiCol_Border, col(L.border));
+		if (ImGui::BeginChild("##agent_connection_card", ImVec2(content_width, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders)) {
+			ImGui::TextColored(col(L.accent), ICON_SIGNAL "  Connexion au modèle");
+			ImGui::TextDisabled(compact ? "Service, clé et modèle." : "Service, identifiants et paramètres de requête.");
+			ImGui::Spacing();
+			draw_connection_settings();
+		}
+		ImGui::EndChild();
+		ImGui::PopStyleColor(2);
+		ImGui::PopStyleVar(4);
+		ImGui::Dummy(ImVec2(1, ES(12)));
+
+		ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, ES(7));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(card_horizontal_padding, card_vertical_padding));
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, card_spacing);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, ES(6));
+		ImGui::PushStyleColor(ImGuiCol_ChildBg, col(mix(L.bg, L.bg_light, 0.24f)));
+		ImGui::PushStyleColor(ImGuiCol_Border, col(L.border));
+		if (ImGui::BeginChild("##agent_behavior_card", ImVec2(content_width, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders)) {
+			ImGui::TextColored(col(L.accent), ICON_LOCK "  Sécurité et interface");
+			ImGui::Spacing();
+			bool changed = ImGui::Checkbox("Demander avant de modifier", &ask_before_changes);
+			ImGui::PushTextWrapPos(0.0f);
+			ImGui::TextDisabled("Quand cette option est activée, MEX Agent attend votre accord avant d'écrire un fichier ou de changer les réglages du projet.");
+			ImGui::PopTextWrapPos();
+			ImGui::Spacing();
+			ImGui::BeginDisabled(animations_forced_off);
+			changed |= ImGui::Checkbox("Animations de l'interface", &animations);
+			ImGui::EndDisabled();
+			ImGui::SetItemTooltip("Apparition des messages, texte qui s'écrit, survols et défilement en douceur.");
+			if (animations_forced_off) {
+				ImGui::TextDisabled("Les animations sont désactivées par MEX_AGENT_ANIMATIONS=0.");
+			}
+			if (changed) {
+				save_settings();
+			}
+		}
+		ImGui::EndChild();
+		ImGui::PopStyleColor(2);
+		ImGui::PopStyleVar(4);
+		ImGui::Dummy(ImVec2(1, ES(10)));
+		ImGui::SetCursorScreenPos(ImVec2(page_origin.x + content_x, ImGui::GetCursorScreenPos().y));
+		ImGui::PushTextWrapPos(0.0f);
+		ImGui::TextDisabled("Les paramètres sont enregistrés automatiquement.");
+		ImGui::PopTextWrapPos();
+		ImGui::Dummy(ImVec2(1, ES(20)));
+		ImGui::Unindent(content_x);
+	}
+	ImGui::EndChild();
+	ImGui::PopStyleColor();
+	ImGui::PopStyleVar();
 }
 
 void EditorAgent::draw() {
@@ -960,7 +1143,7 @@ void EditorAgent::draw() {
 	const float margin = avail.x >= ES(520) ? ES(24) : ES(12);
 
 	// Volet des changements : à droite, quand la vue est large.
-	const bool side_panel = avail.x >= ES(1040) && !originals.empty();
+	const bool side_panel = avail.x >= ES(1040) && !originals.empty() && !show_settings;
 	const float side_width = side_panel ? ES(270) : 0.0f;
 	const float main_width = avail.x - side_width;
 	const float column = std::max(ES(120), std::min(main_width - margin * 2.0f, ES(820)));
@@ -977,9 +1160,11 @@ void EditorAgent::draw() {
 		float x = origin.x + margin + radius * 2.0f + ES(9);
 		text_bold(dl, ImGui::GetFont(), base, ImVec2(x, y - base * 0.5f), U(L.text), "MEX Agent");
 		x += ImGui::CalcTextSize("MEX Agent").x + ES(10);
-		const float buttons = ES(28) * 4.0f + ES(4) * 3.0f;
+		const float buttons = show_settings ? ES(28) * 2.0f + ES(4) : ES(28) * 4.0f + ES(4) * 3.0f;
 		const float right = origin.x + avail.x - margin;
-		if (agent_mode) {
+		if (show_settings) {
+			dl->AddText(ImVec2(x, y - base * 0.5f), U(L.text_dim), "/ Paramètres");
+		} else if (agent_mode) {
 			const char *badge = "mode Agent";
 			const ImVec2 size = ImGui::CalcTextSize(badge);
 			if (x + size.x + ES(16) < right - buttons - ES(8)) {
@@ -989,25 +1174,32 @@ void EditorAgent::draw() {
 		}
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ES(4), 0));
 		ImGui::SetCursorScreenPos(ImVec2(right - buttons, y - ES(14)));
-		if (icon_button("##nouveau", ICON_PLUS, "Nouvelle conversation", 0.0f, !messages.empty())) {
-			new_conversation();
-			welcome_born = -1.0;
+		if (show_settings) {
+			if (icon_button("##retour_conversation", ICON_ARROW_LEFT, "Retour à la conversation")) {
+				show_settings = false;
+			}
+			ImGui::SameLine();
+		} else {
+			if (agent_action_button("##nouveau", AGENT_GLYPH_NEW_CHAT, "Nouvelle conversation", !messages.empty())) {
+				new_conversation();
+				welcome_born = -1.0;
+			}
+			ImGui::SameLine();
+			const String undo_tip = "Annuler les changements : remettre les fichiers modifiés ou créés\npar MEX Agent dans leur état d'avant cette conversation (" + std::to_string(originals.size()) + " fichier(s))";
+			if (icon_button("##annuler", ICON_UNDO, undo_tip.c_str(), 0.0f, !originals.empty() && state == IDLE)) {
+				_revert_changes();
+			}
+			if (!originals.empty()) {
+				// Pastille : nombre de fichiers touchés.
+				const ImVec2 corner(ImGui::GetItemRectMax().x - ES(5), ImGui::GetItemRectMin().y + ES(6));
+				dl->AddCircleFilled(corner, ES(4), U(L.accent), 12);
+			}
+			ImGui::SameLine();
+			if (agent_action_button("##connexion", AGENT_GLYPH_SETTINGS, "Paramètres de MEX Agent : fournisseur, modèle et comportement")) {
+				show_settings = true;
+			}
+			ImGui::SameLine();
 		}
-		ImGui::SameLine();
-		const String undo_tip = "Annuler les changements : remettre les fichiers modifiés ou créés\npar MEX Agent dans leur état d'avant cette conversation (" + std::to_string(originals.size()) + " fichier(s))";
-		if (icon_button("##annuler", ICON_UNDO, undo_tip.c_str(), 0.0f, !originals.empty() && state == IDLE)) {
-			_revert_changes();
-		}
-		if (!originals.empty()) {
-			// Pastille : nombre de fichiers touchés.
-			const ImVec2 corner(ImGui::GetItemRectMax().x - ES(5), ImGui::GetItemRectMin().y + ES(6));
-			dl->AddCircleFilled(corner, ES(4), U(L.accent), 12);
-		}
-		ImGui::SameLine();
-		if (icon_button("##connexion", ICON_SETTINGS, "Connexion : service, clé d'API, modèle", 0.0f, true, show_settings ? &L.accent : nullptr)) {
-			show_settings = !show_settings;
-		}
-		ImGui::SameLine();
 		if (agent_mode) {
 			if (icon_button("##mode", ICON_LAYOUT, "Quitter le mode Agent : revenir à l'éditeur, la conversation reste dans le panneau latéral", 0.0f)) {
 				leave_agent_mode();
@@ -1019,6 +1211,14 @@ void EditorAgent::draw() {
 		}
 		ImGui::PopStyleVar();
 		dl->AddLine(ImVec2(origin.x, origin.y + header_height), ImVec2(origin.x + avail.x, origin.y + header_height), U(L.border, 0.6f));
+	}
+
+	if (show_settings) {
+		ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + header_height + 1.0f));
+		_draw_settings_page();
+		ImGui::PopStyleVar(); // Alpha du mode Agent.
+		ImGui::End();
+		return;
 	}
 
 	// --- Zone de saisie : mesures ----------------------------------------------------------
@@ -1050,35 +1250,8 @@ void EditorAgent::draw() {
 	if (ImGui::BeginChild("##conversation", ImVec2(main_width, body_height), ImGuiChildFlags_None)) {
 		ImGui::Dummy(ImVec2(1, ES(6)));
 		ImGui::Indent(column_x);
-		if (show_settings) {
-			// Carte « Connexion ».
-			ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, ES(12));
-			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ES(14), ES(12)));
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ES(8), ES(6)));
-			ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, ES(7));
-			ImGui::PushStyleColor(ImGuiCol_ChildBg, col(mix(L.frame, L.bg_light, 0.4f)));
-			ImGui::PushStyleColor(ImGuiCol_Border, col(L.border));
-			if (ImGui::BeginChild("##connexion_carte", ImVec2(column, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders)) {
-				ImGui::TextColored(col(L.accent), ICON_SETTINGS "  Connexion");
-				ImGui::SameLine(ImGui::GetContentRegionAvail().x - ES(22) + ImGui::GetStyle().WindowPadding.x);
-				if (icon_button("##fermer", ICON_CLOSE, "Fermer", ES(22))) {
-					show_settings = false;
-				}
-				draw_connection_settings();
-				ImGui::BeginDisabled(animations_forced_off);
-				if (ImGui::Checkbox("Animations", &animations)) {
-					save_settings();
-				}
-				ImGui::EndDisabled();
-				ImGui::SetItemTooltip("Apparition des messages, texte qui s'écrit, survols et défilement en douceur.");
-			}
-			ImGui::EndChild();
-			ImGui::PopStyleColor(2);
-			ImGui::PopStyleVar(4);
-			ImGui::Dummy(ImVec2(column, ES(8)));
-		}
 		if (messages.empty()) {
-			_draw_welcome(body_height - (show_settings ? ES(40) : 0.0f));
+			_draw_welcome(body_height);
 		} else {
 			welcome_born = -1.0;
 		}
@@ -1296,7 +1469,7 @@ void EditorAgent::draw() {
 			ImGui::EndChild();
 		}
 		ImGui::Separator();
-		if (ImGui::Selectable(ICON_SETTINGS "  Connexion...")) {
+		if (ImGui::Selectable(ICON_SETTINGS "  Paramètres de connexion...")) {
 			show_settings = true;
 		}
 		ImGui::EndPopup();

@@ -156,6 +156,7 @@ public:
 	// --- Textures ---
 	void set_default_texture_filter(TextureFilter p_filter) { default_filter = p_filter; }
 	RID texture_create(int p_width, int p_height, const uint8_t *p_rgba, int p_filter = -1);
+	bool texture_update(RID p_texture, const uint8_t *p_rgba, int p_filter = -1); // conserve la texture si ses dimensions ne changent pas
 	RID texture_create_target(int p_width, int p_height); // cible de rendu
 	Size2 texture_get_size(RID p_texture) const;
 	SDL_Texture *texture_get_native(RID p_texture) const;

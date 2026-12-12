@@ -11067,17 +11067,8 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
             ImVec2 tl = bb.GetTL() + ImVec2(0, style.TabBarOverlineSize * 0.5f);
             ImVec2 tr = bb.GetTR() + ImVec2(0, style.TabBarOverlineSize * 0.5f);
             ImU32 overline_col = GetColorU32(tab_bar_focused ? ImGuiCol_TabSelectedOverline : ImGuiCol_TabDimmedSelectedOverline);
-            if (style.TabRounding > 0.0f)
-            {
-                float rounding = style.TabRounding;
-                display_draw_list->PathArcToFast(tl + ImVec2(+rounding, +rounding), rounding, 7, 9);
-                display_draw_list->PathArcToFast(tr + ImVec2(-rounding, +rounding), rounding, 9, 11);
-                display_draw_list->PathStroke(overline_col, style.TabBarOverlineSize);
-            }
-            else
-            {
-                display_draw_list->AddLine(tl, tr, overline_col, style.TabBarOverlineSize);
-            }
+            // The selected-tab accent is a straight edge, even when the tab body is rounded.
+            display_draw_list->AddLine(tl, tr, overline_col, style.TabBarOverlineSize);
         }
         RenderNavCursor(bb, id);
 

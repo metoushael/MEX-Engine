@@ -31,16 +31,38 @@ RID Texture2D::get_rid_3d() const {
 void Texture2D::set_rgba(int p_width, int p_height, const uint8_t *p_rgba, int p_filter) {
 	RenderingServer *rs = RenderingServer::get_singleton();
 	ERR_FAIL_NULL(rs);
-	if (texture.is_valid()) {
-		rs->free_rid(texture);
+
+	const bool same_size = texture.is_valid() && p_rgba && p_width == width && p_height == height;
+	const bool reused = same_size && rs->texture_update(texture, p_rgba, p_filter);
+	if (!reused) {
+		// Crée la nouvelle ressource avant de libérer l'ancienne : un échec d'allocation
+		// ne fait pas disparaître une texture déjà utilisable. Une image nulle ou vide est,
+		// elle, une demande explicite d'effacer la ressource.
+		const RID replacement = rs->texture_create(p_width, p_height, p_rgba, p_filter);
+		if (replacement.is_valid()) {
+			if (texture.is_valid()) {
+				rs->free_rid(texture);
+			}
+			texture = replacement;
+		} else if (texture.is_valid() && p_width > 0 && p_height > 0 && p_rgba) {
+			return;
+		} else {
+			if (texture.is_valid()) {
+				rs->free_rid(texture);
+			}
+			texture = RID();
+		}
 	}
-	texture = rs->texture_create(p_width, p_height, p_rgba, p_filter);
-	width = p_width;
-	height = p_height;
+
+	// Le cache 3D possède ses propres paramètres de filtrage/mipmaps : il sera recréé à la
+	// prochaine utilisation, à partir de la copie RGBA mise à jour ci-dessous.
 	if (texture_3d.is_valid() && RenderingServer3D::get_singleton()) {
 		RenderingServer3D::get_singleton()->free_rid(texture_3d);
 		texture_3d = RID();
 	}
+
+	width = p_width;
+	height = p_height;
 	if (p_rgba && p_width > 0 && p_height > 0) {
 		pixels.assign(p_rgba, p_rgba + (size_t)p_width * (size_t)p_height * 4);
 	} else {

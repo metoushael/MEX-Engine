@@ -17,6 +17,13 @@ option(MEX_BUILD_TEMPLATE "Compile aussi mex-jeu, l'exécutable sans éditeur co
 option(MEX_VENDORED_SDL "Télécharge SDL2 et la lie statiquement : l'exécutable ne dépend plus d'une SDL2 installée" OFF)
 option(MEX_STATIC_RUNTIME "GCC / MinGW : lie statiquement les bibliothèques du compilateur (aucune DLL à fournir sous Windows)" OFF)
 option(MEX_WINDOWS_GUI "Windows : application graphique, sans fenêtre de console" ON)
+option(MEX_ENABLE_SKIA_RASTER_PROTOTYPE "Construit le pont Skia raster CPU expérimental et son test isolé (OFF par défaut)" OFF)
+option(MEX_ENABLE_SKIA_SDL_BENCHMARK "Construit le benchmark isolé Skia/SDL (OFF par défaut)" OFF)
+set(MEX_SKIA_SOURCE_DIR "" CACHE PATH "Racine d'un checkout Skia local; aucun téléchargement automatique")
+set(MEX_SKIA_BUILD_DIR "" CACHE PATH "Dossier GN/Ninja contenant libskia et libskcms; vide = <source>/out/MexRaster")
+if(MEX_ENABLE_SKIA_SDL_BENCHMARK AND NOT MEX_ENABLE_SKIA_RASTER_PROTOTYPE)
+	message(FATAL_ERROR "MEX_ENABLE_SKIA_SDL_BENCHMARK requiert MEX_ENABLE_SKIA_RASTER_PROTOTYPE=ON.")
+endif()
 # Vide : le numéro de project() ci-dessus. La valeur par défaut n'est pas copiée dans le cache,
 # sinon un dossier de compilation existant garderait l'ancien numéro après une mise à jour.
 set(MEX_VERSION "" CACHE STRING "Numéro de version affiché par le moteur (vide : celui du projet)")
@@ -454,5 +461,91 @@ if(WIN32 AND NOT MEX_VENDORED_SDL)
 	if(TARGET SDL2::SDL2)
 		add_custom_command(TARGET mex POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL2::SDL2> $<TARGET_FILE_DIR:mex>)
+	endif()
+endif()
+
+# Essai de la mise à jour d'une texture RGBA de même taille, sans dépendance à un écran/GPU.
+if(NOT EMSCRIPTEN AND NOT ANDROID)
+	add_executable(mex-essais-texture-update tests/graphics/texture_update_smoke.cpp)
+	target_link_libraries(mex-essais-texture-update PRIVATE mex_engine)
+	set_target_properties(mex-essais-texture-update PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+	foreach(config Debug Release RelWithDebInfo MinSizeRel)
+		string(TOUPPER ${config} config_upper)
+		set_target_properties(mex-essais-texture-update PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${config_upper} ${CMAKE_BINARY_DIR}/bin)
+	endforeach()
+	if(NOT MSVC)
+		target_compile_options(mex-essais-texture-update PRIVATE -Wall -Wno-unused-parameter)
+	endif()
+	enable_testing()
+	add_test(NAME mise_a_jour_texture COMMAND mex-essais-texture-update)
+endif()
+
+# Prototype Skia strictement isolé : ni mex_engine ni l'exécutable MEX ne dépendent de Skia.
+# Le pont C++20 cache les types Skia derrière une API C utilisable par le moteur C++17.
+# Aucun checkout, GN/Ninja ou téléchargement de dépendances n'est lancé par CMake.
+if(MEX_ENABLE_SKIA_RASTER_PROTOTYPE)
+	if(ANDROID OR EMSCRIPTEN)
+		message(FATAL_ERROR "Le prototype Skia raster n'est pas validé pour Android ni Emscripten.")
+	endif()
+	if("${MEX_SKIA_SOURCE_DIR}" STREQUAL "")
+		message(FATAL_ERROR "Définir MEX_SKIA_SOURCE_DIR vers un checkout Skia local pour activer le prototype.")
+	endif()
+	if(NOT EXISTS "${MEX_SKIA_SOURCE_DIR}/include/core/SkSurface.h")
+		message(FATAL_ERROR "MEX_SKIA_SOURCE_DIR ne contient pas include/core/SkSurface.h : ${MEX_SKIA_SOURCE_DIR}")
+	endif()
+
+	if("${MEX_SKIA_BUILD_DIR}" STREQUAL "")
+		set(_MEX_SKIA_BUILD_DIR "${MEX_SKIA_SOURCE_DIR}/out/MexRaster")
+	else()
+		set(_MEX_SKIA_BUILD_DIR "${MEX_SKIA_BUILD_DIR}")
+	endif()
+	find_library(_MEX_SKIA_LIBRARY NAMES skia PATHS "${_MEX_SKIA_BUILD_DIR}" NO_DEFAULT_PATH)
+	find_library(_MEX_SKCMS_LIBRARY NAMES skcms PATHS "${_MEX_SKIA_BUILD_DIR}" NO_DEFAULT_PATH)
+	if(NOT _MEX_SKIA_LIBRARY OR NOT _MEX_SKCMS_LIBRARY)
+		message(FATAL_ERROR
+			"Skia n'est pas compilé dans ${_MEX_SKIA_BUILD_DIR}; construire d'abord la cible GN 'skia'.")
+	endif()
+
+	find_package(Threads REQUIRED)
+	add_library(mex_skia_raster_bridge STATIC experimental/skia_raster/skia_raster_bridge.cpp)
+	target_include_directories(mex_skia_raster_bridge
+		PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/experimental/skia_raster
+		PRIVATE ${MEX_SKIA_SOURCE_DIR})
+	set_target_properties(mex_skia_raster_bridge PROPERTIES
+		CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+	# Ces définitions correspondent au profil GN raster minimal documenté pour le prototype.
+	target_compile_definitions(mex_skia_raster_bridge PRIVATE
+		SK_CODEC_DECODES_BMP SK_CODEC_DECODES_WBMP SK_R32_SHIFT=16
+		SK_ENABLE_YUVA_PACKED_422 SK_ENABLE_PRECOMPILE)
+	if(MSVC)
+		target_compile_options(mex_skia_raster_bridge PRIVATE /GR-)
+	else()
+		target_compile_options(mex_skia_raster_bridge PRIVATE -fno-exceptions -fno-rtti -Wall -Wno-unused-parameter)
+	endif()
+	target_link_libraries(mex_skia_raster_bridge PUBLIC
+		"${_MEX_SKIA_LIBRARY}" "${_MEX_SKCMS_LIBRARY}" Threads::Threads ${CMAKE_DL_LIBS})
+
+	# Test consommateur en C++17 : vérifie que l'API C ne fait pas fuiter les en-têtes C++20 de Skia.
+	add_executable(mex-essais-skia tests/graphics/skia_raster_smoke.cpp)
+	target_link_libraries(mex-essais-skia PRIVATE mex_skia_raster_bridge)
+	set_target_properties(mex-essais-skia PROPERTIES
+		CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
+		RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+	if(NOT MSVC)
+		target_compile_options(mex-essais-skia PRIVATE -Wall -Wno-unused-parameter)
+	endif()
+	enable_testing()
+	add_test(NAME skia_raster_prototype COMMAND mex-essais-skia)
+
+	if(MEX_ENABLE_SKIA_SDL_BENCHMARK)
+		# Essai manuel, hors CTest : les mesures de temps dépendent du pilote et de la machine.
+		add_executable(mex-skia-sdl-benchmark tests/graphics/skia_sdl_benchmark.cpp)
+		target_link_libraries(mex-skia-sdl-benchmark PRIVATE mex_skia_raster_bridge ${MEX_SDL2_LIBS})
+		set_target_properties(mex-skia-sdl-benchmark PROPERTIES
+			CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
+			RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+		if(NOT MSVC)
+			target_compile_options(mex-skia-sdl-benchmark PRIVATE -Wall -Wno-unused-parameter)
+		endif()
 	endif()
 endif()

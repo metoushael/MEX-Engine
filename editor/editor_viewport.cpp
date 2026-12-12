@@ -169,6 +169,7 @@ void EditorNode::_focus_selection() {
 	view_zoom = (real_t)Math::clamp((double)std::min(view_size.x / rect.size.x, view_size.y / rect.size.y), 0.05, 8.0);
 	view_offset = rect.get_center() - view_size / (2.0f * view_zoom);
 	view_autofit = true;
+	view_fit_mode = true;
 	view_autofit_frames = 6;
 }
 
@@ -309,6 +310,7 @@ void EditorNode::_draw_viewport_dock() {
 		view_zoom = 1.0f;
 		view_offset = center - edit_target_size / 2.0f;
 		view_autofit = false;
+		view_fit_mode = false;
 	}
 	ImGui::SetItemTooltip("Zoom 100 %%");
 	ImGui::SameLine();
@@ -347,14 +349,21 @@ void EditorNode::_draw_viewport_dock() {
 	// en unités d'interface, comme les coordonnées de la souris.
 	if (!edit_target.is_valid() || edit_target_size != size || edit_target_ratio != pixel_ratio) {
 		const bool first = !edit_target.is_valid();
+		const bool size_changed = edit_target_size != size;
+		const Vector2 old_center = view_offset + edit_target_size / (2.0f * view_zoom);
 		if (edit_target.is_valid()) {
 			rs->free_rid(edit_target);
 		}
 		edit_target = rs->texture_create_target(std::max(1, (int)std::round(size.x * pixel_ratio)), std::max(1, (int)std::round(size.y * pixel_ratio)));
 		edit_target_size = size;
 		edit_target_ratio = pixel_ratio;
-		if (first || view_autofit) {
+		if (first || view_autofit || (size_changed && view_fit_mode)) {
+			// Tant que l'utilisateur n'a pas zoomé ou déplacé la vue, on recadre le jeu
+			// proportionnellement dans la nouvelle taille du dock.
 			_focus_selection();
+		} else if (size_changed && view_zoom > 0.0001f) {
+			// En vue libre, conserve le point du monde placé au centre avant le redimensionnement.
+			view_offset = old_center - size / (2.0f * view_zoom);
 		}
 	}
 	viewport_visible = true;
@@ -433,6 +442,7 @@ void EditorNode::_viewport_input(const Vector2 &p_origin, const Size2 &p_size, b
 		view_offset = world - mouse / new_zoom;
 		view_zoom = new_zoom;
 		view_autofit = false;
+		view_fit_mode = false;
 	}
 
 	// Raccourcis clavier de la vue.
@@ -488,6 +498,7 @@ void EditorNode::_viewport_input(const Vector2 &p_origin, const Size2 &p_size, b
 		if (ImGui::IsMouseDown(ImGuiMouseButton_Middle) || ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
 			view_offset -= Vector2(io.MouseDelta.x, io.MouseDelta.y) / view_zoom;
 			view_autofit = false;
+			view_fit_mode = false;
 			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
 		} else {
 			drag = DRAG_NONE;

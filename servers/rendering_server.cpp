@@ -57,6 +57,20 @@ RID RenderingServer::texture_create(int p_width, int p_height, const uint8_t *p_
 	return rid;
 }
 
+bool RenderingServer::texture_update(RID p_texture, const uint8_t *p_rgba, int p_filter) {
+	auto it = textures.find(p_texture.id);
+	if (!renderer || it == textures.end() || !it->second.tex || !p_rgba) {
+		return false;
+	}
+	if (SDL_UpdateTexture(it->second.tex, nullptr, p_rgba, it->second.w * 4) != 0) {
+		print_error(String("SDL_UpdateTexture: ") + SDL_GetError());
+		return false;
+	}
+	const TextureFilter filter = p_filter < 0 ? default_filter : (TextureFilter)p_filter;
+	SDL_SetTextureScaleMode(it->second.tex, filter == TEXTURE_FILTER_NEAREST ? SDL_ScaleModeNearest : SDL_ScaleModeLinear);
+	return true;
+}
+
 RID RenderingServer::texture_create_target(int p_width, int p_height) {
 	ERR_FAIL_COND_V(!renderer || p_width <= 0 || p_height <= 0, RID());
 	SDL_Texture *tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, p_width, p_height);

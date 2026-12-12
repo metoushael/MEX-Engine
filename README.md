@@ -1301,13 +1301,16 @@ le type des arguments des méthodes. La documentation n'existe qu'en français.
 MEX Agent se reconnaît à son emblème, un petit robot de conversation (une bulle de dialogue
 avec des yeux et une antenne) : il cligne des yeux, et s'anime quand l'agent travaille.
 
+![MEX Agent : espace de création](docs/agent.png)
+![Paramètres dédiés de MEX Agent](docs/agent_parametres.png)
+
 Dans les deux cas : réponses mises en forme (titres, listes, gras, blocs de code avec bouton
 *Copier*), étapes de l'agent sur une ligne chacune (un clic montre le détail), demande
 d'accord dans une carte, zone de saisie qui grandit avec le texte. Sous la saisie, une
 pastille donne le modèle (un clic change de service ou de modèle) et une autre règle
 l'accord : *Demander* ou *Automatique*. Les mouvements (apparition des messages, texte qui
-s'écrit, survols, défilement) se coupent dans *Connexion* > *Animations*, ou avec
-`MEX_AGENT_ANIMATIONS=0`. Lancer le jeu vous-même (F5) referme le mode Agent pour montrer
+s'écrit, survols, défilement) se coupent dans *Paramètres de MEX Agent* > *Animations*, ou
+avec `MEX_AGENT_ANIMATIONS=0`. Lancer le jeu vous-même (F5) referme le mode Agent pour montrer
 le jeu ; lancé par l'agent, le jeu reste derrière et l'agent en lit la sortie.
 
 Vous décrivez ce que vous voulez (« ajoute un ennemi qui fait des
@@ -1328,13 +1331,16 @@ votre clé d'API. Sans clé (ou sans service local), il ne répond pas.
 | Local (Ollama `http://localhost:11434`, LM Studio `http://localhost:1234`) | aucune | à saisir (*Lister*) |
 | Autre service compatible avec l'API d'OpenAI | `MEX_AGENT_KEY` | à saisir |
 
-Bouton *Connexion* de l'onglet : choisissez le fournisseur, collez la clé (ou laissez le champ
-vide pour utiliser la variable d'environnement), saisissez le nom du modèle. *Lister*
-interroge le service et propose ses modèles. **Le nom du modèle et l'adresse du service sont
-des champs libres** : les noms proposés au départ ne sont que des suggestions, à remplacer par
-ceux que publie votre fournisseur. Les réglages sont enregistrés dans `agent.cfg`, dans le
-dossier de données de l'utilisateur : la clé y est écrite en clair, sur votre machine
-seulement ; elle n'est jamais placée dans le projet.
+Le bouton **Réglages** de l'en-tête (curseurs dessinés pour MEX Agent) ouvre une page dédiée,
+à la place de la conversation. Elle regroupe le fournisseur, la clé, le modèle, l'adresse du
+service, la limite de réponse, les autorisations et les animations ; la flèche en haut ramène
+à la conversation. Collez la clé (ou laissez le champ vide pour utiliser la variable
+d'environnement), puis saisissez le nom du modèle. *Lister* interroge le service et propose
+ses modèles. **Le nom du modèle et l'adresse du service sont des champs libres** : les noms
+proposés au départ ne sont que des suggestions, à remplacer par ceux que publie votre
+fournisseur. Les réglages sont enregistrés dans `agent.cfg`, dans le dossier de données de
+l'utilisateur : la clé y est écrite en clair, sur votre machine seulement ; elle n'est jamais
+placée dans le projet.
 
 **Gemini.** À partir de Gemini 3, Google joint à chaque étape d'appels d'outils une
 « signature de réflexion » (`extra_content.google.thought_signature`) et refuse la requête
