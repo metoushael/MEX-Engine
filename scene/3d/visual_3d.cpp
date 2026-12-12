@@ -11,17 +11,37 @@ typedef RenderingServer3D::Line Line;
 // ---------------------------------------------------------------------------
 // MeshInstance3D
 // ---------------------------------------------------------------------------
+int MeshInstance3D::_calculate_lod_index() const {
+	if (lod_meshes.empty() || !is_inside_tree() || !get_tree()) return -1;
+	Camera3D *camera = Object::cast_to<Camera3D>(ObjectDB::get_instance(get_tree()->get_current_camera_3d()));
+	if (!camera) return -1;
+	const real_t distance = (camera->get_global_position() - get_global_position()).length();
+	int selected = -1;
+	for (size_t i = 0; i < lod_meshes.size(); ++i) {
+		if (distance >= lod_meshes[i].first) selected = (int)i;
+		else break;
+	}
+	return selected;
+}
+
+Ref<Mesh> MeshInstance3D::_get_selected_mesh() const {
+	return current_lod_index >= 0 && current_lod_index < (int)lod_meshes.size() ? lod_meshes[current_lod_index].second : mesh;
+}
+
 void MeshInstance3D::_update_instance() {
+	current_lod_index = _calculate_lod_index();
 	if (!instance.is_valid()) {
 		return;
 	}
-	RS3D->instance_set_mesh(instance, mesh.is_valid() ? mesh->get_rid() : RID());
-	_update_skin(true);
+	const Ref<Mesh> selected_mesh = _get_selected_mesh();
+	RS3D->instance_set_mesh(instance, selected_mesh.is_valid() ? selected_mesh->get_rid() : RID());
+	if (current_lod_index < 0) _update_skin(true);
+	else set_process_internal(true);
 	// Matériau : celui du nœud, sinon celui que le fichier du maillage a fourni (texture d'un .glb).
 	RID material_rid;
 	if (material_override.is_valid()) {
 		material_rid = material_override->get_rid();
-	} else if (ArrayMesh *own = Object::cast_to<ArrayMesh>(mesh.ptr())) {
+	} else if (ArrayMesh *own = Object::cast_to<ArrayMesh>(selected_mesh.ptr())) {
 		if (Material *mesh_material = Object::cast_to<Material>(own->get_material().ptr())) {
 			material_rid = mesh_material->get_rid();
 		}
@@ -38,7 +58,7 @@ void MeshInstance3D::_update_skin(bool p_force) {
 	ArrayMesh *array_mesh = Object::cast_to<ArrayMesh>(mesh.ptr());
 	Skeleton3D *skeleton = is_inside_tree() ? Object::cast_to<Skeleton3D>(get_parent()) : nullptr;
 	const bool skinned = RS3D && instance.is_valid() && array_mesh && array_mesh->has_skin() && skeleton && skeleton->get_bone_count() > 0;
-	set_process_internal(skinned);
+	set_process_internal(skinned || !lod_meshes.empty());
 	if (!skinned) {
 		skin_skeleton = 0;
 		return;
@@ -63,12 +83,15 @@ void MeshInstance3D::_update_skin(bool p_force) {
 void MeshInstance3D::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_INTERNAL_PROCESS: {
-			_update_skin(false);
+			const int lod = _calculate_lod_index();
+			if (lod != current_lod_index) _update_instance();
+			if (current_lod_index < 0) _update_skin(false);
 		} break;
 		case NOTIFICATION_ENTER_TREE: {
 			if (RS3D && !instance.is_valid()) {
 				instance = RS3D->instance_create(get_tree()->get_scenario());
 			}
+			if (!lod_meshes.empty()) set_process_internal(true);
 			_update_instance();
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
@@ -93,6 +116,55 @@ void MeshInstance3D::_notification(int p_what) {
 void MeshInstance3D::set_mesh(const Ref<Mesh> &p_mesh) {
 	mesh = p_mesh;
 	_update_instance();
+}
+
+void MeshInstance3D::set_lod_mesh(real_t p_min_distance, const Ref<Mesh> &p_mesh) {
+	if (!std::isfinite(p_min_distance) || p_min_distance < 0 || p_mesh.is_null()) return;
+	for (auto &level : lod_meshes) {
+		if (std::fabs(level.first - p_min_distance) < 0.001f) { level.second = p_mesh; current_lod_index = -2; _update_instance(); return; }
+	}
+	lod_meshes.emplace_back(p_min_distance, p_mesh);
+	std::sort(lod_meshes.begin(), lod_meshes.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+	current_lod_index = -2;
+	if (is_inside_tree()) set_process_internal(true);
+	_update_instance();
+}
+
+void MeshInstance3D::set_lod_levels(const Array &p_levels) {
+	std::vector<std::pair<real_t, Ref<Mesh>>> parsed;
+	parsed.reserve((size_t)p_levels.size());
+	for (const Variant &value : p_levels.vec()) {
+		if (value.get_type() != Variant::DICTIONARY) return;
+		const Dictionary level = value.as_dictionary();
+		const real_t distance = (real_t)level.get(Variant("distance"), Variant(-1.0)).as_float();
+		Ref<Mesh> level_mesh(Object::cast_to<Mesh>(level.get(Variant("mesh"), Variant()).as_object()));
+		if (!std::isfinite(distance) || distance < 0 || level_mesh.is_null()) return;
+		parsed.emplace_back(distance, level_mesh);
+	}
+	std::sort(parsed.begin(), parsed.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+	for (size_t i = 1; i < parsed.size(); ++i) if (std::fabs(parsed[i].first - parsed[i - 1].first) < 0.001f) return;
+	lod_meshes = std::move(parsed);
+	current_lod_index = -2;
+	if (is_inside_tree()) set_process_internal(!lod_meshes.empty());
+	_update_instance();
+}
+
+Array MeshInstance3D::get_lod_levels() const {
+	Array levels;
+	for (const auto &level : lod_meshes) {
+		Dictionary value;
+		value[Variant("distance")] = Variant(level.first);
+		value[Variant("mesh")] = Variant(level.second);
+		levels.push_back(Variant(value));
+	}
+	return levels;
+}
+
+void MeshInstance3D::clear_lod_meshes() {
+	lod_meshes.clear();
+	current_lod_index = -2;
+	_update_instance();
+	if (is_inside_tree()) _update_skin(false);
 }
 
 void MeshInstance3D::set_material_override(const Ref<Material> &p_material) {
@@ -125,11 +197,18 @@ MeshInstance3D::~MeshInstance3D() {
 void MeshInstance3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_mesh", "mesh"), &MeshInstance3D::set_mesh);
 	ClassDB::bind_method(D_METHOD("get_mesh"), &MeshInstance3D::get_mesh);
+	ClassDB::bind_method(D_METHOD("set_lod_mesh", "minimum_distance", "mesh"), &MeshInstance3D::set_lod_mesh);
+	ClassDB::bind_method(D_METHOD("set_lod_levels", "levels"), &MeshInstance3D::set_lod_levels);
+	ClassDB::bind_method(D_METHOD("get_lod_levels"), &MeshInstance3D::get_lod_levels);
+	ClassDB::bind_method(D_METHOD("clear_lod_meshes"), &MeshInstance3D::clear_lod_meshes);
+	ClassDB::bind_method(D_METHOD("get_lod_count"), &MeshInstance3D::get_lod_count);
+	ClassDB::bind_method(D_METHOD("get_current_lod_index"), &MeshInstance3D::get_current_lod_index);
 	ClassDB::bind_method(D_METHOD("set_material_override", "material"), &MeshInstance3D::set_material_override);
 	ClassDB::bind_method(D_METHOD("get_material_override"), &MeshInstance3D::get_material_override);
 	ClassDB::bind_method(D_METHOD("set_cast_shadow", "enabled"), &MeshInstance3D::set_cast_shadow);
 	ClassDB::bind_method(D_METHOD("get_cast_shadow"), &MeshInstance3D::get_cast_shadow);
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "mesh", PROPERTY_HINT_RESOURCE_TYPE, "Mesh"), "set_mesh", "get_mesh");
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "lod_levels"), "set_lod_levels", "get_lod_levels");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "material_override", PROPERTY_HINT_RESOURCE_TYPE, "Material"), "set_material_override", "get_material_override");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "cast_shadow"), "set_cast_shadow", "get_cast_shadow");
 }

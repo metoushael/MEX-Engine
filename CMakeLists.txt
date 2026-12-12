@@ -1,9 +1,10 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.24)
 # Le nom du projet est en minuscules exprès : project(MEX) créerait une variable MEX_VERSION
 # qui masquerait l'option du même nom ci-dessous dès la deuxième configuration.
+
 project(mex VERSION 0.16.0 LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -69,15 +70,24 @@ elseif(MEX_VENDORED_SDL)
 	FetchContent_MakeAvailable(mex_sdl2)
 	set(MEX_SDL2_LIBS SDL2::SDL2-static)
 else()
-	find_package(SDL2 REQUIRED)
+	find_package(SDL2 QUIET)
 	if(TARGET SDL2::SDL2)
 		set(MEX_SDL2_LIBS SDL2::SDL2)
 	elseif(TARGET SDL2::SDL2-static)
 		set(MEX_SDL2_LIBS SDL2::SDL2-static)
 	else()
-		# Anciennes distributions : variables au lieu de cibles importées.
-		set(MEX_SDL2_LIBS ${SDL2_LIBRARIES})
-		include_directories(${SDL2_INCLUDE_DIRS})
+		if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sdl2/CMakeLists.txt")
+			set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+			set(SDL_STATIC ON CACHE BOOL "" FORCE)
+			set(SDL_TEST OFF CACHE BOOL "" FORCE)
+			set(SDL2_DISABLE_SDL2MAIN ON CACHE BOOL "" FORCE)
+			set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+			set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "" FORCE)
+			add_subdirectory(thirdparty/sdl2 mex_sdl2)
+			set(MEX_SDL2_LIBS SDL2::SDL2-static)
+		else()
+			message(FATAL_ERROR "SDL2 est introuvable. Installez SDL2 ou utilisez -DMEX_VENDORED_SDL=ON.")
+		endif()
 	endif()
 endif()
 
@@ -108,7 +118,14 @@ target_include_directories(mex_engine PUBLIC
 	${CMAKE_CURRENT_SOURCE_DIR}
 	${CMAKE_CURRENT_SOURCE_DIR}/thirdparty
 )
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sdl2/include/SDL.h")
+	target_include_directories(mex_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sdl2/include)
+endif()
 target_link_libraries(mex_engine PUBLIC ${MEX_SDL2_LIBS})
+if(NOT EMSCRIPTEN)
+	find_package(Threads REQUIRED)
+	target_link_libraries(mex_engine PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+endif()
 if(WIN32)
 	target_link_libraries(mex_engine PUBLIC ws2_32) # sockets (core/io/net_socket.cpp)
 endif()
@@ -163,7 +180,7 @@ set(MEX_MAIN_SOURCES
 )
 
 if(MEX_BUILD_EDITOR)
-	file(GLOB MEX_EDITOR_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/editor/*.cpp)
+	file(GLOB_RECURSE MEX_EDITOR_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/editor/*.cpp)
 	set(MEX_IMGUI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/imgui)
 	add_library(mex_imgui STATIC
 		${MEX_IMGUI_DIR}/imgui.cpp
@@ -324,8 +341,7 @@ else()
 endif()
 if(MEX_BUILD_EDITOR)
 	# MEX Agent attend la réponse du service dans un fil d'exécution secondaire.
-	find_package(Threads REQUIRED)
-	target_link_libraries(mex PRIVATE mex_texteditor mex_imgui Threads::Threads)
+	target_link_libraries(mex PRIVATE mex_texteditor mex_imgui)
 	target_compile_definitions(mex PRIVATE TOOLS_ENABLED)
 endif()
 
@@ -431,6 +447,39 @@ if(NOT EMSCRIPTEN)
 		target_compile_options(mex-essais-pont PRIVATE -Wall -Wno-unused-parameter)
 	endif()
 	add_test(NAME pont_langages COMMAND mex-essais-pont ${CMAKE_CURRENT_SOURCE_DIR}/tests/pont)
+endif()
+
+
+# Tests du Job System : pool partagé, attente, résultats et propagation des exceptions.
+if(NOT EMSCRIPTEN)
+	enable_testing()
+	add_executable(mex-essais-jobs tests/jobs/test_job_scheduler.cpp)
+	target_link_libraries(mex-essais-jobs PRIVATE mex_engine)
+	set_target_properties(mex-essais-jobs PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+	add_test(NAME job_scheduler COMMAND mex-essais-jobs)
+endif()
+
+# Services transversaux ajoutés : mémoire, profiler, cache de ressources, sauvegardes et navigation grille.
+if(NOT EMSCRIPTEN)
+    foreach(test_name IN ITEMS memory profiling navigation animation audio import networking physics)
+        file(GLOB MEX_TEST_${test_name} CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/${test_name}/*.cpp)
+        foreach(test_source IN LISTS MEX_TEST_${test_name})
+            get_filename_component(test_target ${test_source} NAME_WE)
+            set(test_target "mex-${test_target}")
+            add_executable(${test_target} ${test_source})
+            target_link_libraries(${test_target} PRIVATE mex_engine)
+            set_target_properties(${test_target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+            add_test(NAME ${test_target} COMMAND ${test_target})
+        endforeach()
+    endforeach()
+
+    # Test du chargement/déchargement d'un vrai module natif (DLL/so).
+    add_library(mex-test-plugin MODULE tests/plugins/test_plugin_module.cpp)
+    target_include_directories(mex-test-plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    add_executable(mex-test-plugin-manager tests/plugins/test_plugin_manager.cpp)
+    target_link_libraries(mex-test-plugin-manager PRIVATE mex_engine)
+    add_dependencies(mex-test-plugin-manager mex-test-plugin)
+    add_test(NAME plugin_manager COMMAND mex-test-plugin-manager $<TARGET_FILE:mex-test-plugin>)
 endif()
 
 # Version console de l'éditeur sous Windows, comme godot.console.exe : un petit lanceur qui

@@ -4,11 +4,14 @@
 #pragma once
 
 #include "core/math/aabb.h"
+#include "core/math/quaternion.h"
 #include "servers/rendering_server.h" // RID
 
 #include <functional>
+#include <cstdint>
 #include <map>
 #include <set>
+#include <vector>
 
 class PhysicsServer3D {
 public:
@@ -21,12 +24,16 @@ public:
 		SHAPE_SPHERE,
 		SHAPE_BOX,
 		SHAPE_CAPSULE, // axe Y local
+		SHAPE_CONVEX_MESH,
+		SHAPE_CONCAVE_MESH,
 	};
 	struct ShapeData {
 		ShapeType type = SHAPE_SPHERE;
 		real_t radius = 0.5f; // sphère, capsule
 		real_t height = 2.0f; // capsule : hauteur totale, demi-sphères comprises
 		Vector3 half_extents = Vector3(0.5f, 0.5f, 0.5f); // boîte
+		std::vector<Vector3> vertices;
+		std::vector<uint32_t> indices; // triangles convexes pour SHAPE_CONVEX_MESH
 	};
 	struct MotionResult {
 		bool collided = false;
@@ -102,10 +109,12 @@ private:
 		real_t linear_damp = 0;
 		real_t angular_damp = 0;
 		bool lock_rotation = false;
+		bool continuous_collision_detection = false;
 		bool can_sleep = true;
 		bool sleeping = false;
 		real_t sleep_timer = 0;
 		Vector3 force;
+		Vector3 torque;
 		std::set<uint64_t> exceptions;
 		BodyContactCallback contact_callback;
 		std::set<uint64_t> contacts_prev;
@@ -124,6 +133,25 @@ private:
 		std::vector<Body *> bodies;
 		std::vector<Area *> areas;
 		Vector3 gravity = Vector3(0, -9.8f, 0);
+	};
+	struct SpringJoint {
+		RID body_a, body_b;
+		Vector3 anchor_a, anchor_b;
+		real_t rest_length = 1, stiffness = 20, damping = 1;
+	};
+	struct PinJoint {
+		RID body_a, body_b;
+		Vector3 anchor_a, anchor_b;
+	};
+	struct SliderJoint {
+		RID body_a, body_b;
+		Vector3 anchor_a, anchor_b, axis_a = Vector3(1, 0, 0);
+		Quaternion relative_rotation;
+	};
+	struct HingeJoint {
+		RID body_a, body_b;
+		Vector3 anchor_a, anchor_b;
+		Vector3 axis_a = Vector3(0, 1, 0), axis_b = Vector3(0, 1, 0);
 	};
 	struct ContactPoint {
 		Vector3 ra, rb;
@@ -145,6 +173,10 @@ private:
 	uint64_t next_id = 1;
 	std::unordered_map<uint64_t, Space *> spaces;
 	std::unordered_map<uint64_t, CollisionObject *> objects;
+	std::unordered_map<uint64_t, SpringJoint> spring_joints;
+	std::unordered_map<uint64_t, PinJoint> pin_joints;
+	std::unordered_map<uint64_t, SliderJoint> slider_joints;
+	std::unordered_map<uint64_t, HingeJoint> hinge_joints;
 
 	CollisionObject *_get_object(RID p_rid) const;
 	Body *_get_body(RID p_rid) const;
@@ -197,6 +229,8 @@ public:
 	void body_set_linear_damp(RID p_body, real_t p_damp);
 	void body_set_angular_damp(RID p_body, real_t p_damp);
 	void body_set_lock_rotation(RID p_body, bool p_lock);
+	void body_set_continuous_collision_detection(RID p_body, bool p_enabled);
+	bool body_is_continuous_collision_detection_enabled(RID p_body) const;
 	void body_set_can_sleep(RID p_body, bool p_can_sleep);
 	bool body_is_sleeping(RID p_body) const;
 	void body_wake_up(RID p_body);
@@ -204,6 +238,11 @@ public:
 	void body_apply_impulse(RID p_body, const Vector3 &p_impulse, const Vector3 &p_offset); // décalage en coordonnées monde, depuis le centre
 	void body_apply_torque_impulse(RID p_body, const Vector3 &p_impulse);
 	void body_apply_central_force(RID p_body, const Vector3 &p_force); // pour le prochain pas uniquement
+	RID spring_joint_create(RID p_body_a, RID p_body_b, const Vector3 &p_anchor_a, const Vector3 &p_anchor_b,
+			real_t p_rest_length, real_t p_stiffness, real_t p_damping);
+	RID pin_joint_create(RID p_body_a, RID p_body_b, const Vector3 &p_anchor_a, const Vector3 &p_anchor_b);
+	RID slider_joint_create(RID p_body_a, RID p_body_b, const Vector3 &p_anchor_a, const Vector3 &p_anchor_b, const Vector3 &p_axis_a);
+	RID hinge_joint_create(RID p_body_a, RID p_body_b, const Vector3 &p_anchor_a, const Vector3 &p_anchor_b, const Vector3 &p_axis_a, const Vector3 &p_axis_b);
 	void body_add_collision_exception(RID p_body, RID p_other);
 	void body_remove_collision_exception(RID p_body, RID p_other);
 	void body_set_contact_callback(RID p_body, BodyContactCallback p_callback);

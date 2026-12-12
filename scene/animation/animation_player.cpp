@@ -2,6 +2,9 @@
 
 #include "scene/main/scene_tree.h"
 
+#include <algorithm>
+#include <cmath>
+
 Variant AnimationPlayer::_deep_copy(const Variant &p_value) {
 	if (p_value.get_type() == Variant::DICTIONARY) {
 		Dictionary out;
@@ -179,6 +182,8 @@ void AnimationPlayer::apply(const String &p_name, double p_time) {
 	const bool blending = blend_time > 0 && blend_elapsed < blend_time && p_name == current;
 	for (const auto &kv : tracks.map()) {
 		const String track = kv.first.as_string();
+		// La piste extraite sert au contrôleur physique et ne translate pas aussi le nœud animé.
+		if (!root_motion_track.empty() && track == root_motion_track) continue;
 		const size_t colon = track.rfind(':');
 		if (colon == String::npos) {
 			continue;
@@ -221,6 +226,47 @@ void AnimationPlayer::apply(const String &p_name, double p_time) {
 			value = interpolate(blend_from.get(kv.first, Variant()), value, (real_t)(blend_elapsed / blend_time));
 		}
 		node->set(property, value);
+	}
+}
+
+void AnimationPlayer::apply_blend(const std::vector<std::pair<String, real_t>> &p_clips, real_t p_normalized_time) {
+	if (!std::isfinite(p_normalized_time)) return;
+	struct BlendedProperty { Node *node = nullptr; String property; Variant value; double weight = 0.0; };
+	std::vector<BlendedProperty> blended;
+	struct BlendRestore { double &value; double saved; ~BlendRestore() { value = saved; } } restore{blend_time, blend_time};
+	blend_time = 0.0;
+	const double normalized_time = std::clamp((double)p_normalized_time, 0.0, 1.0);
+	for (const auto &clip : p_clips) {
+		const double weight = std::isfinite(clip.second) ? std::max(0.0, (double)clip.second) : 0.0;
+		if (weight <= 0.0 || !has_animation(clip.first)) continue;
+		const double length = get_animation_length(clip.first);
+		apply(clip.first, normalized_time * length);
+		const Dictionary tracks = _get_animation(clip.first).get(Variant("tracks"), Variant(Dictionary())).as_dictionary();
+		for (const auto &entry : tracks.map()) {
+			const String track = entry.first.as_string();
+			const size_t colon = track.rfind(':');
+			if (colon == String::npos) continue;
+			const String path = track.substr(0, colon);
+			Node *node = (path.empty() || path == ".") ? get_parent() : (get_parent() ? get_parent()->get_node_or_null(path) : nullptr);
+			if (!node) continue;
+			const String property = track.substr(colon + 1);
+			bool valid = false;
+			const Variant value = node->get(property, &valid);
+			if (!valid) continue;
+			auto found = std::find_if(blended.begin(), blended.end(), [node, &property](const BlendedProperty &item) {
+				return item.node == node && item.property == property;
+			});
+			if (found == blended.end()) {
+				blended.push_back({node, property, value, weight});
+			} else {
+				const double combined = found->weight + weight;
+				found->value = interpolate(found->value, value, (real_t)(weight / combined));
+				found->weight = combined;
+			}
+		}
+	}
+	for (const BlendedProperty &property : blended) {
+		if (property.node) property.node->set(property.property, property.value);
 	}
 }
 
@@ -314,23 +360,76 @@ void AnimationPlayer::seek(double p_time) {
 	}
 }
 
+void AnimationPlayer::_dispatch_method_tracks(const String &p_name, double p_from, double p_to) {
+	if (p_to < p_from) return;
+	Node *root = get_parent();
+	if (!root) return;
+	const Dictionary tracks = _get_animation(p_name).get(Variant("method_tracks"), Variant(Dictionary())).as_dictionary();
+	for (const auto &entry : tracks.map()) {
+		const String track = entry.first.as_string();
+		const size_t colon = track.rfind(':');
+		if (colon == String::npos) continue;
+		const String path = track.substr(0, colon);
+		const String method = track.substr(colon + 1);
+		Node *node = (path.empty() || path == ".") ? root : root->get_node_or_null(path);
+		if (!node || method.empty()) continue;
+		const Array keys = entry.second.as_array();
+		for (int i = 0; i + 1 < keys.size(); i += 2) {
+			if (keys[i].as_float() <= p_from || keys[i].as_float() > p_to) continue;
+			const Array args = keys[i + 1].as_array();
+			std::vector<const Variant *> argv;
+			argv.reserve((size_t)args.size());
+			for (const Variant &arg : args.vec()) argv.push_back(&arg);
+			CallError error;
+			node->callp(method, argv.data(), (int)argv.size(), error);
+		}
+	}
+}
+
 void AnimationPlayer::advance(double p_delta) {
+	root_motion_delta = Vector3();
 	if (!playing || !has_animation(current)) {
 		return;
 	}
 	const double length = get_animation_length(current);
-	position += p_delta * speed_scale;
+	const double previous_position = position;
+	auto sample_root_position = [&](double time) {
+		if (root_motion_track.empty()) return Vector3();
+		const Array keys = _get_track(current, root_motion_track, false);
+		const size_t count = keys.size() / 2;
+		if (count == 0) return Vector3();
+		size_t next = 0;
+		while (next < count && keys[next * 2].as_float() <= time) ++next;
+		Variant value;
+		if (next == 0) value = keys[1];
+		else if (next >= count) value = keys[(count - 1) * 2 + 1];
+		else {
+			const double from = keys[(next - 1) * 2].as_float();
+			const double to = keys[next * 2].as_float();
+			const real_t weight = to > from ? (real_t)((time - from) / (to - from)) : 0.0f;
+			value = interpolate(keys[(next - 1) * 2 + 1], keys[next * 2 + 1], weight);
+		}
+		return value.get_type() == Variant::VECTOR3 ? value.as_vector3() : Vector3();
+	};
+	const double raw_position = position + p_delta * speed_scale;
+	position = raw_position;
 	if (blend_time > 0) {
 		blend_elapsed += std::abs(p_delta * speed_scale);
 		if (blend_elapsed >= blend_time) {
 			blend_time = 0;
 		}
 	}
+	bool wrapped = false;
 	if (position >= length) {
 		if (get_animation_loop(current)) {
+			wrapped = true;
+			_dispatch_method_tracks(current, previous_position, length);
 			position = std::fmod(position, length);
+			_dispatch_method_tracks(current, 0.0, position);
 		} else {
 			position = length;
+			_dispatch_method_tracks(current, previous_position, position);
+			root_motion_delta = sample_root_position(position) - sample_root_position(previous_position);
 			apply(current, position);
 			playing = false;
 			const ObjectID self_id = get_instance_id();
@@ -342,14 +441,66 @@ void AnimationPlayer::advance(double p_delta) {
 			}
 			return;
 		}
+	} else if (position < 0.0) {
+		if (get_animation_loop(current)) {
+			wrapped = true;
+			position = std::fmod(position, length);
+			if (position < 0.0) position += length;
+		} else {
+			position = 0.0;
+		}
 	}
+	if (!root_motion_track.empty()) {
+		if (get_animation_loop(current)) {
+			const double cycles = std::floor(raw_position / length);
+			const Vector3 cycle_delta = sample_root_position(length) - sample_root_position(0.0);
+			root_motion_delta = sample_root_position(position) + cycle_delta * (real_t)cycles - sample_root_position(previous_position);
+		} else {
+			root_motion_delta = sample_root_position(position) - sample_root_position(previous_position);
+		}
+	}
+	if (!wrapped && p_delta * speed_scale >= 0 && position >= previous_position) _dispatch_method_tracks(current, previous_position, position);
 	apply(current, position);
+}
+
+void AnimationPlayer::track_insert_method_key(const String &p_name, const String &p_track, real_t p_time, const Array &p_arguments) {
+	const size_t colon = p_track.rfind(':');
+	if (!has_animation(p_name) || colon == String::npos || colon + 1 >= p_track.size() || !std::isfinite(p_time)) {
+		print_error("AnimationPlayer : clé de méthode invalide.");
+		return;
+	}
+	Dictionary animation = _get_animation(p_name);
+	Dictionary method_tracks = animation.get(Variant("method_tracks"), Variant(Dictionary())).as_dictionary();
+	Array keys = method_tracks.get(Variant(p_track), Variant(Array())).as_array();
+	const double time = std::clamp((double)p_time, 0.0, (double)get_animation_length(p_name));
+	for (int i = 0; i + 1 < keys.size(); i += 2) {
+		if (std::fabs(keys[i].as_float() - time) < 0.0005) {
+			keys[i + 1] = Variant(p_arguments);
+			method_tracks[Variant(p_track)] = Variant(keys);
+			animation[Variant("method_tracks")] = Variant(method_tracks);
+			animations[Variant(p_name)] = Variant(animation);
+			return;
+		}
+		if (keys[i].as_float() > time) {
+			keys.insert(i, Variant(time));
+			keys.insert(i + 1, Variant(p_arguments));
+			method_tracks[Variant(p_track)] = Variant(keys);
+			animation[Variant("method_tracks")] = Variant(method_tracks);
+			animations[Variant(p_name)] = Variant(animation);
+			return;
+		}
+	}
+	keys.push_back(Variant(time));
+	keys.push_back(Variant(p_arguments));
+	method_tracks[Variant(p_track)] = Variant(keys);
+	animation[Variant("method_tracks")] = Variant(method_tracks);
+	animations[Variant(p_name)] = Variant(animation);
 }
 
 void AnimationPlayer::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_ENTER_TREE: {
-			set_process_internal(!get_tree()->is_edit_mode());
+			set_process_internal(!tree_driven && !get_tree()->is_edit_mode());
 		} break;
 		case NOTIFICATION_READY: {
 			if (!get_tree()->is_edit_mode() && !autoplay.empty()) {
@@ -360,6 +511,11 @@ void AnimationPlayer::_notification(int p_what) {
 			advance(get_process_delta_time());
 		} break;
 	}
+}
+
+void AnimationPlayer::set_tree_driven(bool p_driven) {
+	tree_driven = p_driven;
+	if (is_inside_tree()) set_process_internal(!tree_driven && !get_tree()->is_edit_mode());
 }
 
 void AnimationPlayer::_bind_methods() {
@@ -375,6 +531,7 @@ void AnimationPlayer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_animation_list"), &AnimationPlayer::get_animation_list);
 	ClassDB::bind_method(D_METHOD("get_animation_length", "name"), &AnimationPlayer::get_animation_length);
 	ClassDB::bind_method(D_METHOD("track_insert_key", "name", "track", "time", "value"), &AnimationPlayer::track_insert_key);
+	ClassDB::bind_method(D_METHOD("track_insert_method_key", "name", "track", "time", "arguments"), &AnimationPlayer::track_insert_method_key, DEFVAL(Array()));
 	ClassDB::bind_method(D_METHOD("play", "name", "blend"), &AnimationPlayer::play, DEFVAL(String()), DEFVAL(0.0));
 	ClassDB::bind_method(D_METHOD("queue", "name"), &AnimationPlayer::queue);
 	ClassDB::bind_method(D_METHOD("advance", "delta"), &AnimationPlayer::advance);
@@ -382,6 +539,10 @@ void AnimationPlayer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_track_easing", "name", "track", "trans", "ease"), &AnimationPlayer::set_track_easing, DEFVAL((int)Tween::EASE_IN_OUT));
 	ClassDB::bind_method(D_METHOD("get_track_transition", "name", "track"), &AnimationPlayer::get_track_transition);
 	ClassDB::bind_method(D_METHOD("get_track_ease", "name", "track"), &AnimationPlayer::get_track_ease);
+	ClassDB::bind_method(D_METHOD("set_root_motion_track", "track"), &AnimationPlayer::set_root_motion_track);
+	ClassDB::bind_method(D_METHOD("get_root_motion_track"), &AnimationPlayer::get_root_motion_track);
+	ClassDB::bind_method(D_METHOD("get_root_motion_delta"), &AnimationPlayer::get_root_motion_delta);
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "root_motion_track"), "set_root_motion_track", "get_root_motion_track");
 	ClassDB::bind_method(D_METHOD("stop"), &AnimationPlayer::stop);
 	ClassDB::bind_method(D_METHOD("pause"), &AnimationPlayer::pause);
 	ClassDB::bind_method(D_METHOD("is_playing"), &AnimationPlayer::is_playing);

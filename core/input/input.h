@@ -32,10 +32,6 @@ public:
 	bool action_has_deadzone(const String &p_action) const { return deadzones.count(p_action) > 0; }
 	const std::vector<int> *get_action_codes(const String &p_action) const;
 	Array get_actions() const;
-	// Pour les scripts (écran « Contrôles » d'un jeu) : codes d'une action, nom d'un code.
-	Array action_get_codes(const String &p_action) const;
-	String get_code_name(int p_code) const;
-	int get_code_from_name(const String &p_name) const;
 	bool event_is_action(const InputEvent *p_event, const String &p_action) const;
 	const std::map<String, std::vector<int>> &get_action_map() const { return actions; }
 

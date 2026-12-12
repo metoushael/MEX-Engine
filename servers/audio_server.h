@@ -33,6 +33,7 @@ private:
 		String name;
 		float volume_db = 0.0f;
 		bool mute = false;
+		bool solo = false;
 		bool bypass = false;
 		int send = 0; // bus de destination (toujours d'indice inférieur)
 		std::vector<BusEffect> effects;
@@ -96,6 +97,8 @@ public:
 	float get_bus_volume_db(int p_bus) const;
 	void set_bus_mute(int p_bus, bool p_mute);
 	bool is_bus_mute(int p_bus) const;
+	void set_bus_solo(int p_bus, bool p_solo);
+	bool is_bus_solo(int p_bus) const;
 	void set_bus_bypass_effects(int p_bus, bool p_bypass);
 	bool is_bus_bypassing_effects(int p_bus) const;
 	void set_bus_send(int p_bus, const String &p_send);

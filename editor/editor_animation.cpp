@@ -541,6 +541,32 @@ void EditorNode::_draw_animation_player_editor(AnimationPlayer *p_player) {
 		}
 	}
 
+	// Les pistes d'événements appellent une méthode à la lecture de l'animation.
+	static String method_track_node = ".";
+	static String method_track_method;
+	static String method_track_argument;
+	ImGui::Separator();
+	ImGui::AlignTextToFramePadding();
+	ImGui::TextUnformatted("Événement de méthode");
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(ES(110));
+	ImGui::InputText("Nœud##method_track_node", &method_track_node);
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(ES(130));
+	ImGui::InputText("Méthode##method_track_method", &method_track_method);
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(ES(130));
+	ImGui::InputText("Argument texte##method_track_argument", &method_track_argument);
+	ImGui::SameLine();
+	ImGui::BeginDisabled(method_track_method.empty() || method_track_node.empty());
+	if (ImGui::Button("Ajouter événement")) {
+		Array arguments;
+		if (!method_track_argument.empty()) arguments.push_back(Variant(method_track_argument));
+		p_player->track_insert_method_key(anim_current, method_track_node + ":" + method_track_method, (real_t)anim_time, arguments);
+		_mark_modified();
+	}
+	ImGui::EndDisabled();
+
 	// --- Pistes et images clés -------------------------------------------------------------------
 	const float name_width = 250.0f;
 	const float row_height = ImGui::GetFrameHeight();
@@ -589,6 +615,8 @@ void EditorNode::_draw_animation_player_editor(AnimationPlayer *p_player) {
 	}
 
 	const Array tracks = p_player->get_track_list(anim_current);
+	const Dictionary method_tracks = p_player->get_animations().get(Variant(anim_current), Variant(Dictionary())).as_dictionary()
+			.get(Variant("method_tracks"), Variant(Dictionary())).as_dictionary();
 	if (tracks.is_empty()) {
 		EditorUI::hint("Aucune piste. Choisissez un nœud et une propriété ci-dessus, puis « Ajouter ».");
 	}
@@ -701,6 +729,30 @@ void EditorNode::_draw_animation_player_editor(AnimationPlayer *p_player) {
 			draw_list->AddQuadFilled(ImVec2(x, y - 6), ImVec2(x + 6, y), ImVec2(x, y + 6), ImVec2(x - 6, y), color);
 		}
 		// Curseur de temps.
+		const float cursor_x = time_to_x(origin.x, anim_time);
+		draw_list->AddLine(ImVec2(cursor_x, origin.y - 2), ImVec2(cursor_x, origin.y + row_height), IM_COL32(255, 90, 90, 255), 1.5f);
+		ImGui::PopID();
+	}
+	for (const auto &entry : method_tracks.map()) {
+		const String track = entry.first.as_string();
+		const Array keys = entry.second.as_array();
+		ImGui::PushID(track.c_str());
+		ImGui::AlignTextToFramePadding();
+		ImGui::Text("Méthode : %s", track.c_str());
+		ImGui::SameLine(name_width + ImGui::GetStyle().ItemSpacing.x);
+		const ImVec2 origin = ImGui::GetCursorScreenPos();
+		ImGui::InvisibleButton("##method_strip", ImVec2(timeline_width, row_height));
+		if (ImGui::IsItemActive()) {
+			anim_time = x_to_time(origin.x, ImGui::GetIO().MousePos.x);
+			anim_playing = false;
+			apply = true;
+		}
+		draw_list->AddRectFilled(origin, ImVec2(origin.x + timeline_width, origin.y + row_height - 2), EditorUI::u32(palette.frame));
+		for (int i = 0; i + 1 < keys.size(); i += 2) {
+			const float x = time_to_x(origin.x, keys[i].as_float());
+			const float y = origin.y + (row_height - 2) * 0.5f;
+			draw_list->AddCircleFilled(ImVec2(x, y), 5.0f, EditorUI::u32(palette.warning));
+		}
 		const float cursor_x = time_to_x(origin.x, anim_time);
 		draw_list->AddLine(ImVec2(cursor_x, origin.y - 2), ImVec2(cursor_x, origin.y + row_height), IM_COL32(255, 90, 90, 255), 1.5f);
 		ImGui::PopID();

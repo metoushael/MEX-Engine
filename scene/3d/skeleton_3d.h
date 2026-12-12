@@ -15,6 +15,8 @@
 #include "scene/3d/node_3d.h"
 #include "scene/resources/gltf_loader.h"
 
+#include <utility>
+
 class Skeleton3D : public Node3D {
 	GDCLASS(Skeleton3D, Node3D)
 
@@ -79,6 +81,7 @@ public:
 	void set_bone_pose_scale(int p_bone, const Vector3 &p_scale);
 	Vector3 get_bone_pose_scale(int p_bone) const { return _valid(p_bone) ? bones[p_bone].scale : Vector3(1, 1, 1); }
 	void set_bone_pose_quaternion(int p_bone, const Quaternion &p_rotation);
+	Quaternion get_bone_pose_quaternion(int p_bone) const { return _valid(p_bone) ? bones[p_bone].rotation : Quaternion(); }
 	void reset_bone_pose(int p_bone);
 	void reset_bone_poses();
 	// Poses dans le repère du squelette.
@@ -91,6 +94,8 @@ public:
 	bool has_animation(const String &p_name) const { return _find_clip(p_name) != nullptr; }
 	real_t get_animation_length(const String &p_name) const;
 	void play(const String &p_name = String());
+	// Évalue plusieurs clips à une progression normalisée et mélange leurs poses locales.
+	void apply_blend(const std::vector<std::pair<String, real_t>> &p_clips, real_t p_normalized_time);
 	void stop();
 	bool is_playing() const { return playing; }
 	String get_current_animation() const { return current; }

@@ -10,6 +10,9 @@
 
 #include "scene/main/node.h"
 
+#include <utility>
+#include <vector>
+
 class AnimationPlayer : public Node {
 	GDCLASS(AnimationPlayer, Node)
 
@@ -24,8 +27,14 @@ class AnimationPlayer : public Node {
 	double blend_elapsed = 0;
 	Dictionary blend_from; // piste -> valeur au moment du lancement
 	std::vector<String> queued;
+	bool tree_driven = false;
+	String root_motion_track;
+	Vector3 root_motion_delta;
 
 	static Variant _deep_copy(const Variant &p_value);
+	void _dispatch_method_tracks(const String &p_name, double p_from, double p_to);
+	void set_tree_driven(bool p_driven);
+	friend class AnimationTree;
 	Dictionary _get_animation(const String &p_name) const;
 	Array _get_track(const String &p_name, const String &p_track, bool p_create);
 
@@ -75,7 +84,15 @@ public:
 	void seek(double p_time);
 	// Applique l'animation à l'instant donné sans changer l'état de lecture.
 	void apply(const String &p_name, double p_time);
+	// Évalue plusieurs clips à la même progression normalisée et mélange leurs pistes de propriétés.
+	void apply_blend(const std::vector<std::pair<String, real_t>> &p_clips, real_t p_normalized_time);
 	void advance(double p_delta);
+	// Piste événementielle : le nom de piste suit le format Chemin:méthode.
+	void track_insert_method_key(const String &p_name, const String &p_track, real_t p_time, const Array &p_arguments = Array());
+	// Expose le déplacement extrait de la piste choisie pendant la dernière advance().
+	void set_root_motion_track(const String &p_track) { root_motion_track = p_track; root_motion_delta = Vector3(); }
+	String get_root_motion_track() const { return root_motion_track; }
+	Vector3 get_root_motion_delta() const { return root_motion_delta; }
 
 	static Variant interpolate(const Variant &p_a, const Variant &p_b, real_t p_t);
 };

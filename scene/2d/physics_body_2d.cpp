@@ -447,6 +447,11 @@ void RigidBody2D::set_lock_rotation(bool p_lock) {
 	PS->body_set_lock_rotation(get_rid(), lock_rotation);
 }
 
+void RigidBody2D::set_continuous_collision_detection_enabled(bool p_enabled) {
+	continuous_collision_detection = p_enabled;
+	PS->body_set_continuous_collision_detection(get_rid(), p_enabled);
+}
+
 void RigidBody2D::set_freeze(bool p_freeze) {
 	freeze = p_freeze;
 	_update_mode();
@@ -535,6 +540,8 @@ void RigidBody2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_angular_damp"), &RigidBody2D::get_angular_damp);
 	ClassDB::bind_method(D_METHOD("set_lock_rotation", "lock"), &RigidBody2D::set_lock_rotation);
 	ClassDB::bind_method(D_METHOD("is_lock_rotation_enabled"), &RigidBody2D::is_lock_rotation_enabled);
+	ClassDB::bind_method(D_METHOD("set_continuous_collision_detection_enabled", "enabled"), &RigidBody2D::set_continuous_collision_detection_enabled);
+	ClassDB::bind_method(D_METHOD("is_continuous_collision_detection_enabled"), &RigidBody2D::is_continuous_collision_detection_enabled);
 	ClassDB::bind_method(D_METHOD("set_freeze", "freeze"), &RigidBody2D::set_freeze);
 	ClassDB::bind_method(D_METHOD("is_freeze_enabled"), &RigidBody2D::is_freeze_enabled);
 	ClassDB::bind_method(D_METHOD("set_contact_monitor", "enabled"), &RigidBody2D::set_contact_monitor);
@@ -556,6 +563,7 @@ void RigidBody2D::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "linear_damp", PROPERTY_HINT_RANGE, "0,100,0.01"), "set_linear_damp", "get_linear_damp");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "angular_damp", PROPERTY_HINT_RANGE, "0,100,0.01"), "set_angular_damp", "get_angular_damp");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "lock_rotation"), "set_lock_rotation", "is_lock_rotation_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "continuous_collision_detection"), "set_continuous_collision_detection_enabled", "is_continuous_collision_detection_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "freeze"), "set_freeze", "is_freeze_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "contact_monitor"), "set_contact_monitor", "is_contact_monitor_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2, "linear_velocity"), "set_linear_velocity", "get_linear_velocity");

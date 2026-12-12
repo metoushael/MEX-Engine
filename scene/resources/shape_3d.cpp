@@ -1,5 +1,8 @@
 #include "shape_3d.h"
 
+#include <algorithm>
+#include <set>
+
 namespace DebugLines3D {
 
 void add_box(std::vector<RenderingServer3D::Line> *r_lines, const Transform3D &p_xform, const AABB &p_box, const Color &p_color) {
@@ -127,4 +130,69 @@ void CapsuleShape3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_height"), &CapsuleShape3D::get_height);
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "radius", PROPERTY_HINT_RANGE, "0.01,100,0.01"), "set_radius", "get_radius");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "height", PROPERTY_HINT_RANGE, "0.01,100,0.01"), "set_height", "get_height");
+}
+
+void ConvexPolygonShape3D::set_points(const Array &p_points) {
+	Array valid;
+	for (const Variant &value : p_points.vec()) if (value.get_type() == Variant::VECTOR3) valid.push_back(value);
+	points = valid;
+	_shape_changed();
+}
+
+void ConvexPolygonShape3D::set_faces(const Array &p_faces) {
+	Array valid;
+	for (const Variant &value : p_faces.vec()) if (value.is_num()) valid.push_back(Variant(value.as_int()));
+	faces = valid;
+	_shape_changed();
+}
+
+PhysicsServer3D::ShapeData ConvexPolygonShape3D::get_physics_shape() const {
+	PhysicsServer3D::ShapeData shape;
+	shape.type = PhysicsServer3D::SHAPE_CONVEX_MESH;
+	shape.vertices.reserve((size_t)points.size());
+	shape.indices.reserve((size_t)faces.size());
+	for (const Variant &point : points.vec()) shape.vertices.push_back(point.as_vector3());
+	for (const Variant &index : faces.vec()) {
+		if (index.as_int() < 0 || (uint64_t)index.as_int() > UINT32_MAX) {
+			shape.indices.clear();
+			return shape;
+		}
+		shape.indices.push_back((uint32_t)index.as_int());
+	}
+	return shape;
+}
+
+void ConvexPolygonShape3D::get_debug_lines(std::vector<RenderingServer3D::Line> *r_lines, const Transform3D &p_xform, const Color &p_color) const {
+	std::set<std::pair<uint32_t, uint32_t>> edges;
+	for (int i = 0; i + 2 < faces.size(); i += 3) {
+		const uint32_t triangle[3] = { (uint32_t)faces[i].as_int(), (uint32_t)faces[i + 1].as_int(), (uint32_t)faces[i + 2].as_int() };
+		for (int e = 0; e < 3; ++e) {
+			uint32_t a = triangle[e], b = triangle[(e + 1) % 3];
+			if (a > b) std::swap(a, b);
+			if (a < (uint32_t)points.size() && b < (uint32_t)points.size()) edges.emplace(a, b);
+		}
+	}
+	for (const auto &edge : edges) r_lines->push_back({ p_xform.xform(points[(int)edge.first].as_vector3()), p_xform.xform(points[(int)edge.second].as_vector3()), p_color });
+}
+
+AABB ConvexPolygonShape3D::get_aabb() const {
+	if (points.size() == 0) return AABB();
+	AABB bounds(points[0].as_vector3(), Vector3());
+	for (const Variant &point : points.vec()) bounds.expand_to(point.as_vector3());
+	return bounds;
+}
+
+void ConvexPolygonShape3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_points", "points"), &ConvexPolygonShape3D::set_points);
+	ClassDB::bind_method(D_METHOD("get_points"), &ConvexPolygonShape3D::get_points);
+	ClassDB::bind_method(D_METHOD("set_faces", "indices"), &ConvexPolygonShape3D::set_faces);
+	ClassDB::bind_method(D_METHOD("get_faces"), &ConvexPolygonShape3D::get_faces);
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "points"), "set_points", "get_points");
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "faces"), "set_faces", "get_faces");
+}
+
+PhysicsServer3D::ShapeData ConcavePolygonShape3D::get_physics_shape() const {
+	PhysicsServer3D::ShapeData shape = ConvexPolygonShape3D::get_physics_shape();
+	shape.type = PhysicsServer3D::SHAPE_CONCAVE_MESH;
+	return shape;
 }

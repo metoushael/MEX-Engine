@@ -91,6 +91,7 @@ private:
 		real_t linear_damp = 0;
 		real_t angular_damp = 0;
 		bool lock_rotation = false;
+		bool continuous_collision_detection = false;
 		Vector2 force;
 		real_t torque = 0;
 		std::set<uint64_t> exceptions;
@@ -103,6 +104,34 @@ private:
 		bool monitorable = true;
 		AreaMonitorCallback callback;
 		std::map<uint64_t, std::pair<ObjectID, bool>> overlaps; // rid -> (instance, is_area)
+	};
+
+	struct SpringJoint {
+		RID self;
+		Space *space = nullptr;
+		Body *a = nullptr;
+		Body *b = nullptr;
+		Vector2 anchor_a;
+		Vector2 anchor_b;
+		real_t rest_length = 0;
+		real_t stiffness = 0;
+		real_t damping = 0;
+	};
+	struct PinJoint {
+		RID self;
+		Space *space = nullptr;
+		Body *a = nullptr;
+		Body *b = nullptr;
+		Vector2 anchor_a, anchor_b;
+	};
+	struct SliderJoint {
+		RID self;
+		Space *space = nullptr;
+		Body *a = nullptr;
+		Body *b = nullptr;
+		Vector2 anchor_a, anchor_b;
+		Vector2 axis_a = Vector2(1, 0);
+		real_t relative_angle = 0;
 	};
 
 	struct Space {
@@ -144,6 +173,9 @@ private:
 	uint64_t next_id = 1;
 	std::unordered_map<uint64_t, Space *> spaces;
 	std::unordered_map<uint64_t, CollisionObject *> objects;
+	std::unordered_map<uint64_t, SpringJoint> spring_joints;
+	std::unordered_map<uint64_t, PinJoint> pin_joints;
+	std::unordered_map<uint64_t, SliderJoint> slider_joints;
 
 	CollisionObject *_get_object(RID p_rid) const;
 	Body *_get_body(RID p_rid) const;
@@ -198,6 +230,8 @@ public:
 	void body_set_linear_damp(RID p_body, real_t p_damp);
 	void body_set_angular_damp(RID p_body, real_t p_damp);
 	void body_set_lock_rotation(RID p_body, bool p_lock);
+	void body_set_continuous_collision_detection(RID p_body, bool p_enabled);
+	bool body_is_continuous_collision_detection_enabled(RID p_body) const;
 	void body_apply_central_impulse(RID p_body, const Vector2 &p_impulse);
 	void body_apply_impulse(RID p_body, const Vector2 &p_impulse, const Vector2 &p_offset);
 	void body_apply_torque_impulse(RID p_body, real_t p_impulse);
@@ -205,6 +239,12 @@ public:
 	void body_add_collision_exception(RID p_body, RID p_other);
 	void body_remove_collision_exception(RID p_body, RID p_other);
 	void body_set_contact_callback(RID p_body, BodyContactCallback p_callback);
+	// Ressort entre deux bodies du même espace. Les anchors sont locaux à chaque body.
+	RID spring_joint_create(RID p_body_a, RID p_body_b, const Vector2 &p_anchor_a, const Vector2 &p_anchor_b,
+			real_t p_rest_length, real_t p_stiffness, real_t p_damping);
+	RID pin_joint_create(RID p_body_a, RID p_body_b, const Vector2 &p_anchor_a, const Vector2 &p_anchor_b);
+	// Joint prismatic 2D : translation libre le long de l'axe, déplacement latéral et rotation contraints.
+	RID slider_joint_create(RID p_body_a, RID p_body_b, const Vector2 &p_anchor_a, const Vector2 &p_anchor_b, const Vector2 &p_axis_a);
 
 	// Déplace un corps cinématique jusqu'à la première collision (avec dépénétration).
 	bool body_test_motion(RID p_body, const Vector2 &p_motion, MotionResult &r_result, bool p_test_only = false);
