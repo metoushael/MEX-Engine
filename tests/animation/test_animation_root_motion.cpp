@@ -24,5 +24,16 @@ int main() {
 	assert(player.get_root_motion_delta().is_equal_approx(Vector3(3, 0, 0)));
 	player.advance(2.25);
 	assert(player.get_root_motion_delta().is_equal_approx(Vector3(9, 0, 0)));
+	player.add_animation("blend_a", 1.0f, true);
+	player.add_animation("blend_b", 1.0f, true);
+	player.track_insert_key("blend_a", "Target:position", 0.0f, Variant(Vector3()));
+	player.track_insert_key("blend_a", "Target:position", 1.0f, Variant(Vector3(4, 0, 0)));
+	player.track_insert_key("blend_b", "Target:position", 0.0f, Variant(Vector3()));
+	player.track_insert_key("blend_b", "Target:position", 1.0f, Variant(Vector3(8, 0, 0)));
+	player.apply_blend({ { "blend_a", 0.25f }, { "blend_b", 0.75f } }, 0.25f);
+	player.apply_blend({ { "blend_a", 0.25f }, { "blend_b", 0.75f } }, 0.5f);
+	assert(player.get_root_motion_delta().is_equal_approx(Vector3(1.75f, 0, 0)));
+	player.apply_blend({ { "blend_a", 0.25f }, { "blend_b", 0.75f } }, 0.25f);
+	assert(player.get_root_motion_delta().is_equal_approx(Vector3(5.25f, 0, 0)));
 	return 0;
 }

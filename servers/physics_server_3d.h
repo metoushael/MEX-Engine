@@ -27,6 +27,11 @@ public:
 		SHAPE_CONVEX_MESH,
 		SHAPE_CONCAVE_MESH,
 	};
+	struct MeshBVHNode {
+		AABB bounds;
+		int left = -1, right = -1;
+		uint32_t first = 0, count = 0;
+	};
 	struct ShapeData {
 		ShapeType type = SHAPE_SPHERE;
 		real_t radius = 0.5f; // sphère, capsule
@@ -34,6 +39,8 @@ public:
 		Vector3 half_extents = Vector3(0.5f, 0.5f, 0.5f); // boîte
 		std::vector<Vector3> vertices;
 		std::vector<uint32_t> indices; // triangles convexes pour SHAPE_CONVEX_MESH
+		std::vector<uint32_t> triangle_order;
+		std::vector<MeshBVHNode> triangle_bvh;
 	};
 	struct MotionResult {
 		bool collided = false;
@@ -195,6 +202,8 @@ public:
 
 	// Test de collision entre deux formes placées dans le monde (exposé pour les tests).
 	static bool collide_shapes(const ShapeData &p_a, const Transform3D &p_xform_a, const ShapeData &p_b, const Transform3D &p_xform_b, Manifold &r_manifold);
+	// Prépare l'index de triangles réutilisé par les contacts et les raycasts des maillages.
+	static bool prepare_mesh_acceleration(ShapeData &p_shape);
 
 	// --- Espaces ---
 	RID space_create();
@@ -247,7 +256,8 @@ public:
 	void body_remove_collision_exception(RID p_body, RID p_other);
 	void body_set_contact_callback(RID p_body, BodyContactCallback p_callback);
 	// Déplace un corps cinématique jusqu'à la première collision (avec dépénétration).
-	bool body_test_motion(RID p_body, const Vector3 &p_motion, MotionResult &r_result, bool p_test_only = false);
+	bool body_test_motion(RID p_body, const Vector3 &p_motion, MotionResult &r_result, bool p_test_only = false,
+			const Basis *p_sweep_start_basis = nullptr, const Vector3 *p_angular_motion = nullptr);
 
 	// --- Zones ---
 	RID area_create();

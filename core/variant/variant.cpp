@@ -74,6 +74,11 @@ bool Dictionary::is_empty() const { return p->empty(); }
 void Dictionary::clear() { p->clear(); }
 bool Dictionary::has(const Variant &p_key) const { return p->find(p_key) != p->end(); }
 Variant &Dictionary::operator[](const Variant &p_key) { return (*p)[p_key]; }
+const Variant &Dictionary::operator[](const Variant &p_key) const {
+	auto it = p->find(p_key);
+	static const Variant null_variant;
+	return it == p->end() ? null_variant : it->second;
+}
 Variant Dictionary::get(const Variant &p_key, const Variant &p_default) const {
 	auto it = p->find(p_key);
 	return it == p->end() ? p_default : it->second;

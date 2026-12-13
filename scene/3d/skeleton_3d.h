@@ -74,6 +74,9 @@ public:
 	int get_bone_parent(int p_bone) const { return _valid(p_bone) ? bones[p_bone].parent : -1; }
 	void set_bone_parent(int p_bone, int p_parent);
 	void set_bone_rest(int p_bone, const Vector3 &p_position, const Vector3 &p_rotation, const Vector3 &p_scale);
+	Vector3 get_bone_rest_position(int p_bone) const { return _valid(p_bone) ? bones[p_bone].rest_position : Vector3(); }
+	Quaternion get_bone_rest_quaternion(int p_bone) const { return _valid(p_bone) ? bones[p_bone].rest_rotation : Quaternion(); }
+	Vector3 get_bone_rest_scale(int p_bone) const { return _valid(p_bone) ? bones[p_bone].rest_scale : Vector3(1, 1, 1); }
 	void set_bone_pose_position(int p_bone, const Vector3 &p_position);
 	Vector3 get_bone_pose_position(int p_bone) const { return _valid(p_bone) ? bones[p_bone].position : Vector3(); }
 	void set_bone_pose_rotation(int p_bone, const Vector3 &p_euler); // radians, ordre YXZ

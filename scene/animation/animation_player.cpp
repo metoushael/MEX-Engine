@@ -236,6 +236,53 @@ void AnimationPlayer::apply_blend(const std::vector<std::pair<String, real_t>> &
 	struct BlendRestore { double &value; double saved; ~BlendRestore() { value = saved; } } restore{blend_time, blend_time};
 	blend_time = 0.0;
 	const double normalized_time = std::clamp((double)p_normalized_time, 0.0, 1.0);
+	if (!root_motion_track.empty()) {
+		Vector3 weighted_delta;
+		double total_weight = 0.0;
+		if (has_blend_root_motion_position) {
+			auto sample = [&](const String &animation_name, double time) {
+				const Array keys = _get_track(animation_name, root_motion_track, false);
+				const size_t count = keys.size() / 2;
+				if (count == 0) return Vector3();
+				size_t next = 0;
+				while (next < count && keys[next * 2].as_float() <= time) ++next;
+				Variant value;
+				if (next == 0) value = keys[1];
+				else if (next >= count) value = keys[(count - 1) * 2 + 1];
+				else {
+					const double from = keys[(next - 1) * 2].as_float();
+					const double to = keys[next * 2].as_float();
+					real_t factor = to > from ? (real_t)((time - from) / (to - from)) : 0.0f;
+					const Dictionary easing = _get_animation(animation_name).get(Variant("easing"), Variant(Dictionary())).as_dictionary();
+					if (easing.has(Variant(root_motion_track))) {
+						const Array curve = easing.get(Variant(root_motion_track), Variant(Array())).as_array();
+						if (curve.size() >= 2) factor = (real_t)Tween::run_equation((int)curve[0].as_int(), (int)curve[1].as_int(), factor);
+					}
+					value = interpolate(keys[(next - 1) * 2 + 1], keys[next * 2 + 1], factor);
+				}
+				return value.get_type() == Variant::VECTOR3 ? value.as_vector3() : Vector3();
+			};
+			for (const auto &clip : p_clips) {
+				const double weight = std::isfinite(clip.second) ? std::max(0.0, (double)clip.second) : 0.0;
+				if (weight <= 0.0 || !has_animation(clip.first)) continue;
+				const double clip_length = get_animation_length(clip.first);
+				if (clip_length <= 0.0) continue;
+				const double from = blend_root_motion_position * clip_length;
+				const double to = normalized_time * clip_length;
+				Vector3 delta;
+				if (normalized_time < blend_root_motion_position) {
+					delta = sample(clip.first, clip_length) - sample(clip.first, from) + sample(clip.first, to) - sample(clip.first, 0.0);
+				} else {
+					delta = sample(clip.first, to) - sample(clip.first, from);
+				}
+				weighted_delta += delta * (real_t)weight;
+				total_weight += weight;
+			}
+		}
+		root_motion_delta = total_weight > 0.0 ? weighted_delta / (real_t)total_weight : Vector3();
+		blend_root_motion_position = normalized_time;
+		has_blend_root_motion_position = true;
+	}
 	for (const auto &clip : p_clips) {
 		const double weight = std::isfinite(clip.second) ? std::max(0.0, (double)clip.second) : 0.0;
 		if (weight <= 0.0 || !has_animation(clip.first)) continue;
@@ -393,6 +440,7 @@ void AnimationPlayer::advance(double p_delta) {
 	}
 	const double length = get_animation_length(current);
 	const double previous_position = position;
+	const Dictionary root_easing = _get_animation(current).get(Variant("easing"), Variant(Dictionary())).as_dictionary();
 	auto sample_root_position = [&](double time) {
 		if (root_motion_track.empty()) return Vector3();
 		const Array keys = _get_track(current, root_motion_track, false);
@@ -406,7 +454,11 @@ void AnimationPlayer::advance(double p_delta) {
 		else {
 			const double from = keys[(next - 1) * 2].as_float();
 			const double to = keys[next * 2].as_float();
-			const real_t weight = to > from ? (real_t)((time - from) / (to - from)) : 0.0f;
+			real_t weight = to > from ? (real_t)((time - from) / (to - from)) : 0.0f;
+			if (root_easing.has(Variant(root_motion_track))) {
+				const Array curve = root_easing.get(Variant(root_motion_track), Variant(Array())).as_array();
+				if (curve.size() >= 2) weight = (real_t)Tween::run_equation((int)curve[0].as_int(), (int)curve[1].as_int(), weight);
+			}
 			value = interpolate(keys[(next - 1) * 2 + 1], keys[next * 2 + 1], weight);
 		}
 		return value.get_type() == Variant::VECTOR3 ? value.as_vector3() : Vector3();

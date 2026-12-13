@@ -30,10 +30,13 @@ class AnimationPlayer : public Node {
 	bool tree_driven = false;
 	String root_motion_track;
 	Vector3 root_motion_delta;
+	double blend_root_motion_position = 0.0;
+	bool has_blend_root_motion_position = false;
 
 	static Variant _deep_copy(const Variant &p_value);
 	void _dispatch_method_tracks(const String &p_name, double p_from, double p_to);
 	void set_tree_driven(bool p_driven);
+	void reset_blend_root_motion() { has_blend_root_motion_position = false; }
 	friend class AnimationTree;
 	Dictionary _get_animation(const String &p_name) const;
 	Array _get_track(const String &p_name, const String &p_track, bool p_create);
@@ -90,7 +93,7 @@ public:
 	// Piste événementielle : le nom de piste suit le format Chemin:méthode.
 	void track_insert_method_key(const String &p_name, const String &p_track, real_t p_time, const Array &p_arguments = Array());
 	// Expose le déplacement extrait de la piste choisie pendant la dernière advance().
-	void set_root_motion_track(const String &p_track) { root_motion_track = p_track; root_motion_delta = Vector3(); }
+	void set_root_motion_track(const String &p_track) { root_motion_track = p_track; root_motion_delta = Vector3(); has_blend_root_motion_position = false; }
 	String get_root_motion_track() const { return root_motion_track; }
 	Vector3 get_root_motion_delta() const { return root_motion_delta; }
 

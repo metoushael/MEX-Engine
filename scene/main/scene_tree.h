@@ -2,6 +2,7 @@
 #pragma once
 
 #include "core/object/ref_counted.h"
+#include "core/jobs/job_scheduler.h"
 #include "scene/animation/tween.h"
 #include "scene/main/node.h"
 #include "servers/rendering_server.h"
@@ -45,6 +46,7 @@ public:
 
 private:
 	Node *root = nullptr;
+	JobScheduler job_scheduler;
 	Node *current_scene = nullptr;
 	bool edit_mode = false;
 	bool paused = false;
@@ -97,6 +99,7 @@ protected:
 
 public:
 	Node *get_root() const { return root; }
+	JobScheduler &get_job_scheduler() { return job_scheduler; }
 	Node *get_current_scene() const { return current_scene; }
 	void set_current_scene(Node *p_scene) { current_scene = p_scene; }
 

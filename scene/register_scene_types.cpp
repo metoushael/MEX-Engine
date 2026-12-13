@@ -20,6 +20,7 @@
 #include "scene/3d/audio_stream_player_3d.h"
 #include "scene/3d/skeleton_3d.h"
 #include "scene/3d/skeleton_ik_3d.h"
+#include "scene/3d/skeleton_retargeter_3d.h"
 #include "scene/audio/audio_stream_player.h"
 #include "scene/resources/gltf_loader.h"
 #include "scene/animation/animation_player.h"
@@ -213,6 +214,7 @@ void register_scene_types() {
 	GDREGISTER_CLASS(AudioListener3D);
 	GDREGISTER_CLASS(Skeleton3D);
 	GDREGISTER_CLASS(SkeletonIK3D);
+	GDREGISTER_CLASS(SkeletonRetargeter3D);
 	GDREGISTER_CLASS(BoneAttachment3D);
 	GDREGISTER_ABSTRACT_CLASS(AudioServer);
 

@@ -6,7 +6,7 @@ namespace mex {
 bool AnimationStateMachine::add_state(std::string name) {
     if (name.empty() || has_state(name)) return false;
     states.push_back(std::move(name));
-    if (current.empty()) current = states.back();
+    if (initial.empty()) initial = current = states.back();
     return true;
 }
 bool AnimationStateMachine::remove_state(const std::string &name) {
@@ -14,14 +14,27 @@ bool AnimationStateMachine::remove_state(const std::string &name) {
     if (it == states.end()) return false;
     states.erase(it);
     std::erase_if(transitions, [&](const auto &t) { return t.from == name || t.to == name; });
-    if (current == name) { current = states.empty() ? std::string{} : states.front(); previous.clear(); fade_remaining = 0; }
+    if (initial == name) initial = states.empty() ? std::string{} : states.front();
+    if (current == name) { current = initial; previous.clear(); fade_remaining = 0; }
     return true;
 }
 bool AnimationStateMachine::add_transition(AnimationTransition t) {
     if (!has_state(t.from) || !has_state(t.to) || t.from == t.to || t.parameter.empty() || !std::isfinite(t.threshold) || !std::isfinite(t.cross_fade) || t.cross_fade < 0) return false;
     transitions.push_back(std::move(t)); return true;
 }
+bool AnimationStateMachine::remove_transition(const std::string &from, const std::string &to, const std::string &parameter) {
+    auto it = std::find_if(transitions.begin(), transitions.end(), [&](const AnimationTransition &t) {
+        return t.from == from && t.to == to && t.parameter == parameter;
+    });
+    if (it == transitions.end()) return false;
+    transitions.erase(it);
+    return true;
+}
 bool AnimationStateMachine::set_initial_state(const std::string &name) {
+    if (!has_state(name)) return false;
+    initial = current = name; previous.clear(); fade_remaining = 0; return true;
+}
+bool AnimationStateMachine::force_state(const std::string &name) {
     if (!has_state(name)) return false;
     current = name; previous.clear(); fade_remaining = 0; return true;
 }
@@ -40,12 +53,18 @@ bool AnimationStateMachine::update(float delta) {
     }
     return false;
 }
-void AnimationStateMachine::reset() { previous.clear(); fade_remaining = 0; if (!states.empty()) current = states.front(); }
+void AnimationStateMachine::reset() { previous.clear(); fade_remaining = 0; current = initial; }
 bool AnimationBlendSpace1D::add_sample(float position, std::string animation) {
     if (!std::isfinite(position) || animation.empty()) return false;
     if (std::any_of(samples.begin(), samples.end(), [&](const auto &s) { return s.animation == animation || std::abs(s.position-position) < 1e-6f; })) return false;
     samples.push_back({position, std::move(animation)});
     std::sort(samples.begin(), samples.end(), [](const auto &a, const auto &b) { return a.position < b.position; }); return true;
+}
+bool AnimationBlendSpace1D::remove_sample(const std::string &animation) {
+    auto it = std::find_if(samples.begin(), samples.end(), [&](const BlendSample1D &sample) { return sample.animation == animation; });
+    if (it == samples.end()) return false;
+    samples.erase(it);
+    return true;
 }
 std::vector<BlendWeight1D> AnimationBlendSpace1D::evaluate(float p) const {
     if (samples.empty() || !std::isfinite(p)) return {};
@@ -66,6 +85,13 @@ bool AnimationBlendSpace2D::add_sample(float x, float y, std::string animation) 
         return sample.animation == animation || (std::abs(sample.x - x) < 1e-6f && std::abs(sample.y - y) < 1e-6f);
     })) return false;
     samples.push_back({x, y, std::move(animation)});
+    return true;
+}
+
+bool AnimationBlendSpace2D::remove_sample(const std::string &animation) {
+    auto it = std::find_if(samples.begin(), samples.end(), [&](const BlendSample2D &sample) { return sample.animation == animation; });
+    if (it == samples.end()) return false;
+    samples.erase(it);
     return true;
 }
 

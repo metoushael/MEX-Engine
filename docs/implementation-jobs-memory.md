@@ -19,7 +19,10 @@ asynchrones ni du work-stealing, conformément à l'ordre progressif du cahier.
 worker, ce qui évite le deadlock classique d'un worker qui attend le pool entier.
 `post_to_main_thread` et `drain_main_thread_completions` séparent le calcul worker
 de l'application d'un résultat à l'éditeur ou au SceneTree. Seul le thread qui a
-créé le scheduler peut vider cette file.
+créé le scheduler peut vider cette file. Le `SceneTree` possède le scheduler
+runtime, l'expose aux systèmes via `get_job_scheduler()` et dépile les retours au
+début de chaque frame avant les notifications des nœuds. À sa destruction, il
+arrête les workers et traite les retours restants avant de détruire les nœuds.
 
 ## Mémoire
 
