@@ -76,6 +76,29 @@ public:
 	virtual AABB get_aabb() const override { return AABB(Vector3(-radius, -height * 0.5f, -radius), Vector3(radius * 2, height, radius * 2)); }
 };
 
+// Convex polyhedron with explicit indexed triangle faces for collision and debug drawing.
+class ConvexPolygonShape3D : public Shape3D {
+	GDCLASS(ConvexPolygonShape3D, Shape3D)
+protected:
+	Array points;
+	Array faces; // indices grouped by three
+	static void _bind_methods();
+public:
+	void set_points(const Array &p_points);
+	Array get_points() const { return points; }
+	void set_faces(const Array &p_faces);
+	Array get_faces() const { return faces; }
+	virtual PhysicsServer3D::ShapeData get_physics_shape() const override;
+	virtual void get_debug_lines(std::vector<RenderingServer3D::Line> *r_lines, const Transform3D &p_xform, const Color &p_color) const override;
+	virtual AABB get_aabb() const override;
+};
+
+class ConcavePolygonShape3D : public ConvexPolygonShape3D {
+	GDCLASS(ConcavePolygonShape3D, ConvexPolygonShape3D)
+public:
+	virtual PhysicsServer3D::ShapeData get_physics_shape() const override;
+};
+
 // Outils de tracé filaire partagés avec l'éditeur.
 namespace DebugLines3D {
 void add_box(std::vector<RenderingServer3D::Line> *r_lines, const Transform3D &p_xform, const AABB &p_box, const Color &p_color);

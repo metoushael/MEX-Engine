@@ -71,6 +71,22 @@ cp -r "$RACINE/platform/android/res" "$RES"
 # 4. Assemblage. Le repère de version est rangé sans compression : l'éditeur le lit pour
 #    refuser un modèle d'une autre version de MEX.
 printf 'MEX-MODELE-VERSION:%s;\n' "$VERSION" > "$PAQUET/assets/mex-modele.txt"
+
+# 4b. Jeu démo embarqué. Le modèle Android doit être une app installable qui lance le moteur
+#     au démarrage : il embarque donc un jeu démo (assets/jeu.pck) généré par
+#     « mex --pack platform/android/demo jeu.pck ». Sans archive, le moteur afficherait une
+#     erreur et quitterait ; avec ce démo, l'app démarre et joue immédiatement.
+#     Ce jeu.pck est livré pré-généré avec le moteur ; il est recopié ici tel quel.
+DEMO="$RACINE/platform/android/demo/jeu.pck"
+if [ -f "$DEMO" ]; then
+	cp "$DEMO" "$PAQUET/assets/jeu.pck"
+	echo "Jeu démo embarqué : assets/jeu.pck ($(du -h "$DEMO" | cut -f1))"
+else
+	echo "ATTENTION : jeu démo absent ($DEMO). Le moteur démarrera mais affichera"
+	echo "  « Archive du jeu absente du paquet (assets/jeu.pck) » et quittera."
+	echo "  Générez-le : mex --pack platform/android/demo platform/android/demo/jeu.pck"
+fi
+
 cp "$TRAVAIL/base.apk" "$TRAVAIL/mex-jeu.apk"
-(cd "$PAQUET" && zip -q -0 "$TRAVAIL/mex-jeu.apk" assets/mex-modele.txt && zip -q -9 -r "$TRAVAIL/mex-jeu.apk" classes.dex lib)
+(cd "$PAQUET" && zip -q -0 "$TRAVAIL/mex-jeu.apk" assets/mex-modele.txt && zip -q -9 -r "$TRAVAIL/mex-jeu.apk" classes.dex lib assets/jeu.pck)
 echo "Modèle Android de MEX $VERSION : $TRAVAIL/mex-jeu.apk ($(du -h "$TRAVAIL/mex-jeu.apk" | cut -f1))"

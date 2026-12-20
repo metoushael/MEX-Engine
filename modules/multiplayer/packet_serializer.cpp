@@ -1,0 +1,5 @@
+#include "packet_serializer.h"
+namespace mex::multiplayer {
+bool PacketSerializer::serialize(std::uint16_t t,std::uint32_t s,const std::vector<std::uint8_t>&p,std::vector<std::uint8_t>&o,std::string&e)const{if(p.size()>4*1024*1024){e="Packet payload exceeds 4 MiB";return false;}mex::net::PacketWriter w;w.write_u32(MAGIC);w.write_u16(VERSION);w.write_u16(t);w.write_u32(s);w.write_u32((std::uint32_t)p.size());for(auto b:p)w.write_u8(b);o=w.take();e.clear();return true;}
+bool PacketSerializer::deserialize(const std::vector<std::uint8_t>&d,std::uint16_t&t,std::uint32_t&s,std::vector<std::uint8_t>&p,std::string&e)const{mex::net::PacketReader r(d);std::uint32_t magic,n;std::uint16_t ver;if(!r.read_u32(magic)||!r.read_u16(ver)||!r.read_u16(t)||!r.read_u32(s)||!r.read_u32(n)){e="Truncated packet header";return false;}if(magic!=MAGIC||ver!=VERSION||n>4*1024*1024||r.remaining()!=n){e="Invalid packet header, version, or payload length";return false;}p.resize(n);for(auto&b:p)if(!r.read_u8(b)){e="Truncated packet payload";return false;}e.clear();return true;}
+}

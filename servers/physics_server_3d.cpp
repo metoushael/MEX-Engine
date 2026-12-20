@@ -3,7 +3,11 @@
 #include "core/string/ustring.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <iterator>
+#include <limits>
+#include <numeric>
 
 PhysicsServer3D *PhysicsServer3D::singleton = nullptr;
 
@@ -16,6 +20,93 @@ const real_t CONTACT_SLOP = 0.005f;
 const real_t SLEEP_LINEAR = 0.12f;
 const real_t SLEEP_ANGULAR = 0.25f;
 const real_t SLEEP_TIME = 0.6f;
+
+bool _valid_convex_mesh(const ShapeData &shape) {
+	if (shape.vertices.size() < 4 || shape.indices.size() < 12 || shape.indices.size() % 3 != 0) return false;
+	for (const Vector3 &v : shape.vertices) if (!std::isfinite(v.x) || !std::isfinite(v.y) || !std::isfinite(v.z)) return false;
+	std::map<std::pair<uint32_t, uint32_t>, std::pair<int, int>> edge_usage;
+	for (size_t i = 0; i < shape.indices.size(); i += 3) {
+		const uint32_t a = shape.indices[i], b = shape.indices[i + 1], c = shape.indices[i + 2];
+		if (a >= shape.vertices.size() || b >= shape.vertices.size() || c >= shape.vertices.size() || a == b || b == c || c == a) return false;
+		if ((shape.vertices[b] - shape.vertices[a]).cross(shape.vertices[c] - shape.vertices[a]).length_squared() <= 1e-12f) return false;
+		const uint32_t tri[3] = { a, b, c };
+		for (int e = 0; e < 3; ++e) {
+			const uint32_t u = tri[e], v = tri[(e + 1) % 3];
+			auto &usage = edge_usage[std::make_pair(std::min(u, v), std::max(u, v))];
+			++usage.first;
+			usage.second += u < v ? 1 : -1;
+		}
+		const Vector3 normal = (shape.vertices[b] - shape.vertices[a]).cross(shape.vertices[c] - shape.vertices[a]).normalized();
+		bool all_positive = true, all_negative = true;
+		for (const Vector3 &v : shape.vertices) {
+			const real_t side = normal.dot(v - shape.vertices[a]);
+			all_positive &= side >= -1e-4f;
+			all_negative &= side <= 1e-4f;
+		}
+		if (!all_positive && !all_negative) return false;
+	}
+	for (const auto &edge : edge_usage) if (edge.second.first != 2 || edge.second.second != 0) return false;
+	const Vector3 origin = shape.vertices[shape.indices[0]];
+	Vector3 normal = (shape.vertices[shape.indices[1]] - origin).cross(shape.vertices[shape.indices[2]] - origin).normalized();
+	bool has_volume = false;
+	for (const Vector3 &v : shape.vertices) if (std::fabs(normal.dot(v - origin)) > 1e-4f) { has_volume = true; break; }
+	return has_volume;
+}
+
+bool _valid_triangle_mesh(const ShapeData &shape) {
+	if (shape.vertices.size() < 3 || shape.indices.size() < 3 || shape.indices.size() % 3 != 0 || shape.indices.size() / 3 > UINT32_MAX) return false;
+	for (const Vector3 &v : shape.vertices) if (!std::isfinite(v.x) || !std::isfinite(v.y) || !std::isfinite(v.z)) return false;
+	for (size_t i = 0; i < shape.indices.size(); i += 3) {
+		const uint32_t a = shape.indices[i], b = shape.indices[i + 1], c = shape.indices[i + 2];
+		if (a >= shape.vertices.size() || b >= shape.vertices.size() || c >= shape.vertices.size() || a == b || b == c || c == a) return false;
+		if ((shape.vertices[b] - shape.vertices[a]).cross(shape.vertices[c] - shape.vertices[a]).length_squared() <= 1e-12f) return false;
+	}
+	return true;
+}
+
+AABB _mesh_triangle_bounds(const ShapeData &shape, uint32_t triangle) {
+	const size_t index = (size_t)triangle * 3;
+	const Vector3 a = shape.vertices[shape.indices[index]];
+	AABB bounds(a, Vector3());
+	bounds.expand_to(shape.vertices[shape.indices[index + 1]]);
+	bounds.expand_to(shape.vertices[shape.indices[index + 2]]);
+	return bounds;
+}
+
+Vector3 _mesh_triangle_centroid(const ShapeData &shape, uint32_t triangle) {
+	const size_t index = (size_t)triangle * 3;
+	return (shape.vertices[shape.indices[index]] + shape.vertices[shape.indices[index + 1]] + shape.vertices[shape.indices[index + 2]]) / 3.0f;
+}
+
+int _build_mesh_bvh_node(ShapeData &shape, uint32_t first, uint32_t end) {
+	const int node_index = (int)shape.triangle_bvh.size();
+	shape.triangle_bvh.emplace_back();
+	const AABB first_bounds = _mesh_triangle_bounds(shape, shape.triangle_order[first]);
+	AABB bounds = first_bounds;
+	AABB centroids(_mesh_triangle_centroid(shape, shape.triangle_order[first]), Vector3());
+	for (uint32_t i = first + 1; i < end; ++i) {
+		bounds = bounds.merge(_mesh_triangle_bounds(shape, shape.triangle_order[i]));
+		centroids.expand_to(_mesh_triangle_centroid(shape, shape.triangle_order[i]));
+	}
+	shape.triangle_bvh[node_index].bounds = bounds;
+	const uint32_t count = end - first;
+	if (count <= 4) {
+		shape.triangle_bvh[node_index].first = first;
+		shape.triangle_bvh[node_index].count = count;
+		return node_index;
+	}
+	const Vector3 extent = centroids.size;
+	int axis = extent.y > extent.x ? 1 : 0;
+	if (extent.z > extent[axis]) axis = 2;
+	const uint32_t middle = first + count / 2;
+	std::nth_element(shape.triangle_order.begin() + first, shape.triangle_order.begin() + middle, shape.triangle_order.begin() + end,
+			[&shape, axis](uint32_t a, uint32_t b) { return _mesh_triangle_centroid(shape, a)[axis] < _mesh_triangle_centroid(shape, b)[axis]; });
+	const int left = _build_mesh_bvh_node(shape, first, middle);
+	const int right = _build_mesh_bvh_node(shape, middle, end);
+	shape.triangle_bvh[node_index].left = left;
+	shape.triangle_bvh[node_index].right = right;
+	return node_index;
+}
 
 // ---------------------------------------------------------------------------
 // Géométrie
@@ -405,10 +496,365 @@ struct ShapeRef {
 	Vector3 seg_a, seg_b;
 };
 
+AABB _mesh_triangle_world_bounds(const ShapeRef &mesh, uint32_t triangle) {
+	const size_t index = (size_t)triangle * 3;
+	const Vector3 a = mesh.world->xform(mesh.data->vertices[mesh.data->indices[index]]);
+	AABB bounds(a, Vector3());
+	bounds.expand_to(mesh.world->xform(mesh.data->vertices[mesh.data->indices[index + 1]]));
+	bounds.expand_to(mesh.world->xform(mesh.data->vertices[mesh.data->indices[index + 2]]));
+	return bounds;
+}
+
+std::vector<uint32_t> _query_mesh_triangles(const ShapeRef &mesh, const AABB &world_query) {
+	std::vector<uint32_t> result;
+	const uint32_t triangle_count = (uint32_t)(mesh.data->indices.size() / 3);
+	auto add_if_intersects = [&](uint32_t triangle) {
+		if (triangle < triangle_count && _mesh_triangle_world_bounds(mesh, triangle).intersects(world_query)) result.push_back(triangle);
+	};
+	if (mesh.data->triangle_bvh.empty() || mesh.data->triangle_order.size() != triangle_count) {
+		for (uint32_t triangle = 0; triangle < triangle_count; ++triangle) add_if_intersects(triangle);
+		return result;
+	}
+	std::vector<int> stack{ 0 };
+	while (!stack.empty()) {
+		const int node_index = stack.back();
+		stack.pop_back();
+		if (node_index < 0 || (size_t)node_index >= mesh.data->triangle_bvh.size()) continue;
+		const PhysicsServer3D::MeshBVHNode &node = mesh.data->triangle_bvh[(size_t)node_index];
+		if (!node.bounds.transformed(*mesh.world).intersects(world_query)) continue;
+		if (node.count > 0) {
+			const uint64_t end = (uint64_t)node.first + node.count;
+			for (uint64_t i = node.first; i < end && i < mesh.data->triangle_order.size(); ++i) add_if_intersects(mesh.data->triangle_order[(size_t)i]);
+		} else {
+			if (node.left >= 0) stack.push_back(node.left);
+			if (node.right >= 0) stack.push_back(node.right);
+		}
+	}
+	std::sort(result.begin(), result.end()); // stable candidate/contact order across runs
+	return result;
+}
+
+struct PolyWorldData {
+	std::vector<Vector3> vertices;
+	std::vector<uint32_t> triangles;
+	std::vector<std::pair<uint32_t, uint32_t>> edges;
+};
+
+PolyWorldData _poly_world_data(const ShapeRef &shape) {
+	PolyWorldData poly;
+	if (shape.data->type == PhysicsServer3D::SHAPE_CONVEX_MESH || shape.data->type == PhysicsServer3D::SHAPE_CONCAVE_MESH) {
+		poly.vertices.reserve(shape.data->vertices.size());
+		for (const Vector3 &point : shape.data->vertices) poly.vertices.push_back(shape.world->xform(point));
+		poly.triangles = shape.data->indices;
+		for (size_t i = 0; i + 2 < poly.triangles.size(); i += 3) {
+			const uint32_t tri[3] = { poly.triangles[i], poly.triangles[i + 1], poly.triangles[i + 2] };
+			for (int edge = 0; edge < 3; ++edge) {
+				uint32_t a = tri[edge], b = tri[(edge + 1) % 3];
+				if (a > b) std::swap(a, b);
+				if (std::find(poly.edges.begin(), poly.edges.end(), std::make_pair(a, b)) == poly.edges.end()) poly.edges.emplace_back(a, b);
+			}
+		}
+	} else if (shape.data->type == PhysicsServer3D::SHAPE_BOX) {
+		const Vector3 h = shape.data->half_extents;
+		for (int i = 0; i < 8; ++i) poly.vertices.push_back(shape.world->xform(Vector3(i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z)));
+		static const uint32_t triangles[] = { 0,2,1, 1,2,3, 4,5,6, 5,7,6, 0,1,4, 1,5,4, 2,6,3, 3,6,7, 0,4,2, 2,4,6, 1,3,5, 3,7,5 };
+		static const uint32_t edges[] = { 0,1,0,2,0,4,1,3,1,5,2,3,2,6,3,7,4,5,4,6,5,7,6,7 };
+		poly.triangles.assign(std::begin(triangles), std::end(triangles));
+		for (size_t i = 0; i < std::size(edges); i += 2) poly.edges.emplace_back(edges[i], edges[i + 1]);
+	}
+	return poly;
+}
+
+void _add_axis(std::vector<Vector3> &axes, const Vector3 &candidate) {
+	const real_t length = candidate.length();
+	if (length <= 1e-6f) return;
+	const Vector3 axis = candidate / length;
+	for (const Vector3 &existing : axes) if (std::fabs(existing.dot(axis)) > 0.9999f) return;
+	axes.push_back(axis);
+}
+
+bool _convex_poly_collision(const ShapeRef &a, const ShapeRef &b, Manifold &m) {
+	if ((a.data->type == PhysicsServer3D::SHAPE_CONVEX_MESH && !_valid_convex_mesh(*a.data)) ||
+			(b.data->type == PhysicsServer3D::SHAPE_CONVEX_MESH && !_valid_convex_mesh(*b.data))) return false;
+	const PolyWorldData pa = _poly_world_data(a), pb = _poly_world_data(b);
+	if (pa.vertices.size() < 4 || pb.vertices.size() < 4 || pa.triangles.size() < 12 || pb.triangles.size() < 12) return false;
+	std::vector<Vector3> axes;
+	auto add_face_axes = [&](const PolyWorldData &poly) {
+		for (size_t i = 0; i + 2 < poly.triangles.size(); i += 3) {
+			const uint32_t ia = poly.triangles[i], ib = poly.triangles[i + 1], ic = poly.triangles[i + 2];
+			if (ia >= poly.vertices.size() || ib >= poly.vertices.size() || ic >= poly.vertices.size()) return false;
+			_add_axis(axes, (poly.vertices[ib] - poly.vertices[ia]).cross(poly.vertices[ic] - poly.vertices[ia]));
+		}
+		return true;
+	};
+	if (!add_face_axes(pa) || !add_face_axes(pb)) return false;
+	for (const auto &ea : pa.edges) for (const auto &eb : pb.edges) {
+		_add_axis(axes, (pa.vertices[ea.second] - pa.vertices[ea.first]).cross(pb.vertices[eb.second] - pb.vertices[eb.first]));
+	}
+	if (axes.empty()) return false;
+	Vector3 center_a, center_b;
+	for (const Vector3 &v : pa.vertices) center_a += v;
+	for (const Vector3 &v : pb.vertices) center_b += v;
+	center_a /= (real_t)pa.vertices.size();
+	center_b /= (real_t)pb.vertices.size();
+	real_t minimum_overlap = std::numeric_limits<real_t>::max();
+	Vector3 best_axis;
+	for (Vector3 axis : axes) {
+		real_t min_a = pa.vertices[0].dot(axis), max_a = min_a;
+		real_t min_b = pb.vertices[0].dot(axis), max_b = min_b;
+		for (const Vector3 &v : pa.vertices) { const real_t d = v.dot(axis); min_a = std::min(min_a, d); max_a = std::max(max_a, d); }
+		for (const Vector3 &v : pb.vertices) { const real_t d = v.dot(axis); min_b = std::min(min_b, d); max_b = std::max(max_b, d); }
+		const real_t overlap = std::min(max_a, max_b) - std::max(min_a, min_b);
+		if (overlap <= 0) return false;
+		if (overlap < minimum_overlap) { minimum_overlap = overlap; best_axis = axis; }
+	}
+	if ((center_b - center_a).dot(best_axis) < 0) best_axis = -best_axis;
+	Vector3 support_a = pa.vertices[0], support_b = pb.vertices[0];
+	for (const Vector3 &v : pa.vertices) if (v.dot(best_axis) > support_a.dot(best_axis)) support_a = v;
+	for (const Vector3 &v : pb.vertices) if (v.dot(best_axis) < support_b.dot(best_axis)) support_b = v;
+	m.normal = best_axis;
+	_add_point(m, (support_a + support_b) * 0.5f, minimum_overlap);
+	return true;
+}
+
+Vector3 _closest_on_triangle(const Vector3 &p, const Vector3 &a, const Vector3 &b, const Vector3 &c) {
+	const Vector3 ab = b - a, ac = c - a, ap = p - a;
+	const real_t d1 = ab.dot(ap), d2 = ac.dot(ap);
+	if (d1 <= 0 && d2 <= 0) return a;
+	const Vector3 bp = p - b;
+	const real_t d3 = ab.dot(bp), d4 = ac.dot(bp);
+	if (d3 >= 0 && d4 <= d3) return b;
+	const real_t vc = d1 * d4 - d3 * d2;
+	if (vc <= 0 && d1 >= 0 && d3 <= 0) return a + ab * (d1 / (d1 - d3));
+	const Vector3 cp = p - c;
+	const real_t d5 = ab.dot(cp), d6 = ac.dot(cp);
+	if (d6 >= 0 && d5 <= d6) return c;
+	const real_t vb = d5 * d2 - d1 * d6;
+	if (vb <= 0 && d2 >= 0 && d6 <= 0) return a + ac * (d2 / (d2 - d6));
+	const real_t va = d3 * d6 - d5 * d4;
+	if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+	const real_t denominator = 1.0f / (va + vb + vc);
+	return a + ab * (vb * denominator) + ac * (vc * denominator);
+}
+
+bool _sphere_convex(const ShapeRef &sphere, const ShapeRef &convex, Manifold &m) {
+	if (!_valid_convex_mesh(*convex.data)) return false;
+	const PolyWorldData poly = _poly_world_data(convex);
+	if (poly.vertices.size() < 4 || poly.triangles.size() < 12) return false;
+	const Vector3 center = sphere.world->origin;
+	Vector3 poly_center;
+	for (const Vector3 &v : poly.vertices) poly_center += v;
+	poly_center /= (real_t)poly.vertices.size();
+	std::vector<Vector3> axes;
+	Vector3 closest;
+	real_t closest_distance_squared = std::numeric_limits<real_t>::max();
+	for (size_t i = 0; i + 2 < poly.triangles.size(); i += 3) {
+		const uint32_t ia = poly.triangles[i], ib = poly.triangles[i + 1], ic = poly.triangles[i + 2];
+		if (ia >= poly.vertices.size() || ib >= poly.vertices.size() || ic >= poly.vertices.size()) return false;
+		const Vector3 a = poly.vertices[ia], b = poly.vertices[ib], c = poly.vertices[ic];
+		_add_axis(axes, (b - a).cross(c - a));
+		const Vector3 point = _closest_on_triangle(center, a, b, c);
+		const real_t distance_squared = (center - point).length_squared();
+		if (distance_squared < closest_distance_squared) { closest_distance_squared = distance_squared; closest = point; }
+	}
+	_add_axis(axes, closest - center);
+	if (axes.empty()) return false;
+	real_t minimum_overlap = std::numeric_limits<real_t>::max();
+	Vector3 best_axis;
+	for (Vector3 axis : axes) {
+		if ((poly_center - center).dot(axis) < 0) axis = -axis;
+		real_t min_poly = poly.vertices[0].dot(axis), max_poly = min_poly;
+		for (const Vector3 &v : poly.vertices) { const real_t d = v.dot(axis); min_poly = std::min(min_poly, d); max_poly = std::max(max_poly, d); }
+		const real_t center_projection = center.dot(axis);
+		const real_t overlap = std::min(max_poly, center_projection + sphere.data->radius) - std::max(min_poly, center_projection - sphere.data->radius);
+		if (overlap <= 0) return false;
+		if (overlap < minimum_overlap) { minimum_overlap = overlap; best_axis = axis; }
+	}
+	const Vector3 point_sphere = center + best_axis * sphere.data->radius;
+	Vector3 point_poly = poly.vertices[0];
+	for (const Vector3 &v : poly.vertices) if (v.dot(best_axis) < point_poly.dot(best_axis)) point_poly = v;
+	m.normal = best_axis;
+	_add_point(m, (point_sphere + point_poly) * 0.5f, minimum_overlap);
+	return true;
+}
+
+bool _sphere_concave(const ShapeRef &sphere, const ShapeRef &mesh, Manifold &m) {
+	if (!_valid_triangle_mesh(*mesh.data)) return false;
+	const Vector3 center = sphere.world->origin;
+	const Vector3 radius(sphere.data->radius, sphere.data->radius, sphere.data->radius);
+	const std::vector<uint32_t> candidates = _query_mesh_triangles(mesh, AABB(center - radius, radius * 2.0f));
+	bool hit = false;
+	for (uint32_t triangle : candidates) {
+		const size_t i = (size_t)triangle * 3;
+		const Vector3 a = mesh.world->xform(mesh.data->vertices[mesh.data->indices[i]]);
+		const Vector3 b = mesh.world->xform(mesh.data->vertices[mesh.data->indices[i + 1]]);
+		const Vector3 c = mesh.world->xform(mesh.data->vertices[mesh.data->indices[i + 2]]);
+		const Vector3 point = _closest_on_triangle(center, a, b, c);
+		const Vector3 toward_mesh = point - center;
+		const real_t distance = toward_mesh.length();
+		if (distance >= sphere.data->radius) continue;
+		Vector3 normal = distance > 1e-6f ? toward_mesh / distance : (b - a).cross(c - a).normalized();
+		if (normal.is_zero_approx()) continue;
+		if (!hit) { m.normal = normal; hit = true; }
+		if (normal.dot(m.normal) > 0.75f) _add_point(m, point, sphere.data->radius - distance);
+	}
+	return hit && m.count > 0;
+}
+
+bool _capsule_mesh(const ShapeRef &capsule, const ShapeRef &mesh, Manifold &m) {
+	const bool convex = mesh.data->type == PhysicsServer3D::SHAPE_CONVEX_MESH;
+	if (!convex && mesh.data->type != PhysicsServer3D::SHAPE_CONCAVE_MESH) return false;
+	bool hit = false;
+	const real_t segment_length = capsule.seg_a.distance_to(capsule.seg_b);
+	const int intervals = Math::clamp((int)std::ceil(segment_length / std::max(capsule.data->radius * 0.5f, 0.01f)), 4, 128);
+	for (int sample = 0; sample <= intervals; ++sample) {
+		const real_t t = (real_t)sample / (real_t)intervals;
+		const Vector3 center = capsule.seg_a.lerp(capsule.seg_b, t);
+		PhysicsServer3D::ShapeData sphere_data;
+		sphere_data.type = PhysicsServer3D::SHAPE_SPHERE;
+		sphere_data.radius = capsule.data->radius;
+		Transform3D sphere_world;
+		sphere_world.origin = center;
+		const ShapeRef sphere{ &sphere_data, &sphere_world, center, center };
+		Manifold sample_manifold;
+		const bool sample_hit = convex ? _sphere_convex(sphere, mesh, sample_manifold) : _sphere_concave(sphere, mesh, sample_manifold);
+		if (!sample_hit || sample_manifold.count == 0) continue;
+		if (!hit) { m.normal = sample_manifold.normal; hit = true; }
+		if (sample_manifold.normal.dot(m.normal) < 0.75f) continue;
+		for (int i = 0; i < sample_manifold.count; ++i) _add_point(m, sample_manifold.points[i], sample_manifold.depths[i]);
+	}
+	return hit && m.count > 0;
+}
+
+bool _box_concave(const ShapeRef &box, const ShapeRef &mesh, Manifold &m) {
+	if (!_valid_triangle_mesh(*mesh.data)) return false;
+	const PolyWorldData box_poly = _poly_world_data(box);
+	const Vector3 half = box.data->half_extents;
+	const std::vector<uint32_t> candidates = _query_mesh_triangles(mesh, AABB(-half, half * 2.0f).transformed(*box.world));
+	bool hit = false;
+	for (uint32_t triangle : candidates) {
+		const size_t index = (size_t)triangle * 3;
+		const uint32_t ids[3] = { mesh.data->indices[index], mesh.data->indices[index + 1], mesh.data->indices[index + 2] };
+		const Vector3 tri[3] = { mesh.world->xform(mesh.data->vertices[ids[0]]), mesh.world->xform(mesh.data->vertices[ids[1]]), mesh.world->xform(mesh.data->vertices[ids[2]]) };
+		const Vector3 edges[3] = { tri[1] - tri[0], tri[2] - tri[1], tri[0] - tri[2] };
+		std::vector<Vector3> axes;
+		_add_axis(axes, edges[0].cross(edges[1]));
+		for (int axis = 0; axis < 3; ++axis) {
+			const Vector3 box_axis = box.world->basis.get_column(axis).normalized();
+			_add_axis(axes, box_axis);
+			for (const Vector3 &edge : edges) _add_axis(axes, edge.cross(box_axis));
+		}
+		real_t minimum_overlap = std::numeric_limits<real_t>::max();
+		Vector3 best_axis;
+		bool separated = false;
+		for (Vector3 axis : axes) {
+			real_t min_tri = tri[0].dot(axis), max_tri = min_tri;
+			for (int j = 1; j < 3; ++j) { const real_t d = tri[j].dot(axis); min_tri = std::min(min_tri, d); max_tri = std::max(max_tri, d); }
+			real_t min_box = box_poly.vertices[0].dot(axis), max_box = min_box;
+			for (const Vector3 &v : box_poly.vertices) { const real_t d = v.dot(axis); min_box = std::min(min_box, d); max_box = std::max(max_box, d); }
+			const real_t overlap = std::min(max_tri, max_box) - std::max(min_tri, min_box);
+			if (overlap <= 0) { separated = true; break; }
+			if (overlap < minimum_overlap) { minimum_overlap = overlap; best_axis = axis; }
+		}
+		if (separated) continue;
+		Vector3 tri_center = (tri[0] + tri[1] + tri[2]) / 3.0f;
+		if ((tri_center - box.world->origin).dot(best_axis) < 0) best_axis = -best_axis;
+		if (!hit || best_axis.dot(m.normal) > 0.75f) {
+			if (!hit) { m.normal = best_axis; hit = true; }
+			_add_point(m, tri_center, minimum_overlap);
+		}
+	}
+	return hit && m.count > 0;
+}
+
+bool _convex_concave(const ShapeRef &convex, const ShapeRef &mesh, Manifold &m) {
+	if ((convex.data->type == PhysicsServer3D::SHAPE_CONVEX_MESH && !_valid_convex_mesh(*convex.data)) || !_valid_triangle_mesh(*mesh.data)) return false;
+	const PolyWorldData poly = _poly_world_data(convex);
+	if (poly.vertices.size() < 4 || poly.triangles.size() < 12) return false;
+	Vector3 center;
+	for (const Vector3 &v : poly.vertices) center += v;
+	center /= (real_t)poly.vertices.size();
+	AABB query(poly.vertices[0], Vector3());
+	for (const Vector3 &v : poly.vertices) query.expand_to(v);
+	const std::vector<uint32_t> candidates = _query_mesh_triangles(mesh, query);
+	bool hit = false;
+	for (uint32_t triangle : candidates) {
+		const size_t face = (size_t)triangle * 3;
+		const uint32_t ids[3] = { mesh.data->indices[face], mesh.data->indices[face + 1], mesh.data->indices[face + 2] };
+		const Vector3 tri[3] = { mesh.world->xform(mesh.data->vertices[ids[0]]), mesh.world->xform(mesh.data->vertices[ids[1]]), mesh.world->xform(mesh.data->vertices[ids[2]]) };
+		const Vector3 tri_edges[3] = { tri[1] - tri[0], tri[2] - tri[1], tri[0] - tri[2] };
+		std::vector<Vector3> axes;
+		for (size_t i = 0; i + 2 < poly.triangles.size(); i += 3) {
+			const Vector3 a = poly.vertices[poly.triangles[i]], b = poly.vertices[poly.triangles[i + 1]], c = poly.vertices[poly.triangles[i + 2]];
+			_add_axis(axes, (b - a).cross(c - a));
+		}
+		_add_axis(axes, tri_edges[0].cross(tri_edges[1]));
+		for (const auto &edge : poly.edges) {
+			const Vector3 convex_edge = poly.vertices[edge.second] - poly.vertices[edge.first];
+			for (const Vector3 &tri_edge : tri_edges) _add_axis(axes, convex_edge.cross(tri_edge));
+		}
+		real_t minimum_overlap = std::numeric_limits<real_t>::max();
+		Vector3 best_axis;
+		bool separated = false;
+		for (Vector3 axis : axes) {
+			real_t min_poly = poly.vertices[0].dot(axis), max_poly = min_poly;
+			for (const Vector3 &v : poly.vertices) { const real_t d = v.dot(axis); min_poly = std::min(min_poly, d); max_poly = std::max(max_poly, d); }
+			real_t min_tri = tri[0].dot(axis), max_tri = min_tri;
+			for (int i = 1; i < 3; ++i) { const real_t d = tri[i].dot(axis); min_tri = std::min(min_tri, d); max_tri = std::max(max_tri, d); }
+			const real_t overlap = std::min(max_poly, max_tri) - std::max(min_poly, min_tri);
+			if (overlap <= 0) { separated = true; break; }
+			if (overlap < minimum_overlap) { minimum_overlap = overlap; best_axis = axis; }
+		}
+		if (separated) continue;
+		const Vector3 tri_center = (tri[0] + tri[1] + tri[2]) / 3.0f;
+		if ((tri_center - center).dot(best_axis) < 0) best_axis = -best_axis;
+		if (hit && best_axis.dot(m.normal) <= 0.75f) continue;
+		if (!hit) { m.normal = best_axis; hit = true; }
+		Vector3 support = poly.vertices[0];
+		for (const Vector3 &v : poly.vertices) if (v.dot(best_axis) > support.dot(best_axis)) support = v;
+		_add_point(m, (support + tri_center) * 0.5f, minimum_overlap);
+	}
+	return hit && m.count > 0;
+}
+
 bool _collide(const ShapeRef &a, const ShapeRef &b, Manifold &m) {
 	typedef PhysicsServer3D PS;
 	m.count = 0;
 	const PS::ShapeType ta = a.data->type, tb = b.data->type;
+	if ((ta == PS::SHAPE_CONVEX_MESH || ta == PS::SHAPE_BOX) && (tb == PS::SHAPE_CONVEX_MESH || tb == PS::SHAPE_BOX) && (ta == PS::SHAPE_CONVEX_MESH || tb == PS::SHAPE_CONVEX_MESH)) {
+		return _convex_poly_collision(a, b, m);
+	}
+	if (ta == PS::SHAPE_SPHERE && tb == PS::SHAPE_CONVEX_MESH) return _sphere_convex(a, b, m);
+	if (ta == PS::SHAPE_CONVEX_MESH && tb == PS::SHAPE_SPHERE) {
+		const bool hit = _sphere_convex(b, a, m);
+		if (hit) _flip(m);
+		return hit;
+	}
+	if (ta == PS::SHAPE_SPHERE && tb == PS::SHAPE_CONCAVE_MESH) return _sphere_concave(a, b, m);
+	if (ta == PS::SHAPE_CONCAVE_MESH && tb == PS::SHAPE_SPHERE) {
+		const bool hit = _sphere_concave(b, a, m);
+		if (hit) _flip(m);
+		return hit;
+	}
+	if (ta == PS::SHAPE_BOX && tb == PS::SHAPE_CONCAVE_MESH) return _box_concave(a, b, m);
+	if (ta == PS::SHAPE_CONCAVE_MESH && tb == PS::SHAPE_BOX) {
+		const bool hit = _box_concave(b, a, m);
+		if (hit) _flip(m);
+		return hit;
+	}
+	if (ta == PS::SHAPE_CONVEX_MESH && tb == PS::SHAPE_CONCAVE_MESH) return _convex_concave(a, b, m);
+	if (ta == PS::SHAPE_CONCAVE_MESH && tb == PS::SHAPE_CONVEX_MESH) {
+		const bool hit = _convex_concave(b, a, m);
+		if (hit) _flip(m);
+		return hit;
+	}
+	if (ta == PS::SHAPE_CAPSULE && (tb == PS::SHAPE_CONVEX_MESH || tb == PS::SHAPE_CONCAVE_MESH)) return _capsule_mesh(a, b, m);
+	if ((ta == PS::SHAPE_CONVEX_MESH || ta == PS::SHAPE_CONCAVE_MESH) && tb == PS::SHAPE_CAPSULE) {
+		const bool hit = _capsule_mesh(b, a, m);
+		if (hit) _flip(m);
+		return hit;
+	}
+	if (ta == PS::SHAPE_CONCAVE_MESH && tb == PS::SHAPE_CONCAVE_MESH) return false;
 	if (ta == PS::SHAPE_SPHERE && tb == PS::SHAPE_SPHERE) {
 		return _sphere_sphere(a.world->origin, a.data->radius, b.world->origin, b.data->radius, m);
 	}
@@ -456,6 +902,13 @@ AABB _shape_aabb(const ShapeData &p_data, const Transform3D &p_world, const Vect
 			AABB box(p_seg_a, Vector3());
 			box.expand_to(p_seg_b);
 			return AABB(box.position - r, box.size + r * 2.0f);
+		}
+		case PS::SHAPE_CONVEX_MESH:
+		case PS::SHAPE_CONCAVE_MESH: {
+			if (p_data.vertices.empty()) return AABB(p_world.origin, Vector3());
+			AABB box(p_world.xform(p_data.vertices.front()), Vector3());
+			for (const Vector3 &point : p_data.vertices) box.expand_to(p_world.xform(point));
+			return box;
 		}
 		default: {
 			Vector3 e;
@@ -573,6 +1026,42 @@ bool _ray_shape(const Vector3 &p_from, const Vector3 &p_dir, const ShapeData &p_
 			r_t = best;
 			return hit;
 		}
+		case PS::SHAPE_CONVEX_MESH:
+		case PS::SHAPE_CONCAVE_MESH: {
+			bool hit = false;
+			real_t best = 2.0f;
+			const Vector3 ray_end = p_from + p_dir;
+			const Vector3 low(std::min(p_from.x, ray_end.x), std::min(p_from.y, ray_end.y), std::min(p_from.z, ray_end.z));
+			const Vector3 high(std::max(p_from.x, ray_end.x), std::max(p_from.y, ray_end.y), std::max(p_from.z, ray_end.z));
+			const ShapeRef mesh{ &p_data, &p_world, p_seg_a, p_seg_b };
+			const std::vector<uint32_t> candidates = _query_mesh_triangles(mesh, AABB(low, high - low));
+			for (uint32_t triangle : candidates) {
+				const size_t i = (size_t)triangle * 3;
+				const uint32_t ia = p_data.indices[i], ib = p_data.indices[i + 1], ic = p_data.indices[i + 2];
+				if (ia >= p_data.vertices.size() || ib >= p_data.vertices.size() || ic >= p_data.vertices.size()) continue;
+				const Vector3 a = p_world.xform(p_data.vertices[ia]);
+				const Vector3 edge1 = p_world.xform(p_data.vertices[ib]) - a;
+				const Vector3 edge2 = p_world.xform(p_data.vertices[ic]) - a;
+				const Vector3 h = p_dir.cross(edge2);
+				const real_t determinant = edge1.dot(h);
+				if (std::fabs(determinant) < 1e-8f) continue;
+				const real_t inverse = 1.0f / determinant;
+				const Vector3 s = p_from - a;
+				const real_t u = inverse * s.dot(h);
+				if (u < 0 || u > 1) continue;
+				const Vector3 q = s.cross(edge1);
+				const real_t v = inverse * p_dir.dot(q);
+				if (v < 0 || u + v > 1) continue;
+				const real_t t = inverse * edge2.dot(q);
+				if (t < 0 || t > 1 || t >= best) continue;
+				best = t;
+				r_normal = edge1.cross(edge2).normalized();
+				if (r_normal.dot(p_dir) > 0) r_normal = -r_normal;
+				hit = true;
+			}
+			r_t = best;
+			return hit;
+		}
 	}
 	return false;
 }
@@ -590,6 +1079,17 @@ void _tangents(const Vector3 &n, Vector3 &t1, Vector3 &t2) {
 }
 
 } // namespace
+
+bool PhysicsServer3D::prepare_mesh_acceleration(ShapeData &p_shape) {
+	if ((p_shape.type != SHAPE_CONVEX_MESH && p_shape.type != SHAPE_CONCAVE_MESH) || !_valid_triangle_mesh(p_shape)) return false;
+	p_shape.triangle_bvh.clear();
+	p_shape.triangle_order.resize(p_shape.indices.size() / 3);
+	std::iota(p_shape.triangle_order.begin(), p_shape.triangle_order.end(), 0u);
+	if (p_shape.triangle_order.empty()) return false;
+	p_shape.triangle_bvh.reserve(p_shape.triangle_order.size() * 2);
+	_build_mesh_bvh_node(p_shape, 0, (uint32_t)p_shape.triangle_order.size());
+	return !p_shape.triangle_bvh.empty();
+}
 
 // ---------------------------------------------------------------------------
 // Accès
@@ -790,10 +1290,32 @@ Vector3 PhysicsServer3D::space_get_gravity(RID p_space) const {
 
 void PhysicsServer3D::space_step(RID p_space, real_t p_delta) {
 	auto sit = spaces.find(p_space.id);
-	if (sit == spaces.end() || p_delta <= 0) {
+	if (sit == spaces.end() || !std::isfinite(p_delta) || p_delta <= 0) {
 		return;
 	}
 	Space *space = sit->second;
+	// Springs contribute forces before the shared rigid-body integration pass.
+	for (const auto &entry : spring_joints) {
+		const SpringJoint &joint = entry.second;
+		Body *a = _get_body(joint.body_a);
+		Body *b = _get_body(joint.body_b);
+		if (!a || !b || a->space != space || b->space != space) continue;
+		const Vector3 ra = a->xform.basis.xform(joint.anchor_a);
+		const Vector3 rb = b->xform.basis.xform(joint.anchor_b);
+		const Vector3 world_a = a->xform.origin + ra;
+		const Vector3 world_b = b->xform.origin + rb;
+		const Vector3 delta = world_b - world_a;
+		const real_t length = delta.length();
+		if (length <= 1e-6f) continue;
+		const Vector3 axis = delta / length;
+		const Vector3 velocity_a = a->linear_velocity + a->angular_velocity.cross(ra);
+		const Vector3 velocity_b = b->linear_velocity + b->angular_velocity.cross(rb);
+		const real_t relative_speed = (velocity_b - velocity_a).dot(axis);
+		const Vector3 force_on_b = -axis * (joint.stiffness * (length - joint.rest_length) + joint.damping * relative_speed);
+		const bool active_force = force_on_b.length_squared() > 1e-8f;
+		if (a->mode == BODY_MODE_RIGID) { a->force -= force_on_b; a->torque -= ra.cross(force_on_b); if (active_force) { a->sleeping = false; a->sleep_timer = 0; } }
+		if (b->mode == BODY_MODE_RIGID) { b->force += force_on_b; b->torque += rb.cross(force_on_b); if (active_force) { b->sleeping = false; b->sleep_timer = 0; } }
+	}
 
 	// 1. Forces -> vitesses.
 	for (Body *body : space->bodies) {
@@ -807,12 +1329,15 @@ void PhysicsServer3D::space_step(RID p_space, real_t p_delta) {
 			body->linear_velocity = Vector3();
 			body->angular_velocity = Vector3();
 			body->force = Vector3();
+			body->torque = Vector3();
 			continue;
 		}
 		body->linear_velocity += (space->gravity * body->gravity_scale + body->force * body->inv_mass) * p_delta;
 		body->linear_velocity *= 1.0f / (1.0f + p_delta * body->linear_damp);
+		body->angular_velocity += body->inv_inertia_world.xform(body->torque) * p_delta;
 		body->angular_velocity *= 1.0f / (1.0f + p_delta * (body->angular_damp + 0.05f));
 		body->force = Vector3();
+		body->torque = Vector3();
 	}
 
 	// 2. Détection des contacts (au moins un corps rigide par paire).
@@ -883,6 +1408,41 @@ void PhysicsServer3D::space_step(RID p_space, real_t p_delta) {
 	}
 
 	// 3. Préparation des contraintes.
+	for (const auto &entry : pin_joints) {
+		Body *a = _get_body(entry.second.body_a);
+		Body *b = _get_body(entry.second.body_b);
+		if (a && b && a->space == space && b->space == space) {
+			const Vector3 anchor_a = a->xform.xform(entry.second.anchor_a);
+			const Vector3 anchor_b = b->xform.xform(entry.second.anchor_b);
+			if (!a->sleeping || !b->sleeping || (anchor_b - anchor_a).length_squared() > 1e-6f) {
+				a->sleeping = false;
+				b->sleeping = false;
+			}
+		}
+	}
+	for (const auto &entry : slider_joints) {
+		Body *a = _get_body(entry.second.body_a), *b = _get_body(entry.second.body_b);
+		if (!a || !b || a->space != space || b->space != space) continue;
+		const Vector3 axis = a->xform.basis.xform(entry.second.axis_a).normalized();
+		const Vector3 offset = b->xform.xform(entry.second.anchor_b) - a->xform.xform(entry.second.anchor_a);
+		const Quaternion relative = (Quaternion(a->xform.basis).inverse() * Quaternion(b->xform.basis)).normalized();
+		if (!a->sleeping || !b->sleeping || (offset - axis * offset.dot(axis)).length_squared() > 1e-6f || std::fabs(relative.dot(entry.second.relative_rotation)) < 0.9999f) {
+			a->sleeping = false;
+			b->sleeping = false;
+		}
+	}
+	for (const auto &entry : hinge_joints) {
+		Body *a = _get_body(entry.second.body_a), *b = _get_body(entry.second.body_b);
+		if (!a || !b || a->space != space || b->space != space) continue;
+		const Vector3 anchor_a = a->xform.xform(entry.second.anchor_a);
+		const Vector3 anchor_b = b->xform.xform(entry.second.anchor_b);
+		const Vector3 axis_a = a->xform.basis.xform(entry.second.axis_a).normalized();
+		const Vector3 axis_b = b->xform.basis.xform(entry.second.axis_b).normalized();
+		if (!a->sleeping || !b->sleeping || (anchor_b - anchor_a).length_squared() > 1e-6f || axis_a.cross(axis_b).length_squared() > 1e-6f) {
+			a->sleeping = false;
+			b->sleeping = false;
+		}
+	}
 	for (Body *body : space->bodies) {
 		const bool active = body->mode == BODY_MODE_RIGID && !body->sleeping;
 		body->solver_inv_mass = active ? body->inv_mass : 0;
@@ -945,6 +1505,112 @@ void PhysicsServer3D::space_step(RID p_space, real_t p_delta) {
 				apply(c.normal * dp);
 			}
 		}
+		for (const auto &entry : pin_joints) {
+			const PinJoint &joint = entry.second;
+			Body *a = _get_body(joint.body_a);
+			Body *b = _get_body(joint.body_b);
+			if (!a || !b || a->space != space || b->space != space) continue;
+			const Vector3 ra = a->xform.basis.xform(joint.anchor_a);
+			const Vector3 rb = b->xform.basis.xform(joint.anchor_b);
+			const Vector3 error = (b->xform.origin + rb) - (a->xform.origin + ra);
+			const Vector3 axes[3] = { Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1) };
+			for (const Vector3 &axis : axes) {
+				const Vector3 angular_a = a->solver_inv_inertia.xform(ra.cross(axis));
+				const Vector3 angular_b = b->solver_inv_inertia.xform(rb.cross(axis));
+				const real_t effective = a->solver_inv_mass + b->solver_inv_mass + angular_a.cross(ra).dot(axis) + angular_b.cross(rb).dot(axis);
+				if (effective <= 1e-9f) continue;
+				const Vector3 velocity_a = a->linear_velocity + a->angular_velocity.cross(ra);
+				const Vector3 velocity_b = b->linear_velocity + b->angular_velocity.cross(rb);
+				const real_t bias = Math::clamp(error.dot(axis) * 0.2f / p_delta, (real_t)-4.0f, (real_t)4.0f);
+				const Vector3 impulse = axis * (-(velocity_b - velocity_a).dot(axis) - bias) / effective;
+				a->linear_velocity -= impulse * a->solver_inv_mass;
+				a->angular_velocity -= a->solver_inv_inertia.xform(ra.cross(impulse));
+				b->linear_velocity += impulse * b->solver_inv_mass;
+				b->angular_velocity += b->solver_inv_inertia.xform(rb.cross(impulse));
+			}
+		}
+		for (const auto &entry : slider_joints) {
+			const SliderJoint &joint = entry.second;
+			Body *a = _get_body(joint.body_a), *b = _get_body(joint.body_b);
+			if (!a || !b || a->space != space || b->space != space) continue;
+			const Vector3 axis = a->xform.basis.xform(joint.axis_a).normalized();
+			if (axis.length_squared() < 1e-8f) continue;
+			const Vector3 reference = std::fabs(axis.x) < 0.8f ? Vector3(1, 0, 0) : Vector3(0, 1, 0);
+			const Vector3 tangent_a = axis.cross(reference).normalized();
+			const Vector3 tangent_b = axis.cross(tangent_a).normalized();
+			const Vector3 ra = a->xform.basis.xform(joint.anchor_a);
+			const Vector3 rb = b->xform.basis.xform(joint.anchor_b);
+			const Vector3 error = (b->xform.origin + rb) - (a->xform.origin + ra);
+			const Vector3 translation_axes[2] = { tangent_a, tangent_b };
+			for (const Vector3 &dir : translation_axes) {
+				const Vector3 angular_a = a->solver_inv_inertia.xform(ra.cross(dir));
+				const Vector3 angular_b = b->solver_inv_inertia.xform(rb.cross(dir));
+				const real_t effective = a->solver_inv_mass + b->solver_inv_mass + angular_a.cross(ra).dot(dir) + angular_b.cross(rb).dot(dir);
+				if (effective <= 1e-9f) continue;
+				const Vector3 velocity_a = a->linear_velocity + a->angular_velocity.cross(ra);
+				const Vector3 velocity_b = b->linear_velocity + b->angular_velocity.cross(rb);
+				const real_t bias = Math::clamp(error.dot(dir) * 0.2f / p_delta, (real_t)-4, (real_t)4);
+				const Vector3 impulse = dir * (-(velocity_b - velocity_a).dot(dir) - bias) / effective;
+				a->linear_velocity -= impulse * a->solver_inv_mass;
+				a->angular_velocity -= a->solver_inv_inertia.xform(ra.cross(impulse));
+				b->linear_velocity += impulse * b->solver_inv_mass;
+				b->angular_velocity += b->solver_inv_inertia.xform(rb.cross(impulse));
+			}
+			Quaternion qa(a->xform.basis), qb(b->xform.basis);
+			Quaternion rotation_error = (qa * joint.relative_rotation * qb.inverse()).normalized();
+			if (rotation_error.w < 0) rotation_error = -rotation_error;
+			const Vector3 vector(rotation_error.x, rotation_error.y, rotation_error.z);
+			const real_t sine = vector.length();
+			if (sine > 1e-7f) {
+				const Vector3 target_angular_velocity = vector / sine * (2.0f * std::atan2(sine, rotation_error.w) * 0.2f / p_delta);
+				const Vector3 axes[3] = { Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1) };
+				for (const Vector3 &dir : axes) {
+					const real_t effective = a->solver_inv_inertia.xform(dir).dot(dir) + b->solver_inv_inertia.xform(dir).dot(dir);
+					if (effective <= 1e-9f) continue;
+					const real_t relative_speed = (b->angular_velocity - a->angular_velocity).dot(dir);
+					const real_t impulse = (target_angular_velocity.dot(dir) - relative_speed) / effective;
+					a->angular_velocity -= a->solver_inv_inertia.xform(dir * impulse);
+					b->angular_velocity += b->solver_inv_inertia.xform(dir * impulse);
+				}
+			}
+		}
+		for (const auto &entry : hinge_joints) {
+			const HingeJoint &joint = entry.second;
+			Body *a = _get_body(joint.body_a), *b = _get_body(joint.body_b);
+			if (!a || !b || a->space != space || b->space != space) continue;
+			const Vector3 ra = a->xform.basis.xform(joint.anchor_a), rb = b->xform.basis.xform(joint.anchor_b);
+			const Vector3 error = (b->xform.origin + rb) - (a->xform.origin + ra);
+			const Vector3 translation_axes[3] = { Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1) };
+			for (const Vector3 &dir : translation_axes) {
+				const Vector3 angular_a = a->solver_inv_inertia.xform(ra.cross(dir));
+				const Vector3 angular_b = b->solver_inv_inertia.xform(rb.cross(dir));
+				const real_t effective = a->solver_inv_mass + b->solver_inv_mass + angular_a.cross(ra).dot(dir) + angular_b.cross(rb).dot(dir);
+				if (effective <= 1e-9f) continue;
+				const Vector3 velocity_a = a->linear_velocity + a->angular_velocity.cross(ra);
+				const Vector3 velocity_b = b->linear_velocity + b->angular_velocity.cross(rb);
+				const real_t bias = Math::clamp(error.dot(dir) * 0.2f / p_delta, (real_t)-4, (real_t)4);
+				const Vector3 impulse = dir * (-(velocity_b - velocity_a).dot(dir) - bias) / effective;
+				a->linear_velocity -= impulse * a->solver_inv_mass;
+				a->angular_velocity -= a->solver_inv_inertia.xform(ra.cross(impulse));
+				b->linear_velocity += impulse * b->solver_inv_mass;
+				b->angular_velocity += b->solver_inv_inertia.xform(rb.cross(impulse));
+			}
+			const Vector3 axis_a = a->xform.basis.xform(joint.axis_a).normalized();
+			const Vector3 axis_b = b->xform.basis.xform(joint.axis_b).normalized();
+			const Vector3 reference = std::fabs(axis_a.x) < 0.8f ? Vector3(1, 0, 0) : Vector3(0, 1, 0);
+			const Vector3 tangent_a = axis_a.cross(reference).normalized();
+			const Vector3 tangent_b = axis_a.cross(tangent_a).normalized();
+			const Vector3 target_angular_velocity = axis_b.cross(axis_a) * (0.2f / p_delta);
+			const Vector3 alignment_axes[2] = { tangent_a, tangent_b };
+			for (const Vector3 &dir : alignment_axes) {
+				const real_t effective = a->solver_inv_inertia.xform(dir).dot(dir) + b->solver_inv_inertia.xform(dir).dot(dir);
+				if (effective <= 1e-9f) continue;
+				const real_t relative_speed = (b->angular_velocity - a->angular_velocity).dot(dir);
+				const real_t impulse = (target_angular_velocity.dot(dir) - relative_speed) / effective;
+				a->angular_velocity -= a->solver_inv_inertia.xform(dir * impulse);
+				b->angular_velocity += b->solver_inv_inertia.xform(dir * impulse);
+			}
+		}
 	}
 
 	// 5. Vitesses -> positions, mise en sommeil.
@@ -955,12 +1621,49 @@ void PhysicsServer3D::space_step(RID p_space, real_t p_delta) {
 		if (body->lock_rotation) {
 			body->angular_velocity = Vector3();
 		}
-		body->xform.origin += body->linear_velocity * p_delta;
-		const real_t angle = body->angular_velocity.length() * p_delta;
+		const Basis start_basis = body->xform.basis;
+		const Vector3 motion = body->linear_velocity * p_delta;
+		const Vector3 angular_motion = body->angular_velocity * p_delta;
+		const real_t angle = angular_motion.length();
 		if (angle > 1e-7f) {
-			body->xform.basis = (Basis(body->angular_velocity.normalized(), angle) * body->xform.basis).orthonormalized();
+			body->xform.basis = (Basis(angular_motion.normalized(), angle) * start_basis).orthonormalized();
 		}
-		_update_cache(body);
+		if (body->continuous_collision_detection && (motion.length_squared() > CMP_EPSILON || angle > 1e-7f)) {
+			MotionResult result;
+			body_test_motion(body->self, motion, result, false, &start_basis, &angular_motion);
+			if (result.collided) {
+				Body *other = _get_body(result.collider);
+				if (other && other->mode == BODY_MODE_RIGID && other->sleeping) {
+					other->sleeping = false;
+					other->sleep_timer = 0;
+				}
+				const Vector3 ra = result.position - body->xform.origin;
+				const Vector3 rb = other ? result.position - other->xform.origin : Vector3();
+				const Vector3 ra_cross_n = ra.cross(result.normal);
+				const Vector3 rb_cross_n = rb.cross(result.normal);
+				const real_t other_inv_mass = other && other->mode == BODY_MODE_RIGID && !other->sleeping ? other->inv_mass : 0.0f;
+				real_t effective_mass = body->inv_mass + ra_cross_n.dot(body->inv_inertia_world.xform(ra_cross_n)) + other_inv_mass;
+				if (other_inv_mass > 0) effective_mass += rb_cross_n.dot(other->inv_inertia_world.xform(rb_cross_n));
+				const Vector3 velocity_a = body->linear_velocity + body->angular_velocity.cross(ra);
+				const Vector3 velocity_b = other ? other->linear_velocity + other->angular_velocity.cross(rb) : Vector3();
+				const real_t normal_speed = (velocity_a - velocity_b).dot(result.normal);
+				if (normal_speed < 0 && effective_mass > 1e-9f) {
+					const real_t impulse_magnitude = -normal_speed / effective_mass;
+					const Vector3 impulse = result.normal * impulse_magnitude;
+					body->linear_velocity += impulse * body->inv_mass;
+					body->angular_velocity += body->inv_inertia_world.xform(ra.cross(impulse));
+					if (other_inv_mass > 0) {
+						other->linear_velocity -= impulse * other->inv_mass;
+						other->angular_velocity -= other->inv_inertia_world.xform(rb.cross(impulse));
+						other->sleeping = false;
+						other->sleep_timer = 0;
+					}
+				}
+			}
+		} else {
+			body->xform.origin += motion;
+			_update_cache(body);
+		}
 
 		const bool slow = body->linear_velocity.length() < SLEEP_LINEAR && body->angular_velocity.length() < SLEEP_ANGULAR;
 		const bool supported = touching.count(body->self.id) > 0;
@@ -1181,11 +1884,13 @@ void PhysicsServer3D::collision_object_clear_shapes(RID p_object) {
 
 void PhysicsServer3D::collision_object_add_shape(RID p_object, const ShapeData &p_shape, const Transform3D &p_shape_xform, bool p_disabled) {
 	CollisionObject *obj = _get_object(p_object);
-	if (!obj) {
+	if (!obj || (p_shape.type == SHAPE_CONVEX_MESH && !_valid_convex_mesh(p_shape)) ||
+			(p_shape.type == SHAPE_CONCAVE_MESH && (!_valid_triangle_mesh(p_shape) || (!obj->is_area && static_cast<Body *>(obj)->mode == BODY_MODE_RIGID)))) {
 		return;
 	}
 	WorldShape shape;
 	shape.data = p_shape;
+	if ((shape.data.type == SHAPE_CONVEX_MESH || shape.data.type == SHAPE_CONCAVE_MESH) && !prepare_mesh_acceleration(shape.data)) return;
 	shape.local = p_shape_xform;
 	shape.disabled = p_disabled;
 	obj->shapes.push_back(shape);
@@ -1227,6 +1932,12 @@ RID PhysicsServer3D::body_create() {
 
 void PhysicsServer3D::body_set_mode(RID p_body, BodyMode p_mode) {
 	if (Body *body = _get_body(p_body)) {
+		if (p_mode == BODY_MODE_RIGID && std::any_of(body->shapes.begin(), body->shapes.end(), [](const WorldShape &shape) {
+			return shape.data.type == SHAPE_CONCAVE_MESH && !shape.disabled;
+		})) {
+			print_error("PhysicsServer3D : un mesh concave doit rester statique ou cinématique.");
+			return;
+		}
 		body->mode = p_mode;
 		body->sleeping = false;
 		body->sleep_timer = 0;
@@ -1331,6 +2042,15 @@ void PhysicsServer3D::body_set_lock_rotation(RID p_body, bool p_lock) {
 	}
 }
 
+void PhysicsServer3D::body_set_continuous_collision_detection(RID p_body, bool p_enabled) {
+	if (Body *body = _get_body(p_body)) body->continuous_collision_detection = p_enabled;
+}
+
+bool PhysicsServer3D::body_is_continuous_collision_detection_enabled(RID p_body) const {
+	const Body *body = _get_body(p_body);
+	return body && body->continuous_collision_detection;
+}
+
 void PhysicsServer3D::body_set_can_sleep(RID p_body, bool p_can_sleep) {
 	if (Body *body = _get_body(p_body)) {
 		body->can_sleep = p_can_sleep;
@@ -1389,6 +2109,70 @@ void PhysicsServer3D::body_apply_central_force(RID p_body, const Vector3 &p_forc
 	}
 }
 
+RID PhysicsServer3D::spring_joint_create(RID p_body_a, RID p_body_b, const Vector3 &p_anchor_a, const Vector3 &p_anchor_b,
+		real_t p_rest_length, real_t p_stiffness, real_t p_damping) {
+	Body *a = _get_body(p_body_a);
+	Body *b = _get_body(p_body_b);
+	if (!a || !b || a == b || !a->space || a->space != b->space || !std::isfinite(p_rest_length) || p_rest_length < 0 ||
+			!std::isfinite(p_stiffness) || p_stiffness < 0 || !std::isfinite(p_damping) || p_damping < 0) return RID();
+	RID joint;
+	joint.id = next_id++;
+	spring_joints.emplace(joint.id, SpringJoint{p_body_a, p_body_b, p_anchor_a, p_anchor_b, p_rest_length, p_stiffness, p_damping});
+	return joint;
+}
+
+RID PhysicsServer3D::pin_joint_create(RID p_body_a, RID p_body_b, const Vector3 &p_anchor_a, const Vector3 &p_anchor_b) {
+	Body *a = _get_body(p_body_a);
+	Body *b = _get_body(p_body_b);
+	const auto finite = [](const Vector3 &v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
+	if (!a || !b || a == b || !a->space || a->space != b->space || !finite(p_anchor_a) || !finite(p_anchor_b)) return RID();
+	RID joint;
+	joint.id = next_id++;
+	pin_joints.emplace(joint.id, PinJoint{p_body_a, p_body_b, p_anchor_a, p_anchor_b});
+	a->sleeping = false;
+	b->sleeping = false;
+	return joint;
+}
+
+RID PhysicsServer3D::slider_joint_create(RID p_body_a, RID p_body_b, const Vector3 &p_anchor_a, const Vector3 &p_anchor_b, const Vector3 &p_axis_a) {
+	Body *a = _get_body(p_body_a), *b = _get_body(p_body_b);
+	const auto finite = [](const Vector3 &v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
+	if (!a || !b || a == b || !a->space || a->space != b->space || !finite(p_anchor_a) || !finite(p_anchor_b) || !finite(p_axis_a) || p_axis_a.length_squared() < 1e-8f) return RID();
+	RID joint;
+	joint.id = next_id++;
+	SliderJoint data;
+	data.body_a = p_body_a;
+	data.body_b = p_body_b;
+	data.anchor_a = p_anchor_a;
+	data.anchor_b = p_anchor_b;
+	data.axis_a = p_axis_a.normalized();
+	data.relative_rotation = (Quaternion(a->xform.basis).inverse() * Quaternion(b->xform.basis)).normalized();
+	slider_joints.emplace(joint.id, data);
+	a->sleeping = false;
+	b->sleeping = false;
+	return joint;
+}
+
+RID PhysicsServer3D::hinge_joint_create(RID p_body_a, RID p_body_b, const Vector3 &p_anchor_a, const Vector3 &p_anchor_b, const Vector3 &p_axis_a, const Vector3 &p_axis_b) {
+	Body *a = _get_body(p_body_a), *b = _get_body(p_body_b);
+	const auto finite = [](const Vector3 &v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
+	if (!a || !b || a == b || !a->space || a->space != b->space || !finite(p_anchor_a) || !finite(p_anchor_b) ||
+			!finite(p_axis_a) || !finite(p_axis_b) || p_axis_a.length_squared() <= 1e-8f || p_axis_b.length_squared() <= 1e-8f) return RID();
+	RID joint;
+	joint.id = next_id++;
+	HingeJoint data;
+	data.body_a = p_body_a;
+	data.body_b = p_body_b;
+	data.anchor_a = p_anchor_a;
+	data.anchor_b = p_anchor_b;
+	data.axis_a = p_axis_a.normalized();
+	data.axis_b = p_axis_b.normalized();
+	hinge_joints.emplace(joint.id, data);
+	a->sleeping = false;
+	b->sleeping = false;
+	return joint;
+}
+
 void PhysicsServer3D::body_add_collision_exception(RID p_body, RID p_other) {
 	if (Body *body = _get_body(p_body)) {
 		body->exceptions.insert(p_other.id);
@@ -1435,15 +2219,26 @@ bool PhysicsServer3D::_body_find_deepest(Body *p_body, Manifold &r_manifold, Bod
 	return found;
 }
 
-bool PhysicsServer3D::body_test_motion(RID p_body, const Vector3 &p_motion, MotionResult &r_result, bool p_test_only) {
+bool PhysicsServer3D::body_test_motion(RID p_body, const Vector3 &p_motion, MotionResult &r_result, bool p_test_only,
+		const Basis *p_sweep_start_basis, const Vector3 *p_angular_motion) {
 	Body *body = _get_body(p_body);
 	r_result = MotionResult();
 	if (!body || !body->space) {
 		return false;
 	}
 	const Transform3D start = body->xform;
-	auto place = [&](const Vector3 &p_origin) {
+	const Basis sweep_start_basis = p_sweep_start_basis ? *p_sweep_start_basis : start.basis;
+	const real_t angular_distance = p_angular_motion ? p_angular_motion->length() : 0.0f;
+	const Vector3 angular_axis = angular_distance > 1e-7f ? *p_angular_motion / angular_distance : Vector3();
+	const Quaternion sweep_start_rotation(sweep_start_basis);
+	const Quaternion sweep_end_rotation(start.basis);
+	auto place = [&](const Vector3 &p_origin, real_t p_fraction = 1.0f) {
 		body->xform.origin = p_origin;
+		if (angular_distance > 1e-7f) {
+			body->xform.basis = (Basis(angular_axis, angular_distance * p_fraction) * sweep_start_basis).orthonormalized();
+		} else if (p_sweep_start_basis) {
+			body->xform.basis = sweep_start_rotation.slerp(sweep_end_rotation, p_fraction).to_basis().orthonormalized();
+		}
 		_update_cache(body);
 	};
 
@@ -1457,7 +2252,7 @@ bool PhysicsServer3D::body_test_motion(RID p_body, const Vector3 &p_motion, Moti
 			break;
 		}
 		origin += m.normal * (m.max_depth() - 0.0005f);
-		place(origin);
+		place(origin, 0.0f);
 	}
 	const Vector3 recovered = origin;
 
@@ -1465,6 +2260,7 @@ bool PhysicsServer3D::body_test_motion(RID p_body, const Vector3 &p_motion, Moti
 	// dichotomique de la position de contact.
 	const real_t length = p_motion.length();
 	real_t smallest = 1e30f;
+	real_t rotation_radius = 0.0f;
 	for (const WorldShape &s : body->shapes) {
 		if (s.disabled) {
 			continue;
@@ -1472,18 +2268,28 @@ bool PhysicsServer3D::body_test_motion(RID p_body, const Vector3 &p_motion, Moti
 		real_t extent = s.data.radius;
 		if (s.data.type == SHAPE_BOX) {
 			extent = std::min(s.data.half_extents.x, std::min(s.data.half_extents.y, s.data.half_extents.z));
+		} else if ((s.data.type == SHAPE_CONVEX_MESH || s.data.type == SHAPE_CONCAVE_MESH) && !s.data.triangle_bvh.empty()) {
+			const Vector3 mesh_size = s.data.triangle_bvh.front().bounds.size;
+			extent = std::min(std::fabs(mesh_size.x), std::min(std::fabs(mesh_size.y), std::fabs(mesh_size.z))) * 0.5f;
 		}
 		smallest = std::min(smallest, extent);
+		for (int corner = 0; corner < 8; ++corner) {
+			rotation_radius = std::max(rotation_radius, (s.aabb.get_corner(corner) - body->xform.origin).length());
+		}
 	}
-	const real_t step_length = Math::clamp(smallest * 0.5f, (real_t)0.02, (real_t)1.0);
-	const int steps = length > 1e-7f ? std::max(1, (int)std::ceil(length / step_length)) : 0;
+	// Keep the sweep resolution proportional to the moving shape. A fixed lower
+	// bound lets small bodies jump completely across thin contacts in one sample.
+	const real_t step_length = std::min(smallest * 0.25f, (real_t)1.0);
+	const real_t sweep_distance = length + angular_distance * rotation_radius;
+	const double requested_steps = sweep_distance > 1e-7f ? std::ceil((double)sweep_distance / (double)std::max(step_length, (real_t)1e-6f)) : 0.0;
+	const int steps = requested_steps > 0.0 ? (int)Math::clamp(requested_steps, 1.0, 1000000.0) : (angular_distance > 1e-7f ? 1 : 0);
 	real_t safe = 0;
 	bool collided = false;
 	Manifold hit;
 	Body *hit_body = nullptr;
 	for (int i = 1; i <= steps; i++) {
 		const real_t t = (real_t)i / (real_t)steps;
-		place(recovered + p_motion * t);
+		place(recovered + p_motion * t, t);
 		Manifold m;
 		Body *other = nullptr;
 		if (_body_find_deepest(body, m, other) && m.max_depth() > 0.001f) {
@@ -1492,7 +2298,7 @@ bool PhysicsServer3D::body_test_motion(RID p_body, const Vector3 &p_motion, Moti
 			hit_body = other;
 			for (int k = 0; k < 8; k++) {
 				const real_t mid = (lo + hi) * 0.5f;
-				place(recovered + p_motion * mid);
+				place(recovered + p_motion * mid, mid);
 				Manifold mm;
 				Body *oo = nullptr;
 				if (_body_find_deepest(body, mm, oo) && mm.max_depth() > 0.001f) {
@@ -1528,6 +2334,11 @@ bool PhysicsServer3D::body_test_motion(RID p_body, const Vector3 &p_motion, Moti
 		body->xform = start;
 	} else {
 		body->xform.origin = end;
+		if (angular_distance > 1e-7f) {
+			body->xform.basis = (Basis(angular_axis, angular_distance * safe) * sweep_start_basis).orthonormalized();
+		} else if (p_sweep_start_basis) {
+			body->xform.basis = sweep_start_rotation.slerp(sweep_end_rotation, safe).to_basis().orthonormalized();
+		}
 	}
 	_update_cache(body);
 	return collided;
@@ -1579,8 +2390,28 @@ void PhysicsServer3D::area_get_overlaps(RID p_area, std::vector<ObjectID> *r_bod
 }
 
 void PhysicsServer3D::free_rid(RID p_rid) {
+	if (spring_joints.erase(p_rid.id) != 0) return;
+	if (pin_joints.erase(p_rid.id) != 0) return;
+	if (slider_joints.erase(p_rid.id) != 0) return;
+	if (hinge_joints.erase(p_rid.id) != 0) return;
 	auto oit = objects.find(p_rid.id);
 	if (oit != objects.end()) {
+		for (auto it = spring_joints.begin(); it != spring_joints.end();) {
+			if (it->second.body_a == p_rid || it->second.body_b == p_rid) it = spring_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = pin_joints.begin(); it != pin_joints.end();) {
+			if (it->second.body_a == p_rid || it->second.body_b == p_rid) it = pin_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = slider_joints.begin(); it != slider_joints.end();) {
+			if (it->second.body_a == p_rid || it->second.body_b == p_rid) it = slider_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = hinge_joints.begin(); it != hinge_joints.end();) {
+			if (it->second.body_a == p_rid || it->second.body_b == p_rid) it = hinge_joints.erase(it);
+			else ++it;
+		}
 		_remove_from_space(oit->second);
 		delete oit->second;
 		objects.erase(oit);
@@ -1588,6 +2419,27 @@ void PhysicsServer3D::free_rid(RID p_rid) {
 	}
 	auto sit = spaces.find(p_rid.id);
 	if (sit != spaces.end()) {
+		Space *space = sit->second;
+		for (auto it = spring_joints.begin(); it != spring_joints.end();) {
+			Body *a = _get_body(it->second.body_a), *b = _get_body(it->second.body_b);
+			if ((a && a->space == space) || (b && b->space == space)) it = spring_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = pin_joints.begin(); it != pin_joints.end();) {
+			Body *a = _get_body(it->second.body_a), *b = _get_body(it->second.body_b);
+			if ((a && a->space == space) || (b && b->space == space)) it = pin_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = slider_joints.begin(); it != slider_joints.end();) {
+			Body *a = _get_body(it->second.body_a), *b = _get_body(it->second.body_b);
+			if ((a && a->space == space) || (b && b->space == space)) it = slider_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = hinge_joints.begin(); it != hinge_joints.end();) {
+			Body *a = _get_body(it->second.body_a), *b = _get_body(it->second.body_b);
+			if ((a && a->space == space) || (b && b->space == space)) it = hinge_joints.erase(it);
+			else ++it;
+		}
 		for (Body *b : sit->second->bodies) {
 			b->space = nullptr;
 		}

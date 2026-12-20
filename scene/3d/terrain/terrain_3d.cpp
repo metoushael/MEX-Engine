@@ -1,0 +1,14 @@
+#include "terrain_3d.h"
+#include "scene/3d/visual_3d.h"
+#include "scene/3d/terrain/terrain_chunk.h"
+#include "scene/3d/terrain/terrain_lod.h"
+#include "scene/main/scene_tree.h"
+Terrain3D::Terrain3D(){terrain_data.instantiate();terrain_data->create(65,65,1);terrain_data->generate_noise(17,4,0.08f);}
+void Terrain3D::set_terrain_data(const Ref<TerrainData>&v){terrain_data=v;regenerate();}
+void Terrain3D::set_chunk_size(int v){chunk_size=std::clamp(v,4,256);regenerate();}
+void Terrain3D::regenerate(){if(is_inside_tree())_generate_chunks();}
+void Terrain3D::_generate_chunks(){if(terrain_data.is_null())return;const auto children=get_children_vector();for(Node*n:children)if(Object::cast_to<TerrainChunk>(n)){remove_child(n);memdelete(n);}const int w=terrain_data->get_width(),d=terrain_data->get_depth();for(int z=0;z<d-1;z+=chunk_size)for(int x=0;x<w-1;x+=chunk_size){TerrainChunk*c=memnew(TerrainChunk);c->set_name("TerrainChunk_"+std::to_string(x)+"_"+std::to_string(z));c->configure(terrain_data,x,z,chunk_size);c->set_position(Vector3(x*terrain_data->get_cell_size(),0,z*terrain_data->get_cell_size()));add_child(c);}generated=true;set_process_internal(true);}
+void Terrain3D::_update_lod(){if(!is_inside_tree()||!get_tree())return;Camera3D*cam=Object::cast_to<Camera3D>(ObjectDB::get_instance(get_tree()->get_current_camera_3d()));if(!cam)return;for(Node*n:get_children_vector()){TerrainChunk*c=Object::cast_to<TerrainChunk>(n);if(!c)continue;real_t distance=(cam->get_global_position()-c->get_global_position()).length();int level=distance>=lod_far?3:distance>=lod_mid?2:distance>=lod_near?1:0;c->set_lod(level);const real_t extent=chunk_size*terrain_data->get_cell_size();AABB bounds(c->get_global_position()+Vector3(0,-16,0),Vector3(extent,32,extent));c->set_visible(visibility_manager.is_visible(bounds,*cam));}}
+void Terrain3D::_notification(int what){if(what==NOTIFICATION_ENTER_TREE)_generate_chunks();if(what==NOTIFICATION_INTERNAL_PROCESS)_update_lod();}
+int Terrain3D::get_chunk_count()const{int n=0;for(Node*c:get_children_vector())if(Object::cast_to<TerrainChunk>(c))++n;return n;}
+void Terrain3D::_bind_methods(){ClassDB::bind_method(D_METHOD("set_terrain_data","data"),&Terrain3D::set_terrain_data);ClassDB::bind_method(D_METHOD("get_terrain_data"),&Terrain3D::get_terrain_data);ClassDB::bind_method(D_METHOD("set_chunk_size","size"),&Terrain3D::set_chunk_size);ClassDB::bind_method(D_METHOD("get_chunk_size"),&Terrain3D::get_chunk_size);ClassDB::bind_method(D_METHOD("regenerate"),&Terrain3D::regenerate);ClassDB::bind_method(D_METHOD("get_chunk_count"),&Terrain3D::get_chunk_count);ADD_PROPERTY(PropertyInfo(Variant::OBJECT,"terrain_data",PROPERTY_HINT_RESOURCE_TYPE,"TerrainData"),"set_terrain_data","get_terrain_data");ADD_PROPERTY(PropertyInfo(Variant::INT,"chunk_size",PROPERTY_HINT_RANGE,"4,256,1"),"set_chunk_size","get_chunk_size");}

@@ -1,0 +1,8 @@
+#include "editor/profiler/editor_memory_profiler.h"
+#include "core/memory/memory_manager.h"
+#include "imgui.h"
+#include <cstdint>
+namespace mex::editor {
+static double mib(std::uint64_t b){return (double)b/(1024.0*1024.0);}
+void draw_memory_profiler(MemoryProfilerState&s){if(!ImGui::Begin("Profileur mémoire###MemoryProfiler")){ImGui::End();return;}ImGui::TextDisabled("MEMORY TELEMETRY");ImGui::SameLine();ImGui::Checkbox("Actualisation automatique",&s.auto_refresh);auto m=mex::memory::MemoryManager::stats();ImGui::Separator();ImGui::Text("Mémoire actuellement suivie");ImGui::Text("%.2f MiB",mib(m.bytes_live));ImGui::ProgressBar((float)(m.bytes_peak?((double)m.bytes_live/(double)m.bytes_peak):0),ImVec2(-1,12),"Occupation / pic");ImGui::Columns(2,"##memory_metrics",false);ImGui::TextDisabled("Allocations");ImGui::Text("%llu",(unsigned long long)m.allocation_count);ImGui::NextColumn();ImGui::TextDisabled("Libérations");ImGui::Text("%llu",(unsigned long long)m.deallocation_count);ImGui::NextColumn();ImGui::TextDisabled("Pic suivi");ImGui::Text("%.2f MiB",mib(m.bytes_peak));ImGui::NextColumn();ImGui::TextDisabled("Total alloué");ImGui::Text("%.2f MiB",mib(m.bytes_total));ImGui::Columns(1);ImGui::Separator();if(ImGui::Button("Réinitialiser le pic"))mex::memory::MemoryManager::reset_peak();ImGui::SameLine();ImGui::Checkbox("Détails par catégorie",&s.show_categories);if(s.show_categories)ImGui::TextDisabled("Le suivi global est actif. La ventilation par catégorie dépendra des tags d'allocation enregistrés.");ImGui::TextDisabled("Ces statistiques couvrent les allocations passant par MemoryManager, pas toutes les allocations faites par new/malloc externes.");ImGui::End();}
+}

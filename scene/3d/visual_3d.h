@@ -9,6 +9,8 @@ class MeshInstance3D : public Node3D {
 	GDCLASS(MeshInstance3D, Node3D)
 
 	Ref<Mesh> mesh;
+	std::vector<std::pair<real_t, Ref<Mesh>>> lod_meshes; // seuil de distance caméra, niveaux croissants
+	int current_lod_index = -2;
 	Ref<Material> material_override;
 	bool cast_shadow = true;
 	RID instance;
@@ -18,6 +20,8 @@ class MeshInstance3D : public Node3D {
 
 	void _update_instance();
 	void _update_skin(bool p_force);
+	int _calculate_lod_index() const;
+	Ref<Mesh> _get_selected_mesh() const;
 
 protected:
 	void _notification(int p_what);
@@ -26,6 +30,12 @@ protected:
 public:
 	void set_mesh(const Ref<Mesh> &p_mesh);
 	Ref<Mesh> get_mesh() const { return mesh; }
+	void set_lod_mesh(real_t p_min_distance, const Ref<Mesh> &p_mesh);
+	void set_lod_levels(const Array &p_levels);
+	Array get_lod_levels() const;
+	void clear_lod_meshes();
+	int get_lod_count() const { return (int)lod_meshes.size(); }
+	int get_current_lod_index() const { return current_lod_index; } // -1 = mesh de base
 	void set_material_override(const Ref<Material> &p_material);
 	Ref<Material> get_material_override() const { return material_override; }
 	void set_cast_shadow(bool p_enabled);

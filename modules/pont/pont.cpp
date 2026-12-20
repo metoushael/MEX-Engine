@@ -396,7 +396,7 @@ void _add_windows_candidates(Language p_language, std::vector<String> &r_candida
 		}
 		std::vector<String> found;
 		for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::u8path(p_folder), ec)) {
-			const String name = entry.path().filename().u8string();
+			const String name = entry.path().filename().string();
 			if (str_begins_with(str_to_lower(name), str_to_lower(p_prefix))) {
 				found.push_back(path_join(path_join(p_folder, name), p_file));
 			}
@@ -1112,7 +1112,7 @@ String get_work_dir() {
 				work_dir = path_join(String(pref) + "pont", MEX_VERSION);
 				SDL_free(pref);
 			} else {
-				work_dir = (std::filesystem::temp_directory_path() / "mex-pont").u8string();
+				work_dir = (std::filesystem::temp_directory_path() / "mex-pont").string();
 			}
 		}
 	}

@@ -57,7 +57,7 @@ String OS::get_executable_path() const {
 		return String();
 	}
 	buffer.resize(length);
-	String path = fs::path(buffer).u8string();
+	String path = fs::path(buffer).string();
 	for (char &c : path) {
 		if (c == '\\') {
 			c = '/';
@@ -72,10 +72,10 @@ String OS::get_executable_path() const {
 		return String();
 	}
 	const fs::path path = fs::canonical(fs::path(buffer.c_str()), ec);
-	return ec ? String(buffer.c_str()) : path.u8string();
+	return ec ? String(buffer.c_str()) : path.string();
 #else
 	const fs::path path = fs::read_symlink("/proc/self/exe", ec);
-	return ec ? String() : path.u8string();
+	return ec ? String() : path.string();
 #endif
 }
 

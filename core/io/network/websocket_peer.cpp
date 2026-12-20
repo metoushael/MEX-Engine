@@ -1,0 +1,10 @@
+#include "websocket_peer.h"
+#include <algorithm>
+#include <array>
+#include <random>
+namespace mex::net {
+bool WebSocketPeer::begin_client_handshake(const std::string&host,const std::string&path,std::string&out,std::string&error){if(host.empty()||path.empty()||path[0]!='/'){error="Invalid WebSocket host or path";return false;} error="Client handshake requires a cryptographically secure random key and SHA-1/base64 provider; transport adapter not installed"; return false;}
+bool WebSocketPeer::accept_server_handshake(const std::string&req,std::string&out,std::string&error){(void)req;(void)out;error="Server handshake requires SHA-1/base64 provider; transport adapter not installed";return false;}
+bool WebSocketPeer::encode_frame(const std::vector<std::uint8_t>&p,std::uint8_t op,std::vector<std::uint8_t>&out,bool mask)const{if(op!=1&&op!=2&&op!=8&&op!=9&&op!=10)return false;if(p.size()>65535)return false;out.clear();out.push_back((std::uint8_t)(0x80|op));out.push_back((std::uint8_t)((mask?0x80:0)|(p.size()<126?p.size():126)));if(p.size()>=126){out.push_back((p.size()>>8)&255);out.push_back(p.size()&255);}std::array<std::uint8_t,4> key{};if(mask){std::random_device rd;for(auto&b:key)b=(std::uint8_t)rd();out.insert(out.end(),key.begin(),key.end());for(std::size_t i=0;i<p.size();++i)out.push_back(p[i]^key[i%4]);}else out.insert(out.end(),p.begin(),p.end());return true;}
+bool WebSocketPeer::decode_frame(const std::vector<std::uint8_t>&d,std::vector<std::uint8_t>&p,std::uint8_t&op,std::size_t&used)const{used=0;if(d.size()<2||(d[0]&0x70)||(d[0]&0x80)==0)return false;op=d[0]&15;bool mask=d[1]&0x80;std::uint64_t n=d[1]&127;std::size_t i=2;if(n==126){if(d.size()<4)return false;n=(d[2]<<8)|d[3];i=4;}else if(n==127)return false;if(n>65535)return false;std::array<std::uint8_t,4>k{};if(mask){if(d.size()<i+4)return false;std::copy_n(d.begin()+i,4,k.begin());i+=4;}if(d.size()<i+n)return false;p.resize((std::size_t)n);for(std::size_t j=0;j<n;++j)p[j]=d[i+j]^(mask?k[j%4]:0);used=i+(std::size_t)n;return true;}
+}

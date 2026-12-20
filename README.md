@@ -137,7 +137,11 @@ Options CMake :
 | `MEX_VENDORED_SDL` | `OFF` | Télécharge SDL2 2.32.10 et la lie statiquement : l'exécutable ne dépend plus d'une SDL2 installée. Sous Linux, `libsdl2-dev` reste utile pour les en-têtes de X11, Wayland et de l'audio. |
 | `MEX_STATIC_RUNTIME` | `OFF` | GCC et MinGW : lie statiquement les bibliothèques du compilateur. Sous Windows, aucune DLL n'accompagne alors l'exécutable. |
 | `MEX_WINDOWS_GUI` | `ON` | Windows : pas de fenêtre de console. Les messages restent visibles quand le programme est lancé depuis un terminal. |
+
 | `MEX_VERSION` | vide | Numéro de version affiché par `mex --version`. Vide : celui de `project()` dans `CMakeLists.txt` (0.16.0). |
+
+| `MEX_VERSION` | vide | Numéro de version affiché par `mex --version`. Vide : celui de `project()` dans `CMakeLists.txt` (0.11.4). |
+
 | `MEX_SANITIZE` | `OFF` | AddressSanitizer et UBSan (GCC / Clang). |
 
 > Ce qui a été essayé : la compilation sous Linux avec GCC 14 et avec Clang 19 (libc++) ;
@@ -186,8 +190,13 @@ de l'éditeur** : il démarre l'éditeur dans le terminal, y affiche ses message
 scripts, erreurs, résultat d'un export) et rend son code de retour.
 
 ```bat
+
 mex-v0.16.0-windows-x86_64.console.exe --path mon_projet --export "*"
 mex-v0.16.0-windows-x86_64.console.exe --version
+
+mex-v0.11.4-windows-x86_64.console.exe --path mon_projet --export "*"
+mex-v0.11.4-windows-x86_64.console.exe --version
+
 ```
 
 Le lanceur cherche l'éditeur qui porte le même nom que lui sans `.console` : renommez les
@@ -1301,16 +1310,13 @@ le type des arguments des méthodes. La documentation n'existe qu'en français.
 MEX Agent se reconnaît à son emblème, un petit robot de conversation (une bulle de dialogue
 avec des yeux et une antenne) : il cligne des yeux, et s'anime quand l'agent travaille.
 
-![MEX Agent : espace de création](docs/agent.png)
-![Paramètres dédiés de MEX Agent](docs/agent_parametres.png)
-
 Dans les deux cas : réponses mises en forme (titres, listes, gras, blocs de code avec bouton
 *Copier*), étapes de l'agent sur une ligne chacune (un clic montre le détail), demande
 d'accord dans une carte, zone de saisie qui grandit avec le texte. Sous la saisie, une
 pastille donne le modèle (un clic change de service ou de modèle) et une autre règle
 l'accord : *Demander* ou *Automatique*. Les mouvements (apparition des messages, texte qui
-s'écrit, survols, défilement) se coupent dans *Paramètres de MEX Agent* > *Animations*, ou
-avec `MEX_AGENT_ANIMATIONS=0`. Lancer le jeu vous-même (F5) referme le mode Agent pour montrer
+s'écrit, survols, défilement) se coupent dans *Connexion* > *Animations*, ou avec
+`MEX_AGENT_ANIMATIONS=0`. Lancer le jeu vous-même (F5) referme le mode Agent pour montrer
 le jeu ; lancé par l'agent, le jeu reste derrière et l'agent en lit la sortie.
 
 Vous décrivez ce que vous voulez (« ajoute un ennemi qui fait des
@@ -1331,16 +1337,13 @@ votre clé d'API. Sans clé (ou sans service local), il ne répond pas.
 | Local (Ollama `http://localhost:11434`, LM Studio `http://localhost:1234`) | aucune | à saisir (*Lister*) |
 | Autre service compatible avec l'API d'OpenAI | `MEX_AGENT_KEY` | à saisir |
 
-Le bouton **Réglages** de l'en-tête (curseurs dessinés pour MEX Agent) ouvre une page dédiée,
-à la place de la conversation. Elle regroupe le fournisseur, la clé, le modèle, l'adresse du
-service, la limite de réponse, les autorisations et les animations ; la flèche en haut ramène
-à la conversation. Collez la clé (ou laissez le champ vide pour utiliser la variable
-d'environnement), puis saisissez le nom du modèle. *Lister* interroge le service et propose
-ses modèles. **Le nom du modèle et l'adresse du service sont des champs libres** : les noms
-proposés au départ ne sont que des suggestions, à remplacer par ceux que publie votre
-fournisseur. Les réglages sont enregistrés dans `agent.cfg`, dans le dossier de données de
-l'utilisateur : la clé y est écrite en clair, sur votre machine seulement ; elle n'est jamais
-placée dans le projet.
+Bouton *Connexion* de l'onglet : choisissez le fournisseur, collez la clé (ou laissez le champ
+vide pour utiliser la variable d'environnement), saisissez le nom du modèle. *Lister*
+interroge le service et propose ses modèles. **Le nom du modèle et l'adresse du service sont
+des champs libres** : les noms proposés au départ ne sont que des suggestions, à remplacer par
+ceux que publie votre fournisseur. Les réglages sont enregistrés dans `agent.cfg`, dans le
+dossier de données de l'utilisateur : la clé y est écrite en clair, sur votre machine
+seulement ; elle n'est jamais placée dans le projet.
 
 **Gemini.** À partir de Gemini 3, Google joint à chaque étape d'appels d'outils une
 « signature de réflexion » (`extra_content.google.thought_signature`) et refuse la requête
@@ -2058,7 +2061,11 @@ ni licence), puis, dans le dossier du moteur :
 ```sh
 git init -b main
 git add .
+
 git commit -m "MEX 0.16.0"
+
+git commit -m "MEX 0.11.4"
+
 git remote add origin https://github.com/VOTRE_COMPTE/VOTRE_DEPOT.git
 git push -u origin main
 ```
@@ -2068,7 +2075,11 @@ Ce qui est publié, selon ce qui déclenche le travail :
 | Déclencheur | Publication |
 | --- | --- |
 | Envoi sur `main` (ou `master`) | Préversion **« Dernière compilation »** (étiquette `continu`), remplacée à chaque envoi. Fichiers `mex-continu-...` |
+
 | Étiquette `v...` | Version numérotée, par exemple **MEX v0.16.0**. Fichiers `mex-v0.16.0-...` |
+
+| Étiquette `v...` | Version numérotée, par exemple **MEX v0.11.4**. Fichiers `mex-v0.11.4-...` |
+
 | Bouton *Run workflow* avec une version | La même version numérotée ; l'étiquette est créée pour vous |
 | Bouton *Run workflow*, champ vide | « Dernière compilation » |
 | Demande de fusion (*pull request*) | Rien : compilation et essais seulement |
@@ -2078,6 +2089,7 @@ Ce qui est publié, selon ce qui déclenche le travail :
 - en ligne de commande :
 
   ```sh
+
   git tag v0.16.0
   git push origin v0.16.0
   ```
@@ -2100,6 +2112,30 @@ La *Release* contient :
 
 Le numéro devient celui qu'affiche `mex --version`. Un numéro avec un tiret, par exemple
 `v0.16.0-beta1`, donne une préversion. Si la compilation d'un système échoue, les autres
+
+  git tag v0.11.4
+  git push origin v0.11.4
+  ```
+
+- sans ligne de commande : onglet **Actions** du dépôt, *Compilation et publication*,
+  bouton **Run workflow**, saisissez `v0.11.4` dans *Version à publier*, validez.
+
+La *Release* contient :
+
+- `mex-v0.11.4-windows-x86_64.exe` : l'éditeur pour Windows, **un seul fichier** ;
+- `mex-v0.11.4-windows-x86_64.console.exe` : sa version console ;
+- `mex-v0.11.4-linux-x86_64` : l'éditeur pour Linux, un seul fichier ;
+- `mex-v0.11.4-windows-x86_64.zip`, `mex-v0.11.4-linux-x86_64.tar.gz`,
+  `mex-v0.11.4-macos-universal.tar.gz` : les archives complètes (éditeur, version console,
+  `mex-jeu`, et les modèles d'export de tous les systèmes dans `templates/`) ;
+- `mex-v0.11.4-web-wasm32.zip` : le modèle d'export web seul ;
+- `mex-v0.11.4-modeles-export.tpz` : le paquet des modèles d'export ;
+- `mex-v0.11.4-exemples.zip` : les projets d'exemple ;
+- `SHA256SUMS.txt`, les empreintes de ces fichiers.
+
+Le numéro devient celui qu'affiche `mex --version`. Un numéro avec un tiret, par exemple
+`v0.11.4-beta1`, donne une préversion. Si la compilation d'un système échoue, les autres
+
 fichiers sont tout de même publiés et la note de version le signale ; seul l'éditeur Linux
 est indispensable, car c'est lui qui assemble les fichiers.
 

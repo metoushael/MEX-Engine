@@ -1,5 +1,6 @@
 #include "physics_server_2d.h"
 
+#include <cmath>
 #include <tuple>
 
 PhysicsServer2D *PhysicsServer2D::singleton = nullptr;
@@ -385,7 +386,7 @@ static inline Vector2 _cross_wr(real_t w, const Vector2 &r) {
 
 void PhysicsServer2D::space_step(RID p_space, real_t p_delta) {
 	auto space_it = spaces.find(p_space.id);
-	if (space_it == spaces.end() || p_delta <= 0) {
+	if (space_it == spaces.end() || !std::isfinite(p_delta) || p_delta <= 0) {
 		return;
 	}
 	Space *space = space_it->second;
@@ -514,9 +515,88 @@ void PhysicsServer2D::space_step(RID p_space, real_t p_delta) {
 				b->angular_velocity += b->inv_inertia * p.rb.cross(impulse);
 			}
 		}
+		for (const auto &entry : slider_joints) {
+			const SliderJoint &joint = entry.second;
+			if (joint.space != space || !joint.a || !joint.b) continue;
+			Body *a = joint.a, *b = joint.b;
+			const Vector2 axis = joint.axis_a.rotated(a->xform.get_rotation()).normalized();
+			if (axis.length_squared() < 1e-8f) continue;
+			const Vector2 normal(-axis.y, axis.x);
+			const Vector2 anchor_a = a->xform.xform(joint.anchor_a);
+			const Vector2 anchor_b = b->xform.xform(joint.anchor_b);
+			const Vector2 ra = anchor_a - a->xform.origin, rb = anchor_b - b->xform.origin;
+			const real_t cross_a = ra.cross(normal), cross_b = rb.cross(normal);
+			const real_t effective = a->inv_mass + b->inv_mass + a->inv_inertia * cross_a * cross_a + b->inv_inertia * cross_b * cross_b;
+			if (effective > 1e-9f) {
+				const Vector2 velocity_a = a->linear_velocity + _cross_wr(a->angular_velocity, ra);
+				const Vector2 velocity_b = b->linear_velocity + _cross_wr(b->angular_velocity, rb);
+				const real_t bias = Math::clamp((anchor_b - anchor_a).dot(normal) * 0.2f / p_delta, (real_t)-4, (real_t)4);
+				const Vector2 impulse = normal * (-(velocity_b - velocity_a).dot(normal) - bias) / effective;
+				a->linear_velocity -= impulse * a->inv_mass;
+				a->angular_velocity -= a->inv_inertia * ra.cross(impulse);
+				b->linear_velocity += impulse * b->inv_mass;
+				b->angular_velocity += b->inv_inertia * rb.cross(impulse);
+			}
+			const real_t angular_effective = a->inv_inertia + b->inv_inertia;
+			if (angular_effective > 1e-9f) {
+				const real_t angle_error = std::remainder((b->xform.get_rotation() - a->xform.get_rotation()) - joint.relative_angle, (real_t)Math_TAU);
+				const real_t bias = Math::clamp(angle_error * 0.2f / p_delta, (real_t)-4, (real_t)4);
+				const real_t impulse = (-(b->angular_velocity - a->angular_velocity) - bias) / angular_effective;
+				a->angular_velocity -= a->inv_inertia * impulse;
+				b->angular_velocity += b->inv_inertia * impulse;
+			}
+		}
 	}
 
-	// 5. Intégration des positions.
+	// 5. Résolution des joints ressort (force et amortissement aux anchors).
+	for (const auto &entry : spring_joints) {
+		const SpringJoint &joint = entry.second;
+		if (joint.space != space || !joint.a || !joint.b) continue;
+		const Vector2 anchor_a = joint.a->xform.xform(joint.anchor_a);
+		const Vector2 anchor_b = joint.b->xform.xform(joint.anchor_b);
+		const Vector2 offset_a = anchor_a - joint.a->xform.origin;
+		const Vector2 offset_b = anchor_b - joint.b->xform.origin;
+		const Vector2 difference = anchor_b - anchor_a;
+		const real_t distance = difference.length();
+		if (distance <= CMP_EPSILON) continue;
+		const Vector2 direction = difference / distance;
+		const Vector2 velocity_a = joint.a->linear_velocity + _cross_wr(joint.a->angular_velocity, offset_a);
+		const Vector2 velocity_b = joint.b->linear_velocity + _cross_wr(joint.b->angular_velocity, offset_b);
+		const real_t force = joint.stiffness * (distance - joint.rest_length) + joint.damping * (velocity_b - velocity_a).dot(direction);
+		const Vector2 impulse = direction * (force * p_delta);
+		joint.a->linear_velocity += impulse * joint.a->inv_mass;
+		joint.a->angular_velocity += joint.a->inv_inertia * offset_a.cross(impulse);
+		joint.b->linear_velocity -= impulse * joint.b->inv_mass;
+		joint.b->angular_velocity -= joint.b->inv_inertia * offset_b.cross(impulse);
+	}
+
+	// 6. Contraintes pivot : maintient les deux ancres au même point.
+	for (const auto &entry : pin_joints) {
+		const PinJoint &joint = entry.second;
+		if (joint.space != space || !joint.a || !joint.b) continue;
+		const Vector2 anchor_a = joint.a->xform.xform(joint.anchor_a);
+		const Vector2 anchor_b = joint.b->xform.xform(joint.anchor_b);
+		const Vector2 ra = anchor_a - joint.a->xform.origin;
+		const Vector2 rb = anchor_b - joint.b->xform.origin;
+		const Vector2 error = anchor_b - anchor_a;
+		const Vector2 axes[2] = { Vector2(1, 0), Vector2(0, 1) };
+		for (const Vector2 &axis : axes) {
+			const real_t cross_a = ra.cross(axis), cross_b = rb.cross(axis);
+			const real_t effective = joint.a->inv_mass + joint.b->inv_mass +
+					joint.a->inv_inertia * cross_a * cross_a + joint.b->inv_inertia * cross_b * cross_b;
+			if (effective <= 1e-9f) continue;
+			const Vector2 velocity_a = joint.a->linear_velocity + _cross_wr(joint.a->angular_velocity, ra);
+			const Vector2 velocity_b = joint.b->linear_velocity + _cross_wr(joint.b->angular_velocity, rb);
+			const real_t bias = Math::clamp(error.dot(axis) * 0.2f / p_delta, (real_t)-4.0f, (real_t)4.0f);
+			const Vector2 impulse = axis * (-(velocity_b - velocity_a).dot(axis) - bias) / effective;
+			joint.a->linear_velocity -= impulse * joint.a->inv_mass;
+			joint.a->angular_velocity -= joint.a->inv_inertia * ra.cross(impulse);
+			joint.b->linear_velocity += impulse * joint.b->inv_mass;
+			joint.b->angular_velocity += joint.b->inv_inertia * rb.cross(impulse);
+		}
+	}
+
+	// 6. Intégration des positions.
 	for (Body *body : space->bodies) {
 		if (body->mode != BODY_MODE_RIGID) {
 			continue;
@@ -529,12 +609,26 @@ void PhysicsServer2D::space_step(RID p_space, real_t p_delta) {
 			body->angular_velocity = 0;
 		}
 		real_t rot = body->xform.get_rotation() + body->angular_velocity * p_delta;
-		Vector2 origin = body->xform.origin + body->linear_velocity * p_delta;
+		const Vector2 motion = body->linear_velocity * p_delta;
+		const Vector2 origin = body->xform.origin;
 		body->xform = Transform2D(rot, origin);
 		_update_cache(body);
+		if (body->continuous_collision_detection && motion.length_squared() > CMP_EPSILON) {
+			MotionResult result;
+			body_test_motion(body->self, motion, result);
+			// Le sweep arrête le corps à la surface ; retire aussi sa vitesse vers
+			// l'obstacle pour éviter qu'il ne réessaie de traverser au pas suivant.
+			if (result.collided) {
+				const real_t into_surface = body->linear_velocity.dot(result.normal);
+				if (into_surface < 0) body->linear_velocity -= result.normal * into_surface;
+			}
+		} else {
+			body->xform.origin += motion;
+			_update_cache(body);
+		}
 	}
 
-	// 6. Notifications de contact des corps (body_entered).
+	// 7. Notifications de contact des corps (body_entered).
 	{
 		std::map<uint64_t, std::set<uint64_t>> now;
 		std::vector<std::pair<Body *, Body *>> entered;
@@ -569,7 +663,7 @@ void PhysicsServer2D::space_step(RID p_space, real_t p_delta) {
 		}
 	}
 
-	// 7. Zones.
+	// 8. Zones.
 	if (spaces.count(p_space.id)) {
 		_step_areas(space);
 	}
@@ -966,6 +1060,15 @@ void PhysicsServer2D::body_set_lock_rotation(RID p_body, bool p_lock) {
 	}
 }
 
+void PhysicsServer2D::body_set_continuous_collision_detection(RID p_body, bool p_enabled) {
+	if (Body *body = _get_body(p_body)) body->continuous_collision_detection = p_enabled;
+}
+
+bool PhysicsServer2D::body_is_continuous_collision_detection_enabled(RID p_body) const {
+	const Body *body = _get_body(p_body);
+	return body && body->continuous_collision_detection;
+}
+
 void PhysicsServer2D::body_apply_central_impulse(RID p_body, const Vector2 &p_impulse) {
 	if (Body *body = _get_body(p_body)) {
 		body->linear_velocity += p_impulse * body->inv_mass;
@@ -1008,6 +1111,63 @@ void PhysicsServer2D::body_set_contact_callback(RID p_body, BodyContactCallback 
 		body->contact_callback = p_callback;
 		body->contacts_prev.clear();
 	}
+}
+
+RID PhysicsServer2D::spring_joint_create(RID p_body_a, RID p_body_b, const Vector2 &p_anchor_a, const Vector2 &p_anchor_b,
+		real_t p_rest_length, real_t p_stiffness, real_t p_damping) {
+	Body *a = _get_body(p_body_a);
+	Body *b = _get_body(p_body_b);
+	if (!a || !b || a == b || !a->space || a->space != b->space || !std::isfinite(p_rest_length) ||
+			!std::isfinite(p_stiffness) || !std::isfinite(p_damping) || p_rest_length < 0 || p_stiffness < 0 || p_damping < 0) {
+		return RID();
+	}
+	RID rid;
+	rid.id = next_id++;
+	SpringJoint joint;
+	joint.self = rid;
+	joint.space = a->space;
+	joint.a = a;
+	joint.b = b;
+	joint.anchor_a = p_anchor_a;
+	joint.anchor_b = p_anchor_b;
+	joint.rest_length = p_rest_length;
+	joint.stiffness = p_stiffness;
+	joint.damping = p_damping;
+	spring_joints.emplace(rid.id, joint);
+	return rid;
+}
+
+RID PhysicsServer2D::pin_joint_create(RID p_body_a, RID p_body_b, const Vector2 &p_anchor_a, const Vector2 &p_anchor_b) {
+	Body *a = _get_body(p_body_a);
+	Body *b = _get_body(p_body_b);
+	if (!a || !b || a == b || !a->space || a->space != b->space || !std::isfinite(p_anchor_a.x) ||
+			!std::isfinite(p_anchor_a.y) || !std::isfinite(p_anchor_b.x) || !std::isfinite(p_anchor_b.y)) return RID();
+	PinJoint joint;
+	joint.self.id = next_id++;
+	joint.space = a->space;
+	joint.a = a;
+	joint.b = b;
+	joint.anchor_a = p_anchor_a;
+	joint.anchor_b = p_anchor_b;
+	pin_joints[joint.self.id] = joint;
+	return joint.self;
+}
+
+RID PhysicsServer2D::slider_joint_create(RID p_body_a, RID p_body_b, const Vector2 &p_anchor_a, const Vector2 &p_anchor_b, const Vector2 &p_axis_a) {
+	Body *a = _get_body(p_body_a), *b = _get_body(p_body_b);
+	if (!a || !b || a == b || !a->space || a->space != b->space || !std::isfinite(p_anchor_a.x) || !std::isfinite(p_anchor_a.y) ||
+			!std::isfinite(p_anchor_b.x) || !std::isfinite(p_anchor_b.y) || !std::isfinite(p_axis_a.x) || !std::isfinite(p_axis_a.y) || p_axis_a.length_squared() <= CMP_EPSILON) return RID();
+	SliderJoint joint;
+	joint.self.id = next_id++;
+	joint.space = a->space;
+	joint.a = a;
+	joint.b = b;
+	joint.anchor_a = p_anchor_a;
+	joint.anchor_b = p_anchor_b;
+	joint.axis_a = p_axis_a.normalized();
+	joint.relative_angle = b->xform.get_rotation() - a->xform.get_rotation();
+	slider_joints[joint.self.id] = joint;
+	return joint.self;
 }
 
 bool PhysicsServer2D::_body_find_deepest(Body *p_body, Manifold &r_manifold, Body *&r_other) const {
@@ -1174,6 +1334,18 @@ void PhysicsServer2D::free_rid(RID p_rid) {
 	auto space_it = spaces.find(p_rid.id);
 	if (space_it != spaces.end()) {
 		Space *space = space_it->second;
+		for (auto it = spring_joints.begin(); it != spring_joints.end();) {
+			if (it->second.space == space) it = spring_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = pin_joints.begin(); it != pin_joints.end();) {
+			if (it->second.space == space) it = pin_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = slider_joints.begin(); it != slider_joints.end();) {
+			if (it->second.space == space) it = slider_joints.erase(it);
+			else ++it;
+		}
 		for (Body *body : space->bodies) {
 			body->space = nullptr;
 		}
@@ -1186,6 +1358,18 @@ void PhysicsServer2D::free_rid(RID p_rid) {
 	}
 	auto obj_it = objects.find(p_rid.id);
 	if (obj_it != objects.end()) {
+		for (auto it = spring_joints.begin(); it != spring_joints.end();) {
+			if (it->second.a == obj_it->second || it->second.b == obj_it->second) it = spring_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = pin_joints.begin(); it != pin_joints.end();) {
+			if (it->second.a == obj_it->second || it->second.b == obj_it->second) it = pin_joints.erase(it);
+			else ++it;
+		}
+		for (auto it = slider_joints.begin(); it != slider_joints.end();) {
+			if (it->second.a == obj_it->second || it->second.b == obj_it->second) it = slider_joints.erase(it);
+			else ++it;
+		}
 		_remove_from_space(obj_it->second);
 		delete obj_it->second;
 		objects.erase(obj_it);

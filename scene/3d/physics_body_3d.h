@@ -158,6 +158,7 @@ class RigidBody3D : public PhysicsBody3D {
 	real_t linear_damp = 0.0f;
 	real_t angular_damp = 0.0f;
 	bool lock_rotation = false;
+	bool continuous_collision_detection = false;
 	bool freeze = false;
 	bool can_sleep = true;
 	bool contact_monitor = false;
@@ -184,6 +185,8 @@ public:
 	real_t get_angular_damp() const { return angular_damp; }
 	void set_lock_rotation(bool p_lock);
 	bool is_lock_rotation_enabled() const { return lock_rotation; }
+	void set_continuous_collision_detection_enabled(bool p_enabled);
+	bool is_continuous_collision_detection_enabled() const { return continuous_collision_detection; }
 	void set_freeze(bool p_freeze);
 	bool is_freeze_enabled() const { return freeze; }
 	void set_can_sleep(bool p_enabled);

@@ -66,6 +66,7 @@ public:
 	void clear();
 	bool has(const Variant &p_key) const;
 	Variant &operator[](const Variant &p_key);
+	const Variant &operator[](const Variant &p_key) const;
 	Variant get(const Variant &p_key, const Variant &p_default) const;
 	void erase(const Variant &p_key);
 	Array keys() const;

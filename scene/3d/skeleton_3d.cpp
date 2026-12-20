@@ -260,6 +260,42 @@ void Skeleton3D::play(const String &p_name) {
 	set_process_internal(true);
 }
 
+void Skeleton3D::apply_blend(const std::vector<std::pair<String, real_t>> &p_clips, real_t p_normalized_time) {
+	if (!std::isfinite(p_normalized_time) || bones.empty()) return;
+	std::vector<BlendPose> blended(bones.size());
+	std::vector<double> total_weight(bones.size(), 0.0);
+	const double normalized_time = std::clamp((double)p_normalized_time, 0.0, 1.0);
+	bool any_clip = false;
+	for (const auto &entry : p_clips) {
+		const double weight = std::isfinite(entry.second) ? std::max(0.0, (double)entry.second) : 0.0;
+		const GLTFData::Clip *clip = _find_clip(entry.first);
+		if (!clip || weight <= 0.0) continue;
+		any_clip = true;
+		reset_bone_poses();
+		_apply_clip(*clip, normalized_time * clip->length);
+		for (size_t i = 0; i < bones.size(); ++i) {
+			const BlendPose sample{ bones[i].position, bones[i].scale, bones[i].rotation };
+			if (total_weight[i] == 0.0) {
+				blended[i] = sample;
+				total_weight[i] = weight;
+			} else {
+				const real_t factor = (real_t)(weight / (total_weight[i] + weight));
+				blended[i].position = blended[i].position.lerp(sample.position, factor);
+				blended[i].scale = blended[i].scale.lerp(sample.scale, factor);
+				blended[i].rotation = blended[i].rotation.slerp(sample.rotation, factor).normalized();
+				total_weight[i] += weight;
+			}
+		}
+	}
+	if (!any_clip) return;
+	for (size_t i = 0; i < bones.size(); ++i) {
+		bones[i].position = blended[i].position;
+		bones[i].scale = blended[i].scale;
+		bones[i].rotation = blended[i].rotation;
+	}
+	_mark_dirty();
+}
+
 void Skeleton3D::stop() {
 	playing = false;
 	set_process_internal(false);

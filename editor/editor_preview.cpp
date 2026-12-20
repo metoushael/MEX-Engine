@@ -432,7 +432,7 @@ void EditorNode::_render_previews() {
 			}
 			mesh = Ref<Mesh>(Object::cast_to<Mesh>(preview_sphere.ptr()));
 		}
-		if (mesh.is_valid() && live.size > 0) {
+		if (mesh.is_valid() && live.size > 0 && (preview_frame & 1) == 0) {
 			if (!live.viewport.is_valid()) {
 				live.viewport = rs3d->viewport_create(live.size, live.size);
 			} else if ((int)rs3d->viewport_get_size(live.viewport).x != live.size) {

@@ -470,6 +470,11 @@ void RigidBody3D::set_lock_rotation(bool p_lock) {
 	PS->body_set_lock_rotation(get_rid(), lock_rotation);
 }
 
+void RigidBody3D::set_continuous_collision_detection_enabled(bool p_enabled) {
+	continuous_collision_detection = p_enabled;
+	PS->body_set_continuous_collision_detection(get_rid(), p_enabled);
+}
+
 void RigidBody3D::set_freeze(bool p_freeze) {
 	freeze = p_freeze;
 	_update_mode();
@@ -571,6 +576,8 @@ void RigidBody3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_angular_damp"), &RigidBody3D::get_angular_damp);
 	ClassDB::bind_method(D_METHOD("set_lock_rotation", "lock"), &RigidBody3D::set_lock_rotation);
 	ClassDB::bind_method(D_METHOD("is_lock_rotation_enabled"), &RigidBody3D::is_lock_rotation_enabled);
+	ClassDB::bind_method(D_METHOD("set_continuous_collision_detection_enabled", "enabled"), &RigidBody3D::set_continuous_collision_detection_enabled);
+	ClassDB::bind_method(D_METHOD("is_continuous_collision_detection_enabled"), &RigidBody3D::is_continuous_collision_detection_enabled);
 	ClassDB::bind_method(D_METHOD("set_freeze", "freeze"), &RigidBody3D::set_freeze);
 	ClassDB::bind_method(D_METHOD("is_freeze_enabled"), &RigidBody3D::is_freeze_enabled);
 	ClassDB::bind_method(D_METHOD("set_can_sleep", "enabled"), &RigidBody3D::set_can_sleep);
@@ -596,6 +603,7 @@ void RigidBody3D::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "linear_damp", PROPERTY_HINT_RANGE, "0,100,0.01"), "set_linear_damp", "get_linear_damp");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "angular_damp", PROPERTY_HINT_RANGE, "0,100,0.01"), "set_angular_damp", "get_angular_damp");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "lock_rotation"), "set_lock_rotation", "is_lock_rotation_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "continuous_collision_detection"), "set_continuous_collision_detection_enabled", "is_continuous_collision_detection_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "freeze"), "set_freeze", "is_freeze_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "can_sleep"), "set_can_sleep", "is_able_to_sleep");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "contact_monitor"), "set_contact_monitor", "is_contact_monitor_enabled");

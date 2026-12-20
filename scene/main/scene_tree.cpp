@@ -48,6 +48,9 @@ SceneTree::SceneTree(bool p_edit_mode) {
 }
 
 SceneTree::~SceneTree() {
+	// Stop CPU work before tearing down nodes that asynchronous callbacks may target.
+	job_scheduler.shutdown();
+	job_scheduler.drain_main_thread_completions();
 	if (root) {
 		root->_propagate_exit_tree();
 		memdelete(root);
@@ -152,6 +155,8 @@ void SceneTree::physics_process(double p_delta) {
 void SceneTree::process(double p_delta) {
 	process_time = p_delta;
 	const uint64_t process_start = OS::get_singleton()->get_ticks_usec();
+	// Apply worker results on the SceneTree's owning (main) thread before node callbacks.
+	job_scheduler.drain_main_thread_completions();
 	// Langue changée : les textes affichés se mettent à jour.
 	if (TranslationServer *translations = TranslationServer::get_singleton()) {
 		if (translations->get_generation() != translation_generation) {

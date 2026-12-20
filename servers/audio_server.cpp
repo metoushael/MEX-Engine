@@ -110,6 +110,19 @@ void AudioServer::_mix(float *p_out, size_t p_frames) {
 			voice.position += step;
 		}
 	}
+	// Solo : conserve le bus isolé et toute sa chaîne de routage jusqu'à Master.
+	bool has_solo = false;
+	std::vector<uint8_t> solo_audible(buses.size(), 0);
+	for (size_t i = 1; i < buses.size(); ++i) {
+		if (!buses[i].solo) continue;
+		has_solo = true;
+		int route = (int)i;
+		while (route >= 0 && !solo_audible[(size_t)route]) {
+			solo_audible[(size_t)route] = 1;
+			if (route == 0) break;
+			route = buses[(size_t)route].send;
+		}
+	}
 	// --- Bus, du dernier au premier : effets, volume, puis envoi vers le bus de destination ---
 	for (int b = (int)buses.size() - 1; b >= 0; b--) {
 		Bus &bus = buses[(size_t)b];
@@ -120,7 +133,8 @@ void AudioServer::_mix(float *p_out, size_t p_frames) {
 				}
 			}
 		}
-		const float gain = bus.mute ? 0.0f : _db_to_linear(bus.volume_db) * (b == 0 ? master_volume : 1.0f);
+		const bool muted_by_solo = has_solo && !solo_audible[(size_t)b];
+		const float gain = (bus.mute || muted_by_solo) ? 0.0f : _db_to_linear(bus.volume_db) * (b == 0 ? master_volume : 1.0f);
 		float peak = 0.0f;
 		for (size_t i = 0; i < count; i++) {
 			bus.buffer[i] *= gain;
@@ -254,6 +268,16 @@ bool AudioServer::is_bus_mute(int p_bus) const {
 	return buses[(size_t)p_bus].mute;
 }
 
+void AudioServer::set_bus_solo(int p_bus, bool p_solo) {
+	ERR_FAIL_INDEX(p_bus, buses.size());
+	buses[(size_t)p_bus].solo = p_solo;
+}
+
+bool AudioServer::is_bus_solo(int p_bus) const {
+	ERR_FAIL_INDEX_V(p_bus, buses.size(), false);
+	return buses[(size_t)p_bus].solo;
+}
+
 void AudioServer::set_bus_bypass_effects(int p_bus, bool p_bypass) {
 	ERR_FAIL_INDEX(p_bus, buses.size());
 	buses[(size_t)p_bus].bypass = p_bypass;
@@ -335,6 +359,8 @@ void AudioServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_bus_volume_db", "bus"), &AudioServer::get_bus_volume_db);
 	ClassDB::bind_method(D_METHOD("set_bus_mute", "bus", "mute"), &AudioServer::set_bus_mute);
 	ClassDB::bind_method(D_METHOD("is_bus_mute", "bus"), &AudioServer::is_bus_mute);
+	ClassDB::bind_method(D_METHOD("set_bus_solo", "bus", "solo"), &AudioServer::set_bus_solo);
+	ClassDB::bind_method(D_METHOD("is_bus_solo", "bus"), &AudioServer::is_bus_solo);
 	ClassDB::bind_method(D_METHOD("set_bus_bypass_effects", "bus", "bypass"), &AudioServer::set_bus_bypass_effects);
 	ClassDB::bind_method(D_METHOD("is_bus_bypassing_effects", "bus"), &AudioServer::is_bus_bypassing_effects);
 	ClassDB::bind_method(D_METHOD("set_bus_send", "bus", "send"), &AudioServer::set_bus_send);
