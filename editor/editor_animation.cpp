@@ -4,7 +4,9 @@
 
 #include "core/string/ustring.h"
 #include "scene/2d/animated_sprite_2d.h"
+#include "scene/3d/skeleton_3d.h"
 #include "scene/animation/animation_player.h"
+#include "scene/animation/animation_tree.h"
 #include "scene/main/node.h"
 
 #include "editor_ui.h"
@@ -93,6 +95,27 @@ void EditorNode::_anim_end_preview() {
 	if (AnimatedSprite2D *sprite = Object::cast_to<AnimatedSprite2D>(ObjectDB::get_instance(anim_target_id))) {
 		sprite->pause();
 	}
+	if (Skeleton3D *skeleton = Object::cast_to<Skeleton3D>(ObjectDB::get_instance(anim_target_id))) {
+		skeleton->stop();
+		if (anim_skeleton_backup_valid) {
+			const int count = std::min(skeleton->get_bone_count(), (int)anim_skeleton_pose_backup.size());
+			for (int bone = 0; bone < count; ++bone) {
+				const SkeletonAnimPoseBackup &pose = anim_skeleton_pose_backup[(size_t)bone];
+				skeleton->set_bone_pose_position(bone, pose.position);
+				skeleton->set_bone_pose_quaternion(bone, pose.rotation);
+				skeleton->set_bone_pose_scale(bone, pose.scale);
+			}
+			if (anim_skeleton_previous_playing && !anim_skeleton_previous_clip.empty()) {
+				skeleton->play(anim_skeleton_previous_clip);
+				skeleton->seek(anim_skeleton_previous_time);
+			}
+		}
+	}
+	anim_skeleton_pose_backup.clear();
+	anim_skeleton_backup_valid = false;
+	anim_skeleton_previous_clip.clear();
+	anim_skeleton_previous_time = 0.0;
+	anim_skeleton_previous_playing = false;
 	// Restaure dans l'ordre inverse (la première valeur mise de côté est la bonne).
 	for (auto it = anim_backup.rbegin(); it != anim_backup.rend(); ++it) {
 		if (Object *object = ObjectDB::get_instance(it->id)) {
@@ -131,7 +154,8 @@ void EditorNode::_draw_animation_dock() {
 	// (pour pouvoir le déplacer puis poser une clé).
 	Node *selected = _get_selected();
 	if (selected && selected->get_instance_id() != anim_target_id &&
-			(Object::cast_to<AnimationPlayer>(selected) || Object::cast_to<AnimatedSprite2D>(selected))) {
+			(Object::cast_to<AnimationPlayer>(selected) || Object::cast_to<AnimationTree>(selected) ||
+			 Object::cast_to<AnimatedSprite2D>(selected) || Object::cast_to<Skeleton3D>(selected))) {
 		_anim_end_preview();
 		anim_target_id = selected->get_instance_id();
 		anim_target_path = scene_root ? scene_root->get_path_to(selected) : String();
@@ -147,7 +171,8 @@ void EditorNode::_draw_animation_dock() {
 	if (!target && scene_root && !anim_target_path.empty()) {
 		// Après une annulation, la scène est reconstruite : on retrouve la cible par son chemin.
 		Node *found = anim_target_path == "." ? scene_root : scene_root->get_node_or_null(anim_target_path);
-		if (found && (Object::cast_to<AnimationPlayer>(found) || Object::cast_to<AnimatedSprite2D>(found))) {
+		if (found && (Object::cast_to<AnimationPlayer>(found) || Object::cast_to<AnimationTree>(found) ||
+				Object::cast_to<AnimatedSprite2D>(found) || Object::cast_to<Skeleton3D>(found))) {
 			target = found;
 			anim_target_id = found->get_instance_id();
 		} else {
@@ -165,7 +190,7 @@ void EditorNode::_draw_animation_dock() {
 		return;
 	}
 	if (!target) {
-		EditorUI::hint("Sélectionnez un AnimationPlayer ou un AnimatedSprite2D pour modifier ses animations.");
+		EditorUI::hint("Sélectionnez un AnimatedSprite2D, un AnimationPlayer, un AnimationTree ou un Skeleton3D.");
 		ImGui::End();
 		return;
 	}
@@ -175,9 +200,107 @@ void EditorNode::_draw_animation_dock() {
 		_draw_animated_sprite_editor(sprite);
 	} else if (AnimationPlayer *player = Object::cast_to<AnimationPlayer>(target)) {
 		_draw_animation_player_editor(player);
+	} else if (AnimationTree *tree = Object::cast_to<AnimationTree>(target)) {
+		_draw_animation_tree_editor(tree);
+	} else if (Skeleton3D *skeleton = Object::cast_to<Skeleton3D>(target)) {
+		_draw_skeleton_animation_editor(skeleton);
 	}
 	ImGui::EndDisabled();
 	ImGui::End();
+}
+
+// ---------------------------------------------------------------------------
+// Skeleton3D : prévisualisation des clips importés avec le modèle réellement rendu
+// dans le viewport 3D. Les poses d'origine sont sauvegardées et restaurées à la fin.
+// ---------------------------------------------------------------------------
+void EditorNode::_draw_skeleton_animation_editor(Skeleton3D *p_skeleton) {
+	const Array clips = p_skeleton->get_animation_list();
+	ImGui::Text("APERÇU 3D  ·  %s", p_skeleton->get_name().c_str());
+	ImGui::TextDisabled("Source : %s  ·  %d os  ·  %d clip(s)", p_skeleton->get_source().c_str(), p_skeleton->get_bone_count(), (int)clips.size());
+	ImGui::Separator();
+	if (clips.is_empty()) {
+		EditorUI::hint("Aucun clip trouvé. Importez un modèle .glb/.gltf contenant un squelette et des animations, puis sélectionnez son Skeleton3D.");
+	} else {
+		if (!p_skeleton->has_animation(anim_current)) {
+			anim_current = clips[0].as_string();
+			anim_time = 0.0;
+		}
+		ImGui::SetNextItemWidth(ES(230));
+		if (ImGui::BeginCombo("Clip", anim_current.c_str())) {
+			for (const Variant &clip_value : clips.vec()) {
+				const String clip = clip_value.as_string();
+				if (ImGui::Selectable(clip.c_str(), clip == anim_current)) {
+					_anim_end_preview();
+					anim_current = clip;
+					anim_time = 0.0;
+				}
+			}
+			ImGui::EndCombo();
+		}
+		const double length = p_skeleton->get_animation_length(anim_current);
+		auto capture_pose = [&]() {
+			if (anim_skeleton_backup_valid) return;
+			anim_skeleton_pose_backup.clear();
+			anim_skeleton_pose_backup.reserve((size_t)p_skeleton->get_bone_count());
+			for (int bone = 0; bone < p_skeleton->get_bone_count(); ++bone) {
+				anim_skeleton_pose_backup.push_back({p_skeleton->get_bone_pose_position(bone), p_skeleton->get_bone_pose_quaternion(bone), p_skeleton->get_bone_pose_scale(bone)});
+			}
+			anim_skeleton_previous_clip = p_skeleton->get_current_animation();
+			anim_skeleton_previous_time = p_skeleton->get_current_animation_position();
+			anim_skeleton_previous_playing = p_skeleton->is_playing();
+			anim_skeleton_backup_valid = true;
+		};
+		if (ImGui::Button(p_skeleton->is_playing() ? "Pause" : "Play", ImVec2(ES(76), 0))) {
+			if (p_skeleton->is_playing()) {
+				p_skeleton->stop();
+			} else if (!anim_current.empty()) {
+				capture_pose();
+				p_skeleton->set_blend_time(0.0f);
+				p_skeleton->play(anim_current);
+			}
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Replay", ImVec2(76, 0)) && !anim_current.empty()) {
+			capture_pose();
+			p_skeleton->set_blend_time(0.0f);
+			p_skeleton->play(anim_current);
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Restaurer")) _anim_end_preview();
+		float speed = (float)p_skeleton->get_speed_scale();
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(ES(130));
+		if (ImGui::DragFloat("Vitesse", &speed, 0.01f, 0.05f, 3.0f, "%.2fx")) p_skeleton->set_speed_scale(Math::clamp(speed, 0.05f, 3.0f));
+		float position = (float)p_skeleton->get_current_animation_position();
+		if (p_skeleton->get_current_animation() == anim_current) position = (float)p_skeleton->get_current_animation_position();
+		else position = (float)anim_time;
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::SliderFloat("Temps", &position, 0.0f, (float)std::max(0.01, length), "%.2f s")) {
+			capture_pose();
+			p_skeleton->stop();
+			p_skeleton->play(anim_current);
+			p_skeleton->seek(position);
+			anim_time = position;
+		}
+		if (p_skeleton->is_playing()) anim_time = p_skeleton->get_current_animation_position();
+		ImGui::TextDisabled("Le modèle et son squelette sont affichés dans le viewport 3D. Les modifications de pose de l'aperçu sont restaurées avec Restaurer.");
+	}
+	if (ImGui::CollapsingHeader("Hiérarchie du squelette", ImGuiTreeNodeFlags_DefaultOpen)) {
+		if (ImGui::BeginTable("##skeleton_bones", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY, ImVec2(0, ES(190)))) {
+			ImGui::TableSetupColumn("Index", ImGuiTableColumnFlags_WidthFixed, ES(55));
+			ImGui::TableSetupColumn("Os", ImGuiTableColumnFlags_WidthStretch);
+			ImGui::TableSetupColumn("Parent", ImGuiTableColumnFlags_WidthStretch);
+			ImGui::TableHeadersRow();
+			for (int bone = 0; bone < p_skeleton->get_bone_count(); ++bone) {
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn(); ImGui::Text("%d", bone);
+				ImGui::TableNextColumn(); ImGui::TextUnformatted(p_skeleton->get_bone_name(bone).c_str());
+				ImGui::TableNextColumn(); const int parent = p_skeleton->get_bone_parent(bone);
+					ImGui::TextUnformatted(parent >= 0 ? p_skeleton->get_bone_name(parent).c_str() : "—");
+			}
+			ImGui::EndTable();
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -342,6 +465,258 @@ void EditorNode::_draw_animated_sprite_editor(AnimatedSprite2D *p_sprite) {
 // ---------------------------------------------------------------------------
 // AnimationPlayer
 // ---------------------------------------------------------------------------
+void EditorNode::_draw_animation_tree_editor(AnimationTree *p_tree) {
+	const auto &machine = p_tree->get_state_machine();
+	const auto &states = machine.state_names();
+	const auto &transitions = machine.transition_list();
+	ImGui::Text("Graphe d'états  ·  %d état(s)  ·  %d transition(s)", (int)states.size(), (int)transitions.size());
+	ImGui::Text("État actif : %s", machine.current_state().empty() ? "(aucun)" : machine.current_state().c_str());
+	if (ImGui::Button("+ État")) {
+		anim_tree_new_state = "state";
+		ImGui::OpenPopup("##animation_tree_new_state");
+	}
+	if (ImGui::BeginPopup("##animation_tree_new_state")) {
+		ImGui::SetNextItemWidth(ES(220));
+		ImGui::InputText("Nom", &anim_tree_new_state);
+		const String name = str_strip(anim_tree_new_state);
+		ImGui::BeginDisabled(name.empty() || machine.has_state(name));
+		if (ImGui::Button("Créer")) {
+			if (p_tree->add_state(name)) {
+				anim_tree_selected_state = name;
+				if (states.size() == 1) p_tree->set_initial_state(name);
+				_mark_modified();
+			}
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndDisabled();
+		ImGui::EndPopup();
+	}
+
+	ImGui::SeparatorText("Graphe des états");
+	if (ImGui::BeginChild("##animation_tree_graph", ImVec2(0, ES(250)), true)) {
+		ImDrawList *draw = ImGui::GetWindowDrawList();
+		const ImVec2 origin = ImGui::GetCursorScreenPos();
+		const float available_width = std::max(ES(170), ImGui::GetContentRegionAvail().x);
+		const float node_height = ES(54), gap_x = ES(18), gap_y = ES(28), outer = ES(12);
+		const int columns = std::max(1, (int)((available_width - outer * 2 + gap_x) / (ES(190) + gap_x)));
+		const float node_width = std::max(ES(120), (available_width - outer * 2 - gap_x * (columns - 1)) / columns);
+		const int rows = (int)((states.size() + (size_t)columns - 1) / (size_t)columns);
+		const float content_height = std::max(ES(90), outer * 2 + rows * (node_height + gap_y));
+		std::vector<ImVec2> centers(states.size());
+		for (size_t i = 0; i < states.size(); ++i) {
+			const float x = origin.x + outer + (float)(i % (size_t)columns) * (node_width + gap_x);
+			const float y = origin.y + outer + (float)(i / (size_t)columns) * (node_height + gap_y);
+			centers[i] = ImVec2(x + node_width * 0.5f, y + node_height * 0.5f);
+		}
+		for (const mex::AnimationTransition &transition : transitions) {
+			auto from = std::find(states.begin(), states.end(), transition.from);
+			auto to = std::find(states.begin(), states.end(), transition.to);
+			if (from == states.end() || to == states.end() || from == to) continue;
+			const ImVec2 a = centers[(size_t)(from - states.begin())], b = centers[(size_t)(to - states.begin())];
+			const float dx = b.x - a.x, dy = b.y - a.y, length = std::sqrt(dx * dx + dy * dy);
+			if (length <= 1.0f) continue;
+			const ImVec2 direction(dx / length, dy / length), normal(-direction.y, direction.x);
+			const ImVec2 start(a.x + direction.x * ES(55), a.y + direction.y * ES(28));
+			const ImVec2 end(b.x - direction.x * ES(55), b.y - direction.y * ES(28));
+			draw->AddLine(start, end, IM_COL32(130, 145, 170, 220), ES(2));
+			const ImVec2 tip(end.x - direction.x * ES(7), end.y - direction.y * ES(7));
+			draw->AddTriangleFilled(tip, ImVec2(tip.x - direction.x * ES(10) + normal.x * ES(5), tip.y - direction.y * ES(10) + normal.y * ES(5)),
+					ImVec2(tip.x - direction.x * ES(10) - normal.x * ES(5), tip.y - direction.y * ES(10) - normal.y * ES(5)), IM_COL32(180, 195, 215, 240));
+		}
+		for (size_t i = 0; i < states.size(); ++i) {
+			const std::string &state = states[i];
+			const ImVec2 center = centers[i];
+			const ImVec2 minimum(center.x - node_width * 0.5f, center.y - node_height * 0.5f);
+			const ImVec2 maximum(center.x + node_width * 0.5f, center.y + node_height * 0.5f);
+			ImGui::SetCursorScreenPos(minimum);
+			ImGui::PushID(state.c_str());
+			if (ImGui::InvisibleButton("##state_node", ImVec2(node_width, node_height))) anim_tree_selected_state = state;
+			if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+				anim_tree_link_from = state;
+			}
+			if (ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
+					!anim_tree_link_from.empty() && anim_tree_link_from != state) {
+				anim_tree_from = anim_tree_link_from;
+				anim_tree_to = state;
+				anim_tree_link_from.clear();
+			}
+			const bool selected = anim_tree_selected_state == state;
+			const bool running = machine.current_state() == state;
+			draw->AddRectFilled(minimum, maximum, running ? IM_COL32(45, 112, 94, 245) : IM_COL32(49, 61, 82, 245), ES(7));
+			draw->AddRect(minimum, maximum, selected ? IM_COL32(115, 190, 255, 255) : IM_COL32(110, 125, 150, 220), ES(7), 0, selected ? ES(2) : ES(1));
+			draw->AddText(ImVec2(minimum.x + ES(10), minimum.y + ES(8)), IM_COL32(240, 244, 250, 255), state.c_str());
+			if (machine.initial_state() == state) draw->AddText(ImVec2(minimum.x + ES(10), minimum.y + ES(30)), IM_COL32(160, 220, 190, 255), "Initial");
+			if (running) draw->AddCircleFilled(ImVec2(maximum.x - ES(12), minimum.y + ES(12)), ES(4), IM_COL32(110, 245, 175, 255));
+			ImGui::PopID();
+		}
+		ImGui::SetCursorScreenPos(origin);
+		ImGui::Dummy(ImVec2(available_width, content_height));
+	}
+	ImGui::EndChild();
+	if (!anim_tree_selected_state.empty() && machine.has_state(anim_tree_selected_state)) {
+		ImGui::Text("Sélection : %s", anim_tree_selected_state.c_str());
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Définir initial##graph")) {
+			p_tree->set_initial_state(anim_tree_selected_state);
+			_mark_modified();
+		}
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Supprimer##graph")) {
+			p_tree->remove_state(anim_tree_selected_state);
+			anim_tree_selected_state.clear();
+			_mark_modified();
+		}
+	}
+
+	ImGui::SeparatorText("Créer une transition");
+	ImGui::TextDisabled("Astuce : faites glisser un état vers un autre pour préparer une liaison, puis configurez son paramètre et son fondu ci-dessous.");
+	auto choose_state = [&states](const char *label, std::string &selected) {
+		if (!states.empty() && std::find(states.begin(), states.end(), selected) == states.end()) selected = states.front();
+		const char *preview = selected.empty() ? "(aucun état)" : selected.c_str();
+		if (ImGui::BeginCombo(label, preview)) {
+			for (const std::string &state : states) {
+				if (ImGui::Selectable(state.c_str(), state == selected)) selected = state;
+			}
+			ImGui::EndCombo();
+		}
+	};
+	choose_state("Depuis", anim_tree_from);
+	choose_state("Vers", anim_tree_to);
+	ImGui::SetNextItemWidth(ES(180));
+	ImGui::InputText("Paramètre", &anim_tree_parameter);
+	ImGui::SetNextItemWidth(ES(110));
+	ImGui::InputFloat("Seuil", &anim_tree_threshold, 0.05f, 0.25f, "%.2f");
+	ImGui::Checkbox("Déclencher si valeur ≥ seuil", &anim_tree_greater_equal);
+	ImGui::SetNextItemWidth(ES(110));
+	ImGui::InputFloat("Fondu (s)", &anim_tree_cross_fade, 0.05f, 0.25f, "%.2f");
+	ImGui::BeginDisabled(states.size() < 2 || anim_tree_from.empty() || anim_tree_to.empty() || anim_tree_from == anim_tree_to || str_strip(anim_tree_parameter).empty() || !std::isfinite(anim_tree_threshold) || !std::isfinite(anim_tree_cross_fade) || anim_tree_cross_fade < 0);
+	if (ImGui::Button("Relier les états")) {
+		if (p_tree->add_transition(anim_tree_from, anim_tree_to, str_strip(anim_tree_parameter), anim_tree_threshold, anim_tree_greater_equal, anim_tree_cross_fade)) _mark_modified();
+	}
+	ImGui::EndDisabled();
+
+	ImGui::SeparatorText("Transitions du graphe");
+	for (size_t i = 0; i < transitions.size(); ++i) {
+		const mex::AnimationTransition transition = transitions[i];
+		ImGui::PushID((int)i);
+		ImGui::BulletText("%s  →  %s   ·   %s %s %.2f   ·   fondu %.2f s",
+				transition.from.c_str(), transition.to.c_str(), transition.parameter.c_str(), transition.greater_equal ? ">=" : "<=",
+				transition.threshold, transition.cross_fade);
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Retirer")) {
+			p_tree->remove_transition(transition.from, transition.to, transition.parameter);
+			_mark_modified();
+			ImGui::PopID();
+			break; // the transition vector was modified
+		}
+		ImGui::PopID();
+	}
+
+	ImGui::SeparatorText("Blend spaces");
+	AnimationPlayer *player = Object::cast_to<AnimationPlayer>(p_tree->get_node_or_null(p_tree->get_animation_player_path()));
+	if (!player) {
+		EditorUI::hint("Reliez un AnimationPlayer pour choisir les clips des blend spaces.");
+		return;
+	}
+	const Dictionary animations = player->get_animations();
+	const Array animation_names = animations.keys();
+	auto choose_animation = [&](const char *label) {
+		if (!anim_tree_blend_animation.empty() && !animations.has(Variant(anim_tree_blend_animation))) anim_tree_blend_animation.clear();
+		if (anim_tree_blend_animation.empty() && !animation_names.is_empty()) anim_tree_blend_animation = animation_names[0].as_string();
+		const char *preview = anim_tree_blend_animation.empty() ? "(aucun clip)" : anim_tree_blend_animation.c_str();
+		if (ImGui::BeginCombo(label, preview)) {
+			for (const Variant &name_value : animation_names.vec()) {
+				const String name = name_value.as_string();
+				if (ImGui::Selectable(name.c_str(), name == anim_tree_blend_animation)) anim_tree_blend_animation = name;
+			}
+			ImGui::EndCombo();
+		}
+	};
+	bool use_1d = p_tree->is_blend_space_1d_active();
+	if (ImGui::Checkbox("Activer le blend space 1D", &use_1d)) {
+		p_tree->set_blend_space_1d_active(use_1d);
+		if (use_1d) p_tree->set_blend_space_2d_active(false);
+		_mark_modified();
+	}
+	ImGui::SameLine();
+	bool use_2d = p_tree->is_blend_space_2d_active();
+	if (ImGui::Checkbox("Activer le blend space 2D", &use_2d)) {
+		p_tree->set_blend_space_2d_active(use_2d);
+		if (use_2d) p_tree->set_blend_space_1d_active(false);
+		_mark_modified();
+	}
+	float play_position_1d = p_tree->get_blend_position_1d();
+	ImGui::SetNextItemWidth(ES(130));
+	if (ImGui::InputFloat("Position de lecture 1D", &play_position_1d, 0.05f, 0.25f, "%.2f")) {
+		if (std::isfinite(play_position_1d)) {
+			p_tree->set_blend_position_1d(play_position_1d);
+			_mark_modified();
+		}
+	}
+	Vector2 play_position_2d = p_tree->get_blend_position_2d();
+	ImGui::SetNextItemWidth(ES(130));
+	if (ImGui::InputFloat2("Position de lecture 2D", &play_position_2d.x, "%.2f")) {
+		if (std::isfinite(play_position_2d.x) && std::isfinite(play_position_2d.y)) {
+			p_tree->set_blend_position_2d(play_position_2d);
+			_mark_modified();
+		}
+	}
+	ImGui::TextUnformatted("Samples 1D");
+	const auto &samples_1d = p_tree->get_blend_space_1d().sample_list();
+	for (size_t i = 0; i < samples_1d.size(); ++i) {
+		const mex::BlendSample1D sample = samples_1d[i];
+		ImGui::PushID((int)(10000 + i));
+		ImGui::BulletText("%s  ·  %.2f", sample.animation.c_str(), sample.position);
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Retirer")) {
+			p_tree->remove_blend_space_sample_1d(sample.animation);
+			_mark_modified();
+			ImGui::PopID();
+			break;
+		}
+		ImGui::PopID();
+	}
+	ImGui::SetNextItemWidth(ES(110));
+	if (ImGui::InputFloat("Position du sample##blend1d", &anim_tree_blend_1d_position, 0.05f, 0.25f, "%.2f") && !std::isfinite(anim_tree_blend_1d_position)) anim_tree_blend_1d_position = 0.0f;
+	ImGui::SameLine();
+	choose_animation("Clip 1D##blend1d");
+	ImGui::SameLine();
+	ImGui::BeginDisabled(anim_tree_blend_animation.empty() || !std::isfinite(anim_tree_blend_1d_position));
+	if (ImGui::SmallButton("Ajouter 1D")) {
+		if (p_tree->add_blend_space_sample_1d(anim_tree_blend_1d_position, anim_tree_blend_animation)) _mark_modified();
+	}
+	ImGui::EndDisabled();
+
+	ImGui::TextUnformatted("Samples 2D");
+	const auto &samples_2d = p_tree->get_blend_space_2d().sample_list();
+	for (size_t i = 0; i < samples_2d.size(); ++i) {
+		const mex::BlendSample2D sample = samples_2d[i];
+		ImGui::PushID((int)(20000 + i));
+		ImGui::BulletText("%s  ·  (%.2f, %.2f)", sample.animation.c_str(), sample.x, sample.y);
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Retirer")) {
+			p_tree->remove_blend_space_sample_2d(sample.animation);
+			_mark_modified();
+			ImGui::PopID();
+			break;
+		}
+		ImGui::PopID();
+	}
+	ImGui::SetNextItemWidth(ES(130));
+	ImGui::InputFloat("X##blend2d", &anim_tree_blend_2d_x, 0.05f, 0.25f, "%.2f");
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(ES(130));
+	ImGui::InputFloat("Y##blend2d", &anim_tree_blend_2d_y, 0.05f, 0.25f, "%.2f");
+	ImGui::SameLine();
+	choose_animation("Clip 2D##blend2d");
+	ImGui::SameLine();
+	ImGui::BeginDisabled(anim_tree_blend_animation.empty() || !std::isfinite(anim_tree_blend_2d_x) || !std::isfinite(anim_tree_blend_2d_y));
+	if (ImGui::SmallButton("Ajouter 2D")) {
+		if (p_tree->add_blend_space_sample_2d(anim_tree_blend_2d_x, anim_tree_blend_2d_y, anim_tree_blend_animation)) _mark_modified();
+	}
+	ImGui::EndDisabled();
+}
+
 void EditorNode::_draw_animation_player_editor(AnimationPlayer *p_player) {
 	Node *base = p_player->get_parent();
 	Dictionary animations = p_player->get_animations();
@@ -541,6 +916,32 @@ void EditorNode::_draw_animation_player_editor(AnimationPlayer *p_player) {
 		}
 	}
 
+	// Les pistes d'événements appellent une méthode à la lecture de l'animation.
+	static String method_track_node = ".";
+	static String method_track_method;
+	static String method_track_argument;
+	ImGui::Separator();
+	ImGui::AlignTextToFramePadding();
+	ImGui::TextUnformatted("Événement de méthode");
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(ES(110));
+	ImGui::InputText("Nœud##method_track_node", &method_track_node);
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(ES(130));
+	ImGui::InputText("Méthode##method_track_method", &method_track_method);
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(ES(130));
+	ImGui::InputText("Argument texte##method_track_argument", &method_track_argument);
+	ImGui::SameLine();
+	ImGui::BeginDisabled(method_track_method.empty() || method_track_node.empty());
+	if (ImGui::Button("Ajouter événement")) {
+		Array arguments;
+		if (!method_track_argument.empty()) arguments.push_back(Variant(method_track_argument));
+		p_player->track_insert_method_key(anim_current, method_track_node + ":" + method_track_method, (real_t)anim_time, arguments);
+		_mark_modified();
+	}
+	ImGui::EndDisabled();
+
 	// --- Pistes et images clés -------------------------------------------------------------------
 	const float name_width = 250.0f;
 	const float row_height = ImGui::GetFrameHeight();
@@ -589,6 +990,8 @@ void EditorNode::_draw_animation_player_editor(AnimationPlayer *p_player) {
 	}
 
 	const Array tracks = p_player->get_track_list(anim_current);
+	const Dictionary method_tracks = p_player->get_animations().get(Variant(anim_current), Variant(Dictionary())).as_dictionary()
+			.get(Variant("method_tracks"), Variant(Dictionary())).as_dictionary();
 	if (tracks.is_empty()) {
 		EditorUI::hint("Aucune piste. Choisissez un nœud et une propriété ci-dessus, puis « Ajouter ».");
 	}
@@ -701,6 +1104,30 @@ void EditorNode::_draw_animation_player_editor(AnimationPlayer *p_player) {
 			draw_list->AddQuadFilled(ImVec2(x, y - 6), ImVec2(x + 6, y), ImVec2(x, y + 6), ImVec2(x - 6, y), color);
 		}
 		// Curseur de temps.
+		const float cursor_x = time_to_x(origin.x, anim_time);
+		draw_list->AddLine(ImVec2(cursor_x, origin.y - 2), ImVec2(cursor_x, origin.y + row_height), IM_COL32(255, 90, 90, 255), 1.5f);
+		ImGui::PopID();
+	}
+	for (const auto &entry : method_tracks.map()) {
+		const String track = entry.first.as_string();
+		const Array keys = entry.second.as_array();
+		ImGui::PushID(track.c_str());
+		ImGui::AlignTextToFramePadding();
+		ImGui::Text("Méthode : %s", track.c_str());
+		ImGui::SameLine(name_width + ImGui::GetStyle().ItemSpacing.x);
+		const ImVec2 origin = ImGui::GetCursorScreenPos();
+		ImGui::InvisibleButton("##method_strip", ImVec2(timeline_width, row_height));
+		if (ImGui::IsItemActive()) {
+			anim_time = x_to_time(origin.x, ImGui::GetIO().MousePos.x);
+			anim_playing = false;
+			apply = true;
+		}
+		draw_list->AddRectFilled(origin, ImVec2(origin.x + timeline_width, origin.y + row_height - 2), EditorUI::u32(palette.frame));
+		for (int i = 0; i + 1 < keys.size(); i += 2) {
+			const float x = time_to_x(origin.x, keys[i].as_float());
+			const float y = origin.y + (row_height - 2) * 0.5f;
+			draw_list->AddCircleFilled(ImVec2(x, y), 5.0f, EditorUI::u32(palette.warning));
+		}
 		const float cursor_x = time_to_x(origin.x, anim_time);
 		draw_list->AddLine(ImVec2(cursor_x, origin.y - 2), ImVec2(cursor_x, origin.y + row_height), IM_COL32(255, 90, 90, 255), 1.5f);
 		ImGui::PopID();

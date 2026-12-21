@@ -3,8 +3,21 @@
 // en « mode édition » où les scripts ne s'exécutent pas (instances fantômes).
 #pragma once
 
+#include "editor/terrain/editor_terrain.h"
+#include "editor/navigation/editor_navigation.h"
+#include "editor/physics/editor_physics.h"
+
 #include "core/object/object.h"
+#include "core/math/quaternion.h"
 #include "editor/editor_export.h"
+#include "editor/import/editor_import_dock.h"
+#include "editor/audio/editor_audio_mixer.h"
+#include "editor/material/editor_material.h"
+#include "editor/debugger/editor_debugger.h"
+#include "editor/debugger/editor_breakpoints.h"
+#include "editor/profiler/editor_profiler.h"
+#include "editor/profiler/editor_memory_profiler.h"
+#include "editor/plugins/editor_plugin_manager.h"
 #include "core/os/process.h"
 #include "main/game_runner.h"
 #include "modules/pont/pont.h"
@@ -26,6 +39,7 @@ class SceneTree;
 class TileMap;
 class AnimatedSprite2D;
 class AnimationPlayer;
+class AnimationTree;
 struct ImFont;
 struct ImDrawList;
 struct ImVec2;
@@ -79,6 +93,33 @@ private:
 		Color node_2d, node_3d, node_gui, node_layer, node_other;
 		Color folder, file_scene, file_script, file_image, file_audio, file_mesh, file_other;
 	} palette;
+
+	// Espaces de travail spécialisés de l'éditeur (import, audio, animation, matériaux,
+	// débogage, profilage et extensions). Leur état reste attaché à la session de l'éditeur.
+	mex::editor::ImportDockState import_dock_state;
+	mex::editor::AudioMixerState audio_mixer_state;
+	mex::editor::TerrainEditorState terrain_editor_state;
+	mex::editor::NavigationEditorState navigation_editor_state;
+	mex::editor::PhysicsEditorState physics_editor_state;
+	mex::editor::MaterialEditorState material_editor_state;
+	mex::editor::DebuggerState debugger_state;
+	mex::editor::BreakpointsState breakpoints_state;
+	mex::editor::ProfilerEditorState profiler_editor_state;
+	mex::editor::MemoryProfilerState memory_profiler_state;
+	mex::editor::PluginManagerState plugin_manager_state;
+	// Les outils spécialisés restent masqués au démarrage. L'utilisateur les ouvre
+	// explicitement depuis Affichage > Panneaux spécialisés.
+	bool show_import_dock = false;
+	bool show_audio_mixer = false;
+	bool show_terrain_editor = false;
+	bool show_navigation_editor = false;
+	bool show_physics_editor = false;
+	bool show_material_editor = false;
+	bool show_debugger = false;
+	bool show_breakpoints = false;
+	bool show_cpu_profiler = false;
+	bool show_memory_profiler = false;
+	bool show_plugin_manager = false;
 	std::string pref_theme = "MEX Nuit";
 	Color pref_custom_base = Color(0.13f, 0.15f, 0.20f, 1.0f);
 	Color pref_accent = Color(1.0f, 0.478f, 0.0f, 1.0f);
@@ -233,7 +274,6 @@ private:
 		int width = 0, height = 0;
 		bool favorite = false;
 		bool missing = false; // le dossier ou project.mex n'existe plus
-		bool demo = false; // projet livré avec le moteur : page « Projets démo » distincte
 		int64_t last_opened = 0; // secondes depuis 1970 ; 0 : jamais ouvert ici
 		Ref<Texture2D> icon;
 		bool icon_loaded = false;
@@ -257,8 +297,6 @@ private:
 	} dir_browser;
 	std::vector<ProjectEntry> pm_projects;
 	std::vector<String> pm_removed; // projets retirés de la liste : ne pas les rajouter au scan
-	int pm_view = 0; // 0 : Mes projets, 1 : Projets démo
-	int pm_layout = 0; // 0 : liste, 1 : grille — choix de la disposition des dossiers
 	String pm_selected; // chemin du projet sélectionné
 	std::string pm_filter;
 	int pm_sort = 0; // 0 : dernière ouverture, 1 : nom, 2 : chemin
@@ -272,18 +310,15 @@ private:
 	bool pm_scanned = false;
 	bool pm_play_after_open = false;
 	void _draw_project_manager();
-	void _draw_project_folder(ProjectEntry &p_project, const ImVec2 &p_size, bool p_grid);
-	void _pm_draw_brand_header(ImDrawList *p_bg, const ImVec2 &p_logo_pos, float p_logo_size, float p_header_h);
-	void _pm_open_project(const String &p_path, bool p_run = false);
-	void _pm_remove_project(const String &p_path);
+	void _draw_project_row(ProjectEntry &p_project, float p_width);
 	void _draw_project_dialogs();
 	void _draw_dir_browser();
 	void _browse_dir(const String &p_title, const String &p_start, std::function<void(const String &)> p_callback);
 	void _pm_load_list();
 	void _pm_save_list();
-	ProjectEntry *_pm_add(const String &p_path, bool p_force = true, bool p_demo = false);
+	ProjectEntry *_pm_add(const String &p_path, bool p_force = true);
 	void _pm_refresh(ProjectEntry &p_project);
-	int _pm_scan(const String &p_dir, int p_depth, bool p_demo = false);
+	int _pm_scan(const String &p_dir, int p_depth);
 	ProjectEntry *_pm_find(const String &p_path);
 	bool _create_project(const String &p_dir, const String &p_name, int p_template);
 	void _close_project();
@@ -645,7 +680,6 @@ private:
 	bool tile_has_last_cell = false;
 	bool focus_viewport = false;
 	bool view_autofit = true; // recadre pendant que la disposition des docks se stabilise
-	bool view_fit_mode = true; // garde la scène cadrée lors d'un redimensionnement tant que l'utilisateur ne zoome/panoramique pas
 	int view_autofit_frames = 6;
 	bool viewport_visible = false; // le dock est affiché : la vue doit être rendue
 	Vector2 viewport_mouse_world;
@@ -750,7 +784,17 @@ private:
 		String property;
 		Variant value;
 	};
-	ObjectID anim_target_id = 0; // AnimationPlayer ou AnimatedSprite2D affiché
+	ObjectID anim_target_id = 0; // Cible 2D ou 3D affichée dans le dock Animation
+	struct SkeletonAnimPoseBackup {
+		Vector3 position;
+		Quaternion rotation;
+		Vector3 scale;
+	};
+	std::vector<SkeletonAnimPoseBackup> anim_skeleton_pose_backup;
+	String anim_skeleton_previous_clip;
+	double anim_skeleton_previous_time = 0.0;
+	bool anim_skeleton_previous_playing = false;
+	bool anim_skeleton_backup_valid = false;
 	String anim_target_path;
 	String anim_current;
 	double anim_time = 0;
@@ -758,6 +802,19 @@ private:
 	bool anim_drag_key = false;
 	bool focus_animation = false;
 	std::string anim_new_name;
+	std::string anim_tree_new_state;
+	std::string anim_tree_from;
+	std::string anim_tree_to;
+	std::string anim_tree_parameter = "speed";
+	float anim_tree_threshold = 0.5f;
+	float anim_tree_cross_fade = 0.15f;
+	bool anim_tree_greater_equal = true;
+	String anim_tree_selected_state;
+	String anim_tree_link_from;
+	std::string anim_tree_blend_animation;
+	float anim_tree_blend_1d_position = 0.0f;
+	float anim_tree_blend_2d_x = 0.0f;
+	float anim_tree_blend_2d_y = 0.0f;
 	String anim_track_node = ".";
 	String anim_track_property;
 	String anim_selected_track;
@@ -768,6 +825,8 @@ private:
 	void _draw_animation_dock();
 	void _draw_animated_sprite_editor(AnimatedSprite2D *p_sprite);
 	void _draw_animation_player_editor(AnimationPlayer *p_player);
+	void _draw_animation_tree_editor(AnimationTree *p_tree);
+	void _draw_skeleton_animation_editor(Skeleton3D *p_skeleton);
 	void _anim_backup_property(Object *p_object, const String &p_property);
 	void _anim_swap_backup() const;
 	void _anim_preview_apply(AnimationPlayer *p_player);

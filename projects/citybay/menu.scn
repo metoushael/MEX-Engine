@@ -1,6 +1,50 @@
 [mex_scene format=1]
 
 [ext_resource type="MexScript" path="res://menu.mx" id="1"]
+[ext_resource type="ArrayMesh" path="res://ville/morceau_11.glb" id="2"]
+[ext_resource type="ArrayMesh" path="res://ville/morceau_12.glb" id="3"]
+[ext_resource type="ArrayMesh" path="res://ville/morceau_20.glb" id="4"]
+[ext_resource type="ArrayMesh" path="res://ville/morceau_loin.glb" id="5"]
+[ext_resource type="ArrayMesh" path="res://ville/morceau_32.glb" id="6"]
+[ext_resource type="PackedScene" path="res://monde.scn" id="7"]
 
 [node name="Menu" type="CanvasLayer"]
 script = ExtResource("1")
+
+[node name="Node" type="Node" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Node"]
+
+[node name="Morceau 11" type="MeshInstance3D" parent="Node/WorldEnvironment"]
+position = Vector3(10.194, 0.09, -6.054)
+mesh = ExtResource("2")
+
+[node name="Morceau 12" type="MeshInstance3D" parent="Node/WorldEnvironment"]
+position = Vector3(7.567, 0, -8.472)
+mesh = ExtResource("3")
+
+[node name="Morceau 20" type="MeshInstance3D" parent="Node/WorldEnvironment"]
+mesh = ExtResource("4")
+
+[node name="Morceau 2" type="MeshInstance3D" parent="Node/WorldEnvironment"]
+position = Vector3(-3.028, 0.643, 97.665)
+mesh = ExtResource("4")
+
+[node name="Morceau Loin" type="MeshInstance3D" parent="Node/WorldEnvironment"]
+position = Vector3(152.749, 0, 101.027)
+mesh = ExtResource("5")
+
+[node name="Morceau 32" type="MeshInstance3D" parent="Node/WorldEnvironment"]
+position = Vector3(-105.734, 0, -6.965)
+mesh = ExtResource("6")
+
+[node name="Monde" parent="Node/WorldEnvironment" instance=ExtResource("7")]
+position = Vector3(-9.418, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Node/WorldEnvironment/Monde"]
+position = Vector3(0, 0, 183.56)
+current = true
+
+[node name="HingeJoint3D" type="HingeJoint3D" parent="."]
+anchor_a = Vector3(0.8, 0, 0)
+

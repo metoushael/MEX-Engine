@@ -2,7 +2,9 @@
 #include "editor_node.h"
 
 #include "core/config/project_settings.h"
+#include "core/io/builtin_importers.h"
 #include "core/io/file_access.h"
+#include "core/io/import_pipeline.h"
 #include "core/io/resource_loader.h"
 #include "core/string/ustring.h"
 #include "editor_i18n.h"
@@ -44,7 +46,7 @@ String _size_text(uint64_t p_bytes) {
 }
 
 String _generic(const fs::path &p_path) {
-	return p_path.generic_u8string();
+	return p_path.generic_string();
 }
 
 String _home_dir() {
@@ -186,6 +188,9 @@ std::vector<String> EditorNode::_import_files(const std::vector<String> &p_paths
 	const String dest_res = str_ends_with(p_dest_dir, "/") ? p_dest_dir : p_dest_dir + "/";
 	const fs::path dest_dir = fs::u8path(ps->globalize_path(dest_res));
 	const fs::path project_dir = fs::weakly_canonical(fs::u8path(ps->get_resource_path()), ec);
+	mex::io::ImportRegistry import_registry;
+	mex::io::register_builtin_importers(import_registry);
+	const mex::io::ImportPipeline import_pipeline(import_registry);
 	fs::create_directories(dest_dir, ec);
 	int failures = 0;
 	// Copie un fichier ; un fichier différent déjà présent sous ce nom n'est pas écrasé.
@@ -203,7 +208,17 @@ std::vector<String> EditorNode::_import_files(const std::vector<String> &p_paths
 		}
 		fs::create_directories(p_to_dir, ec);
 		ec.clear();
-		fs::copy_file(p_from, target, fs::copy_options::overwrite_existing, ec);
+		const auto importer = import_registry.find(p_from);
+		if (importer) {
+			const mex::io::ImportResult result = import_pipeline.run(p_from, target);
+			if (!result.success) {
+				failures++;
+				print_error("Import impossible : " + _generic(p_from) + " (" + result.error + ")");
+				return String();
+			}
+		} else {
+			fs::copy_file(p_from, target, fs::copy_options::overwrite_existing, ec);
+		}
 		if (ec) {
 			failures++;
 			print_error("Import impossible : " + _generic(p_from) + " (" + ec.message() + ")");

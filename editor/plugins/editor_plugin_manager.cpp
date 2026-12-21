@@ -1,0 +1,6 @@
+#include "editor/plugins/editor_plugin_manager.h"
+#include "imgui.h"
+namespace mex::editor {
+PluginManagerState::PluginManagerState():manager(std::make_unique<mex::plugin::PluginManager>()){}
+void draw_plugin_manager(PluginManagerState&s){if(!ImGui::Begin("Gestionnaire d'extensions###PluginManager")){ImGui::End();return;}ImGui::TextDisabled("MEX EXTENSIONS");ImGui::Separator();ImGui::InputTextWithHint("##plugin_path","Chemin vers le module / plugin",s.path,sizeof(s.path));ImGui::SameLine();if(ImGui::Button("Charger")&&s.path[0]){s.success=s.manager->load(s.path,&s.message);}if(!s.message.empty())ImGui::TextColored(s.success?ImVec4(.25f,.8f,.5f,1):ImVec4(1,.35f,.3f,1),"%s",s.message.c_str());ImGui::Separator();auto plugins=s.manager->loaded_plugins();ImGui::Text("Extensions chargées : %zu",plugins.size());if(plugins.empty())ImGui::TextDisabled("Aucune extension native chargée.");for(const auto&p:plugins){ImGui::PushID(p.name.c_str());ImGui::Text("%s",p.name.c_str());ImGui::SameLine();ImGui::TextDisabled("%s",p.path.c_str());ImGui::SameLine();if(ImGui::SmallButton("Décharger")){s.success=s.manager->unload(p.name,&s.message);}ImGui::PopID();}ImGui::Separator();ImGui::TextDisabled("Les modules doivent respecter l'API d'extension MEX et être compilés pour cette plateforme et cette architecture.");ImGui::End();}
+}

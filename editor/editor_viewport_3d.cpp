@@ -1071,15 +1071,29 @@ void EditorNode::_viewport_3d_overlay(const Vector2 &p_origin, const Size2 &p_si
 	}
 
 	// Légende.
-	const String view_name = _get_view_name_3d();
-	String status = (view_name.empty() ? String() : view_name + "  ·  ") + TR(cam3d_orthogonal ? "Orthogonale" : "Perspective") + "   " + TR("Clic droit : orbite   Maj + clic droit : déplacer   Molette : zoom");
-	// Souris sur le repère d'orientation : la légende dit ce que fera le clic.
-	const int compass_target = drag3d == DRAG3D_COMPASS ? (compass_dragged ? 6 : compass_pressed) : (drag3d == DRAG3D_NONE ? compass_hover : -1);
-	if (compass_target >= 0 && compass_target <= 6) {
-		// Sur une seule ligne : tools/extraire_textes.py y relève les textes à traduire.
-		static const char *const hints[7] = { "Clic : vue de droite (+X)", "Clic : vue de dessus (+Y)", "Clic : vue de face (+Z)", "Clic : vue de gauche (-X)", "Clic : vue de dessous (-Y)", "Clic : vue arrière (-Z)", "Repère d'orientation" };
-		status = TR(hints[compass_target]) + "   " + (compass_target == 6 ? TR("Glisser : tourner la vue   Clic sur un axe : vue alignée sur cet axe") : TR("Glisser : tourner la vue"));
-	}
+
+        // Légende.
+        const String view_name = _get_view_name_3d();
+        String status = (view_name.empty() ? String() : view_name + "  ·  ") + TR(cam3d_orthogonal ? "Orthogonale" : "Perspective") + "   " + TR("Clic droit : orbite   Maj + clic droit : déplacer   Molette : zoom");
+
+        // Souris sur le repère d'orientation : la légende dit ce que fera le clic.
+        const int compass_target = drag3d == DRAG3D_COMPASS ? (compass_dragged ? 6 : compass_pressed) : (drag3d == DRAG3D_NONE ? compass_hover : -1);
+        if (compass_target >= 0 && compass_target <= 6) {
+                // Sur une seule ligne : tools/extraire_textes.py y relève les textes à traduire.
+                static const char *const hints[7] = {
+                        "Clic : vue de droite (+X)",
+                        "Clic : vue de dessus (+Y)",
+                        "Clic : vue de face (+Z)",
+                        "Clic : vue de gauche (-X)",
+                        "Clic : vue de dessous (-Y)",
+                        "Clic : vue arrière (-Z)",
+                        "Repère d'orientation"
+                };
+                status = TR(hints[compass_target]) + "   " + (compass_target == 6
+                        ? TR("Glisser : tourner la vue   Clic sur un axe : vue alignée sur cet axe")
+                        : TR("Glisser : tourner la vue"));
+        }
+
 	// Ombre portée : la légende reste lisible sur un ciel clair.
 	const ImVec2 status_pos(p_origin.x + ES(8), p_origin.y + p_size.y - ES(22));
 	dl->AddText(ImVec2(status_pos.x + 1, status_pos.y + 1), IM_COL32(0, 0, 0, 150), status.c_str());

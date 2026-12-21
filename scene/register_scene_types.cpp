@@ -8,6 +8,7 @@
 #include "scene/2d/physics_body_2d.h"
 #include "scene/2d/ray_cast_2d.h"
 #include "scene/2d/cpu_particles_2d.h"
+#include "scene/2d/gpu_particles_2d.h"
 #include "scene/2d/light_2d.h"
 #include "scene/2d/sprite_2d.h"
 #include "scene/2d/touch_screen_button.h"
@@ -16,14 +17,27 @@
 #include "scene/3d/node_3d.h"
 #include "scene/3d/physics_body_3d.h"
 #include "scene/3d/visual_3d.h"
+#include "scene/3d/world_region_3d.h"
+#include "scene/3d/gpu_particles_3d.h"
+#include "scene/3d/particle_process_material.h"
+#include "scene/3d/terrain/terrain_3d.h"
+#include "scene/3d/terrain/terrain_data.h"
+#include "scene/3d/terrain/terrain_chunk.h"
+#include "servers/world/world_region.h"
+#include "servers/world/world_streamer.h"
 #include "scene/3d/audio_stream_player_3d.h"
 #include "scene/3d/skeleton_3d.h"
+#include "scene/3d/skeleton_ik_3d.h"
+#include "scene/3d/skeleton_retargeter_3d.h"
 #include "scene/audio/audio_stream_player.h"
 #include "scene/resources/gltf_loader.h"
 #include "scene/animation/animation_player.h"
+#include "scene/animation/animation_tree.h"
 #include "scene/gui/button.h"
 #include "scene/gui/container.h"
 #include "scene/gui/line_edit.h"
+#include "scene/gui/text_edit.h"
+#include "scene/gui/rich_text_label.h"
 #include "scene/gui/control.h"
 #include "scene/gui/label.h"
 #include "scene/gui/panel.h"
@@ -35,6 +49,17 @@
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
 #include "scene/main/timer.h"
+#include "scene/navigation/navigation_agent_2d.h"
+#include "scene/navigation/navigation_region_2d.h"
+#include "scene/navigation/navigation_region_3d.h"
+#include "scene/navigation/navigation_agent_3d.h"
+#include "scene/physics/joints/spring_joint_2d.h"
+#include "scene/physics/joints/pin_joint_2d.h"
+#include "scene/physics/joints/slider_joint_2d.h"
+#include "scene/physics/joints/hinge_joint_3d.h"
+#include "scene/physics/joints/pin_joint_3d.h"
+#include "scene/physics/joints/slider_joint_3d.h"
+#include "scene/physics/joints/spring_joint_3d.h"
 #include "scene/resources/font.h"
 #include "scene/resources/material.h"
 #include "scene/resources/mesh.h"
@@ -52,6 +77,9 @@ void register_scene_types() {
 	GDREGISTER_CLASS(CanvasLayer);
 	GDREGISTER_CLASS(Timer);
 	GDREGISTER_CLASS(AnimationPlayer);
+	GDREGISTER_CLASS(AnimationTree);
+	GDREGISTER_CLASS(TextEdit);
+	GDREGISTER_CLASS(RichTextLabel);
 
 	// Ressources
 	GDREGISTER_CLASS(Texture2D);
@@ -89,6 +117,8 @@ void register_scene_types() {
 	GDREGISTER_CLASS(SphereShape3D);
 	GDREGISTER_CLASS(BoxShape3D);
 	GDREGISTER_CLASS(CapsuleShape3D);
+	GDREGISTER_CLASS(ConvexPolygonShape3D);
+	GDREGISTER_CLASS(ConcavePolygonShape3D);
 	GDREGISTER_ABSTRACT_CLASS(Mesh);
 	GDREGISTER_ABSTRACT_CLASS(PrimitiveMesh);
 	GDREGISTER_CLASS(BoxMesh);
@@ -110,10 +140,20 @@ void register_scene_types() {
 	GDREGISTER_CLASS(VirtualJoystick);
 	GDREGISTER_CLASS(AnimatedSprite2D);
 	GDREGISTER_CLASS(CPUParticles2D);
+	GDREGISTER_CLASS(GPUParticles2D);
 	GDREGISTER_CLASS(CanvasModulate);
 	GDREGISTER_CLASS(PointLight2D);
 	GDREGISTER_CLASS(LightOccluder2D);
 	GDREGISTER_CLASS(Camera2D);
+	GDREGISTER_CLASS(SpringJoint2D);
+	GDREGISTER_CLASS(PinJoint2D);
+	GDREGISTER_CLASS(SliderJoint2D);
+	GDREGISTER_CLASS(PinJoint3D);
+	GDREGISTER_CLASS(SliderJoint3D);
+	GDREGISTER_CLASS(HingeJoint3D);
+	GDREGISTER_CLASS(SpringJoint3D);
+	GDREGISTER_CLASS(NavigationRegion3D);
+	GDREGISTER_CLASS(NavigationAgent3D);
 	GDREGISTER_CLASS(TileMap);
 	GDREGISTER_ABSTRACT_CLASS(CollisionObject2D);
 	GDREGISTER_ABSTRACT_CLASS(PhysicsBody2D);
@@ -123,12 +163,22 @@ void register_scene_types() {
 	GDREGISTER_CLASS(Area2D);
 	GDREGISTER_CLASS(CollisionShape2D);
 	GDREGISTER_CLASS(RayCast2D);
+	GDREGISTER_CLASS(NavigationRegion2D);
+	GDREGISTER_CLASS(NavigationAgent2D);
 
 	// 3D
 	GDREGISTER_CLASS(Node3D);
 	GDREGISTER_CLASS(Marker3D);
 	GDREGISTER_CLASS(MeshInstance3D);
 	GDREGISTER_CLASS(Camera3D);
+	GDREGISTER_CLASS(WorldRegion3D);
+	GDREGISTER_CLASS(GPUParticles3D);
+	GDREGISTER_CLASS(ParticleProcessMaterial);
+	GDREGISTER_CLASS(TerrainData);
+	GDREGISTER_CLASS(TerrainChunk);
+	GDREGISTER_CLASS(Terrain3D);
+	GDREGISTER_CLASS(WorldRegion);
+	GDREGISTER_CLASS(WorldStreamer);
 	GDREGISTER_ABSTRACT_CLASS(Light3D);
 	GDREGISTER_CLASS(DirectionalLight3D);
 	GDREGISTER_CLASS(OmniLight3D);
@@ -179,6 +229,8 @@ void register_scene_types() {
 	GDREGISTER_CLASS(AudioStreamPlayer3D);
 	GDREGISTER_CLASS(AudioListener3D);
 	GDREGISTER_CLASS(Skeleton3D);
+	GDREGISTER_CLASS(SkeletonIK3D);
+	GDREGISTER_CLASS(SkeletonRetargeter3D);
 	GDREGISTER_CLASS(BoneAttachment3D);
 	GDREGISTER_ABSTRACT_CLASS(AudioServer);
 

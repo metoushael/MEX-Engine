@@ -1,0 +1,9 @@
+#include "terrain_data.h"
+#include <cmath>
+#include <random>
+Error TerrainData::create(int w,int d,real_t cell){if(w<2||d<2||w>8192||d>8192||!std::isfinite(cell)||cell<=0)return ERR_INVALID_PARAMETER;width=w;depth=d;cell_size=cell;heights.assign((size_t)w*d,0);return OK;}
+bool TerrainData::set_height(int x,int z,real_t h){if(x<0||z<0||x>=width||z>=depth||!std::isfinite(h))return false;heights[(size_t)z*width+x]=h;return true;}
+real_t TerrainData::get_height(int x,int z)const{if(x<0||z<0||x>=width||z>=depth||heights.empty())return 0;return heights[(size_t)z*width+x];}
+real_t TerrainData::sample_height(real_t x,real_t z)const{if(heights.empty())return 0;x=std::clamp(x/cell_size,(real_t)0,(real_t)(width-1));z=std::clamp(z/cell_size,(real_t)0,(real_t)(depth-1));int x0=(int)x,z0=(int)z,x1=std::min(x0+1,width-1),z1=std::min(z0+1,depth-1);real_t tx=x-x0,tz=z-z0;real_t a=Math::lerp(get_height(x0,z0),get_height(x1,z0),tx),b=Math::lerp(get_height(x0,z1),get_height(x1,z1),tx);return Math::lerp(a,b,tz);}
+void TerrainData::generate_noise(int seed,real_t amp,real_t freq){std::mt19937 rng(seed);std::uniform_real_distribution<real_t> jitter(-0.15f,0.15f);for(int z=0;z<depth;z++)for(int x=0;x<width;x++){real_t fx=x*freq,fz=z*freq;real_t h=(std::sin(fx)+std::cos(fz*0.83f))*0.5f+(std::sin((fx+fz)*0.47f)*0.25f)+jitter(rng);set_height(x,z,h*amp);}}
+void TerrainData::_bind_methods(){ClassDB::bind_method(D_METHOD("create","width","depth","cell_size"),&TerrainData::create);ClassDB::bind_method(D_METHOD("set_height","x","z","height"),&TerrainData::set_height);ClassDB::bind_method(D_METHOD("get_height","x","z"),&TerrainData::get_height);ClassDB::bind_method(D_METHOD("sample_height","x","z"),&TerrainData::sample_height);ClassDB::bind_method(D_METHOD("generate_noise","seed","amplitude","frequency"),&TerrainData::generate_noise);ClassDB::bind_method(D_METHOD("get_width"),&TerrainData::get_width);ClassDB::bind_method(D_METHOD("get_depth"),&TerrainData::get_depth);}

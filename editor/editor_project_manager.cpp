@@ -1,9 +1,6 @@
-// Gestionnaire de projets : la page d'accueil de l'éditeur.
-//
-// Refonte responsive de la page d'accueil : bibliothèque de projets en liste ou en grille,
-// panneau de détails sur grand écran, commandes qui se replient proprement et boîtes de dialogue
-// adaptées aux petites fenêtres. Les couleurs restent issues du thème de l'éditeur.
-// « MEX » reste placé sous le logo ; chaque projet conserve une silhouette de dossier cohérente.
+// Gestionnaire de projets : la page d'accueil de l'éditeur. Liste des projets connus
+// (mémorisée dans les préférences de l'utilisateur), recherche, tri, favoris, création à
+// partir d'un modèle, import, scan d'un dossier.
 #include "editor_node.h"
 
 #include "core/config/project_settings.h"
@@ -32,10 +29,6 @@ namespace {
 using EditorUI::col;
 using EditorUI::u32;
 
-// ---------------------------------------------------------------------------
-// Helpers (logique indépendante du rendu)
-// ---------------------------------------------------------------------------
-
 bool _is_project_dir(const String &p_dir) {
 	return !p_dir.empty() && FileAccess::exists(path_join(p_dir, ProjectSettings::PROJECT_FILE));
 }
@@ -55,25 +48,6 @@ String _absolute(const String &p_path) {
 	return result;
 }
 
-String _file_uri(const String &p_path) {
-	const String path = _absolute(p_path);
-	std::string uri = "file://";
-	if (path.empty() || path[0] != '/') {
-		uri += '/';
-	}
-	static const char hex[] = "0123456789ABCDEF";
-	for (unsigned char c : path) {
-		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/' || c == ':' || c == '-' || c == '_' || c == '.' || c == '~') {
-			uri += (char)c;
-		} else {
-			uri += '%';
-			uri += hex[c >> 4];
-			uri += hex[c & 0x0F];
-		}
-	}
-	return uri;
-}
-
 String _home_dir() {
 	for (const char *name : { "HOME", "USERPROFILE" }) {
 		if (const char *value = SDL_getenv(name)) {
@@ -85,43 +59,40 @@ String _home_dir() {
 	return _absolute(".");
 }
 
+// « aujourd'hui », « il y a 3 jours »...
 String _relative_date(int64_t p_time) {
 	if (p_time <= 0) {
-		return "jamais";
+		return "jamais ouvert";
 	}
-	const time_t t = (time_t)p_time;
-	const time_t now = time(nullptr);
-	const double diff = difftime(now, t);
-	if (diff < 60.0) {
+	const int64_t elapsed = std::max<int64_t>(0, (int64_t)std::time(nullptr) - p_time);
+	if (elapsed < 90) {
 		return "à l'instant";
 	}
-	if (diff < 3600.0) {
-		return vformat("%ld min", (long)(diff / 60.0));
+	if (elapsed < 3600) {
+		return vformat("il y a %d min", (int)(elapsed / 60));
 	}
-	if (diff < 86400.0) {
-		return vformat("%ld h", (long)(diff / 3600.0));
+	if (elapsed < 86400) {
+		return vformat("il y a %d h", (int)(elapsed / 3600));
 	}
-	if (diff < 86400.0 * 7) {
-		return vformat("%ld j", (long)(diff / 86400.0));
+	const int days = (int)(elapsed / 86400);
+	if (days == 1) {
+		return "hier";
 	}
-	const struct tm *lt = localtime(&t);
-	if (lt) {
-		return vformat("%02d/%02d/%04d", lt->tm_mday, lt->tm_mon + 1, lt->tm_year + 1900);
+	if (days < 31) {
+		return vformat("il y a %d jours", days);
 	}
-	return "";
+	if (days < 365) {
+		return vformat("il y a %d mois", days / 30);
+	}
+	return days < 730 ? String("il y a 1 an") : vformat("il y a %d ans", days / 365);
 }
 
 ImTextureID _tex(const Ref<Texture2D> &p_texture) {
-	if (p_texture.is_null()) {
-		return ImTextureID(0);
-	}
 	return (ImTextureID)(intptr_t)RenderingServer::get_singleton()->texture_get_native(p_texture->get_rid());
 }
 
+// Texte tronqué par « … » s'il dépasse p_max_width.
 void _text_ellipsis(ImDrawList *p_dl, const ImVec2 &p_pos, ImU32 p_color, const String &p_text, float p_max_width) {
-	if (p_max_width <= 0.0f || p_text.empty()) {
-		return;
-	}
 	const char *begin = p_text.c_str();
 	const char *end = begin + p_text.size();
 	if (ImGui::CalcTextSize(begin, end).x <= p_max_width) {
@@ -129,9 +100,6 @@ void _text_ellipsis(ImDrawList *p_dl, const ImVec2 &p_pos, ImU32 p_color, const 
 		return;
 	}
 	const float dots = ImGui::CalcTextSize("...").x;
-	if (p_max_width < dots) {
-		return;
-	}
 	// Les chemins sont coupés par le début : la fin (le nom du dossier) est la partie utile.
 	const char *start = begin;
 	while (start < end && ImGui::CalcTextSize(start, end).x + dots > p_max_width) {
@@ -145,22 +113,6 @@ void _text_ellipsis(ImDrawList *p_dl, const ImVec2 &p_pos, ImU32 p_color, const 
 }
 
 } // namespace
-
-// Dessine le logo MEX et le mot-symbole « MEX » EN DESSOUS du logo.
-// Toutes les couleurs viennent de la palette du thème.
-void EditorNode::_pm_draw_brand_header(ImDrawList *p_bg, const ImVec2 &p_logo_pos, float p_logo_size, float p_header_h) {
-	if (logo.is_valid()) {
-		const ImVec2 logo_end(p_logo_pos.x + p_logo_size, p_logo_pos.y + p_logo_size);
-		p_bg->AddImage(_tex(logo), p_logo_pos, logo_end, ImVec2(0, 0), ImVec2(1, 1), u32(palette.text));
-	}
-	// « MEX » en dessous du logo.
-	ImGui::PushFont(nullptr, ES(13));
-	const ImVec2 ts = ImGui::CalcTextSize("MEX");
-	const float text_x = p_logo_pos.x + (p_logo_size - ts.x) * 0.5f;
-	const float text_y = p_logo_pos.y + p_logo_size + ES(2);
-	p_bg->AddText(ImVec2(text_x, text_y), u32(palette.text_dim), "MEX");
-	ImGui::PopFont();
-}
 
 // ---------------------------------------------------------------------------
 // Liste des projets
@@ -179,6 +131,8 @@ void EditorNode::_pm_refresh(ProjectEntry &p_project) {
 	p_project.name = path_get_file(p_project.path);
 	p_project.description.clear();
 	p_project.main_scene.clear();
+	p_project.icon.unref();
+	p_project.icon_loaded = false;
 	if (p_project.missing) {
 		return;
 	}
@@ -194,9 +148,36 @@ void EditorNode::_pm_refresh(ProjectEntry &p_project) {
 	p_project.main_scene = config.get_value("application", "main_scene", Variant(String())).as_string();
 	p_project.width = (int)config.get_value("display", "width", Variant(1152)).as_int();
 	p_project.height = (int)config.get_value("display", "height", Variant(648)).as_int();
+	// Icône du projet (application/icon), chargée directement depuis son dossier.
+	const String icon = config.get_value("application", "icon", Variant(String())).as_string();
+	if (!icon.empty()) {
+		const String file = path_join(p_project.path, str_begins_with(icon, "res://") ? icon.substr(6) : icon);
+		if (FileAccess::exists(file)) {
+			const std::vector<uint8_t> bytes = FileAccess::get_file_as_bytes(file);
+			Ref<Texture2D> texture;
+			texture.instantiate();
+			if (!bytes.empty() && texture->load_from_memory(bytes.data(), bytes.size()) == OK) {
+				p_project.icon = texture;
+				// Les versions précédentes écrivaient dans chaque projet un logo dessiné d'après
+				// son nom : il est reconnu, et remplacé à l'affichage par l'icône de MEX.
+				if (texture->get_width() == 128 && texture->get_height() == 128 && texture->get_rgba() == EditorProjectIcon::generate(p_project.name, 128)) {
+					p_project.icon.unref();
+				}
+			}
+		}
+	}
+	if (p_project.icon.is_null()) {
+		// Pas d'icône propre au projet : celle de MEX.
+		Ref<Texture2D> texture;
+		texture.instantiate();
+		if (texture->load_from_memory(MEX_ICON_PNG, MEX_ICON_PNG_SIZE) == OK) {
+			p_project.icon = texture;
+		}
+	}
+	p_project.icon_loaded = true;
 }
 
-EditorNode::ProjectEntry *EditorNode::_pm_add(const String &p_path, bool p_force, bool p_demo) {
+EditorNode::ProjectEntry *EditorNode::_pm_add(const String &p_path, bool p_force) {
 	const String path = _absolute(p_path);
 	if (ProjectEntry *existing = _pm_find(path)) {
 		return existing;
@@ -207,24 +188,20 @@ EditorNode::ProjectEntry *EditorNode::_pm_add(const String &p_path, bool p_force
 	pm_removed.erase(std::remove(pm_removed.begin(), pm_removed.end(), path), pm_removed.end());
 	ProjectEntry project;
 	project.path = path;
-	project.demo = p_demo;
 	_pm_refresh(project);
 	pm_projects.push_back(project);
 	return &pm_projects.back();
 }
 
 // Ajoute les projets trouvés dans p_dir et ses sous-dossiers (p_depth niveaux).
-int EditorNode::_pm_scan(const String &p_dir, int p_depth, bool p_demo) {
+int EditorNode::_pm_scan(const String &p_dir, int p_depth) {
 	if (!FileAccess::dir_exists(p_dir)) {
 		return 0;
 	}
 	if (_is_project_dir(p_dir)) {
 		const size_t before = pm_projects.size();
-		ProjectEntry *project = _pm_add(p_dir, p_depth >= 100, p_demo);
-		if (project && p_demo) {
-			project->demo = true;
-		}
-		return pm_projects.size() > before ? 1 : 0;
+		_pm_add(p_dir, p_depth >= 100);
+		return pm_projects.size() > before ? 1 : 0; // un projet ne contient pas d'autres projets
 	}
 	if (p_depth % 100 <= 0) {
 		return 0;
@@ -236,7 +213,7 @@ int EditorNode::_pm_scan(const String &p_dir, int p_depth, bool p_demo) {
 		if (dir.empty() || dir[0] == '.' || dir == "build" || dir == "node_modules") {
 			continue;
 		}
-		found += _pm_scan(path_join(p_dir, dir), p_depth - 1, p_demo);
+		found += _pm_scan(path_join(p_dir, dir), p_depth - 1);
 	}
 	return found;
 }
@@ -264,15 +241,14 @@ void EditorNode::_pm_load_list() {
 			ProjectEntry project;
 			project.path = path;
 			project.favorite = config.get_value(section, "favori", Variant(false)).as_bool();
-			project.demo = config.get_value(section, "demo", Variant(false)).as_bool();
 			project.last_opened = config.get_value(section, "ouvert", Variant(0)).as_int();
 			_pm_refresh(project);
 			pm_projects.push_back(project);
 		}
 		pm_sort = (int)config.get_value("affichage", "tri", Variant(0)).as_int();
-		pm_layout = (int)config.get_value("affichage", "disposition", Variant(0)).as_int();
 	}
 
+	// Projets d'exemple livrés avec le moteur et projets voisins du dossier courant.
 	std::vector<String> roots = { ".", "projects", "../projects", "../../projects" };
 	if (char *base = SDL_GetBasePath()) {
 		roots.push_back(path_join(base, "projects"));
@@ -281,8 +257,7 @@ void EditorNode::_pm_load_list() {
 		SDL_free(base);
 	}
 	for (const String &root : roots) {
-		const bool is_demo_root = FileAccess::dir_exists(root) && path_get_file(_absolute(root)) == "projects";
-		_pm_scan(root, 1, is_demo_root);
+		_pm_scan(root, 1);
 		if (pm_new_parent.empty() && FileAccess::dir_exists(root) && path_get_file(_absolute(root)) == "projects") {
 			pm_new_parent = _absolute(root);
 		}
@@ -298,13 +273,11 @@ void EditorNode::_pm_save_list() {
 	}
 	ConfigFile config;
 	config.set_value("affichage", "tri", Variant(pm_sort));
-	config.set_value("affichage", "disposition", Variant(pm_layout));
 	int index = 0;
 	for (const ProjectEntry &project : pm_projects) {
 		const String section = vformat("projet_%03d", index++);
 		config.set_value(section, "chemin", Variant(project.path));
 		config.set_value(section, "favori", Variant(project.favorite));
-		config.set_value(section, "demo", Variant(project.demo));
 		config.set_value(section, "ouvert", Variant((int64_t)project.last_opened));
 	}
 	index = 0;
@@ -344,27 +317,27 @@ bool EditorNode::_create_project(const String &p_dir, const String &p_name, int 
 	if (p_template == 1) {
 		project += "main_scene = \"res://principale.scn\"\n\n[rendering]\nclear_color = Color(0.13, 0.15, 0.24, 1)\n";
 		scene = "[mex_scene format=1]\n\n"
-			"[node name=\"Principale\" type=\"Node2D\"]\n\n"
-			"[node name=\"Camera\" type=\"Camera2D\" parent=\".\"]\n"
-			"position = Vector2(576, 324)\n\n"
-			"[node name=\"Interface\" type=\"CanvasLayer\" parent=\".\"]\n\n"
-			"[node name=\"Titre\" type=\"Label\" parent=\"Interface\"]\n"
-			"offset_left = 40.0\noffset_top = 32.0\noffset_right = 900.0\noffset_bottom = 90.0\n"
-			"text = \"" + str_c_escape(p_name) + "\"\nfont_size = 40\nfont_color = Color(1, 0.48, 0, 1)\n";
+				"[node name=\"Principale\" type=\"Node2D\"]\n\n"
+				"[node name=\"Camera\" type=\"Camera2D\" parent=\".\"]\n"
+				"position = Vector2(576, 324)\n\n"
+				"[node name=\"Interface\" type=\"CanvasLayer\" parent=\".\"]\n\n"
+				"[node name=\"Titre\" type=\"Label\" parent=\"Interface\"]\n"
+				"offset_left = 40.0\noffset_top = 32.0\noffset_right = 900.0\noffset_bottom = 90.0\n"
+				"text = \"" + str_c_escape(p_name) + "\"\nfont_size = 40\nfont_color = Color(1, 0.48, 0, 1)\n";
 	} else if (p_template == 2) {
 		project += "main_scene = \"res://principale.scn\"\n";
 		scene = "[mex_scene format=1]\n\n"
-			"[sub_resource type=\"Environment\" id=\"1\"]\nbackground_mode = 1\nambient_light_energy = 0.45\n\n"
-			"[sub_resource type=\"PlaneMesh\" id=\"2\"]\n\n"
-			"[sub_resource type=\"StandardMaterial3D\" id=\"3\"]\nalbedo_color = Color(0.42, 0.58, 0.40, 1)\nroughness = 0.9\n\n"
-			"[sub_resource type=\"BoxMesh\" id=\"4\"]\n\n"
-			"[sub_resource type=\"StandardMaterial3D\" id=\"5\"]\nalbedo_color = Color(1, 0.48, 0, 1)\nroughness = 0.45\n\n"
-			"[node name=\"Principale\" type=\"Node3D\"]\n\n"
-			"[node name=\"Environnement\" type=\"WorldEnvironment\" parent=\".\"]\nenvironment = SubResource(\"1\")\n\n"
-			"[node name=\"Soleil\" type=\"DirectionalLight3D\" parent=\".\"]\nposition = Vector3(0, 8, 0)\nrotation_degrees = Vector3(-50, 35, 0)\nshadow_enabled = true\n\n"
-			"[node name=\"Camera\" type=\"Camera3D\" parent=\".\"]\nposition = Vector3(0, 2.6, 6.5)\nrotation_degrees = Vector3(-18, 0, 0)\ncurrent = true\n\n"
-			"[node name=\"Sol\" type=\"MeshInstance3D\" parent=\".\"]\nscale = Vector3(12, 1, 12)\nmesh = SubResource(\"2\")\nmaterial_override = SubResource(\"3\")\n\n"
-			"[node name=\"Cube\" type=\"MeshInstance3D\" parent=\".\"]\nposition = Vector3(0, 0.5, 0)\nrotation_degrees = Vector3(0, 30, 0)\nmesh = SubResource(\"4\")\nmaterial_override = SubResource(\"5\")\n";
+				"[sub_resource type=\"Environment\" id=\"1\"]\nbackground_mode = 1\nambient_light_energy = 0.45\n\n"
+				"[sub_resource type=\"PlaneMesh\" id=\"2\"]\n\n"
+				"[sub_resource type=\"StandardMaterial3D\" id=\"3\"]\nalbedo_color = Color(0.42, 0.58, 0.40, 1)\nroughness = 0.9\n\n"
+				"[sub_resource type=\"BoxMesh\" id=\"4\"]\n\n"
+				"[sub_resource type=\"StandardMaterial3D\" id=\"5\"]\nalbedo_color = Color(1, 0.48, 0, 1)\nroughness = 0.45\n\n"
+				"[node name=\"Principale\" type=\"Node3D\"]\n\n"
+				"[node name=\"Environnement\" type=\"WorldEnvironment\" parent=\".\"]\nenvironment = SubResource(\"1\")\n\n"
+				"[node name=\"Soleil\" type=\"DirectionalLight3D\" parent=\".\"]\nposition = Vector3(0, 8, 0)\nrotation_degrees = Vector3(-50, 35, 0)\nshadow_enabled = true\n\n"
+				"[node name=\"Camera\" type=\"Camera3D\" parent=\".\"]\nposition = Vector3(0, 2.6, 6.5)\nrotation_degrees = Vector3(-18, 0, 0)\ncurrent = true\n\n"
+				"[node name=\"Sol\" type=\"MeshInstance3D\" parent=\".\"]\nscale = Vector3(12, 1, 12)\nmesh = SubResource(\"2\")\nmaterial_override = SubResource(\"3\")\n\n"
+				"[node name=\"Cube\" type=\"MeshInstance3D\" parent=\".\"]\nposition = Vector3(0, 0.5, 0)\nrotation_degrees = Vector3(0, 30, 0)\nmesh = SubResource(\"4\")\nmaterial_override = SubResource(\"5\")\n";
 	}
 	if (FileAccess::write_string(path_join(p_dir, ProjectSettings::PROJECT_FILE), project) != OK) {
 		pm_error = "Impossible d'écrire le fichier du projet dans : " + p_dir;
@@ -384,6 +357,7 @@ void EditorNode::_browse_dir(const String &p_title, const String &p_start, std::
 	dir_browser.open_request = true;
 	dir_browser.title = p_title;
 	String start = p_start.empty() ? _home_dir() : _absolute(p_start);
+	// Dossier inexistant : on remonte jusqu'au premier parent qui existe.
 	for (int i = 0; i < 32 && !FileAccess::dir_exists(start); i++) {
 		const String parent = path_get_base_dir(start);
 		if (parent.empty() || parent == start) {
@@ -405,7 +379,7 @@ void EditorNode::_draw_dir_browser() {
 	}
 	const ImGuiViewport *viewport = ImGui::GetMainViewport();
 	ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-	ImGui::SetNextWindowSize(EditorUI::dialog_size(640, 520), ImGuiCond_Appearing);
+	ImGui::SetNextWindowSize(ImVec2(std::min(ES(640), viewport->WorkSize.x - ES(40)), std::min(ES(520), viewport->WorkSize.y - ES(40))), ImGuiCond_Appearing);
 	bool open = true;
 	const String title = String(ICON_FOLDER_OPEN "  ") + b.title + "###DirBrowser";
 	if (!ImGui::BeginPopupModal(title.c_str(), &open, ImGuiWindowFlags_NoSavedSettings)) {
@@ -427,6 +401,7 @@ void EditorNode::_draw_dir_browser() {
 		}
 	};
 
+	// --- Barre de navigation ---
 	const String parent = path_get_base_dir(b.current);
 	ImGui::BeginDisabled(parent.empty() || parent == b.current);
 	if (ImGui::Button(ICON_ARROW_UP)) {
@@ -445,6 +420,7 @@ void EditorNode::_draw_dir_browser() {
 		go(b.typed);
 	}
 #ifdef _WIN32
+	// Lecteurs disponibles.
 	for (char letter = 'A'; letter <= 'Z'; letter++) {
 		const String drive = String(1, letter) + ":/";
 		if (FileAccess::dir_exists(drive)) {
@@ -457,7 +433,8 @@ void EditorNode::_draw_dir_browser() {
 	ImGui::NewLine();
 #endif
 
-	const float footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y + (b.is_project ? ImGui::GetTextLineHeightWithSpacing() : 0.0f);
+	// --- Dossiers ---
+	const float footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
 	ImGui::PushStyleColor(ImGuiCol_ChildBg, col(palette.frame));
 	ImGui::BeginChild("##dirs", ImVec2(0, -footer), ImGuiChildFlags_Borders);
 	String enter;
@@ -485,13 +462,14 @@ void EditorNode::_draw_dir_browser() {
 		go(enter);
 	}
 
+	// --- Validation ---
 	if (b.is_project) {
+		ImGui::AlignTextToFramePadding();
 		ImGui::TextColored(col(palette.accent), ICON_ROCKET "  Ce dossier contient un projet MEX");
+		ImGui::SameLine();
 	}
-	const float spacing = ImGui::GetStyle().ItemSpacing.x;
-	const float avail_w = ImGui::GetContentRegionAvail().x;
-	const float button_w = std::min(ES(150), std::max(1.0f, (avail_w - spacing) * 0.5f));
-	ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, avail_w - button_w * 2.0f - spacing));
+	const float button_w = ES(150);
+	ImGui::SetCursorPosX(ImGui::GetWindowWidth() - button_w * 2 - ImGui::GetStyle().ItemSpacing.x - ImGui::GetStyle().WindowPadding.x);
 	if (ImGui::Button("Annuler", ImVec2(button_w, 0)) || !open) {
 		ImGui::CloseCurrentPopup();
 	}
@@ -508,456 +486,264 @@ void EditorNode::_draw_dir_browser() {
 }
 
 // ---------------------------------------------------------------------------
-// Projet — carte de la bibliothèque, pensée pour rester lisible à toute largeur.
+// Interface
 // ---------------------------------------------------------------------------
-void EditorNode::_pm_open_project(const String &p_path, bool p_run) {
-	const String target = p_path;
-	_defer([this, target, p_run]() {
-		pm_play_after_open = p_run;
-		if (!_open_project(target)) {
-			pm_play_after_open = false;
-		}
-	});
-}
-
-void EditorNode::_pm_remove_project(const String &p_path) {
-	const String target = p_path;
-	_defer([this, target]() {
-		if (std::find(pm_removed.begin(), pm_removed.end(), target) == pm_removed.end()) {
-			pm_removed.push_back(target);
-		}
-		pm_projects.erase(std::remove_if(pm_projects.begin(), pm_projects.end(), [&target](const ProjectEntry &p_project) {
-			return p_project.path == target;
-		}), pm_projects.end());
-		if (pm_selected == target) {
-			pm_selected.clear();
-		}
-		pm_error.clear();
-		_pm_save_list();
-	});
-}
-
-void EditorNode::_draw_project_folder(ProjectEntry &p_project, const ImVec2 &p_size, bool p_grid) {
+void EditorNode::_draw_project_row(ProjectEntry &p_project, float p_width) {
 	const ImGuiStyle &style = ImGui::GetStyle();
-	const ImVec2 size(std::max(1.0f, p_size.x), std::max(1.0f, p_size.y));
-	const float pad = ES(12);
-	const float gap = ES(8);
-	const float action_w = p_grid ? std::min(ES(104), std::max(ES(36), size.x - pad * 2.0f)) : (size.x >= ES(540) ? ES(104) : ES(36));
-	const float action_h = ImGui::GetFrameHeight();
-	const float star_w = std::min(ES(32), std::max(ES(24), size.x - pad * 2.0f));
+	const float height = ES(76);
+	const bool selected = pm_selected == p_project.path;
+	ImGui::PushID(p_project.path.c_str());
 	const ImVec2 pos = ImGui::GetCursorScreenPos();
-	const ImVec2 end(pos.x + size.x, pos.y + size.y);
+	const ImVec2 end(pos.x + p_width, pos.y + height);
 	ImDrawList *dl = ImGui::GetWindowDrawList();
 
-	ImGui::PushID(p_project.path.c_str());
+	// Zone cliquable de la ligne ; l'étoile, dessinée par-dessus, garde la priorité.
 	ImGui::SetNextItemAllowOverlap();
-	const bool clicked = ImGui::InvisibleButton("##project", size);
-	const bool hovered = ImGui::IsItemHovered();
-	if (clicked) {
+	if (ImGui::InvisibleButton("##row", ImVec2(p_width, height))) {
 		pm_selected = p_project.path;
-		if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !p_project.missing) {
-			_pm_open_project(p_project.path);
-		}
 	}
-	const bool selected = pm_selected == p_project.path;
-
-	if (ImGui::BeginPopupContextItem("##project_context")) {
+	const bool hovered = ImGui::IsItemHovered();
+	if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !p_project.missing) {
+		const String target = p_project.path;
+		_defer([this, target]() { _open_project(target); });
+	}
+	if (ImGui::BeginPopupContextItem("##ctx")) {
 		pm_selected = p_project.path;
 		const String target = p_project.path;
-		if (ImGui::MenuItem(ICON_EDIT "  Ouvrir dans l'éditeur", nullptr, false, !p_project.missing)) {
-			_pm_open_project(target);
+		if (ImGui::MenuItem(ICON_EDIT "  Modifier", nullptr, false, !p_project.missing)) {
+			_defer([this, target]() { _open_project(target); });
 		}
-		if (ImGui::MenuItem(ICON_PLAY "  Exécuter le jeu", nullptr, false, !p_project.missing && !p_project.main_scene.empty())) {
-			_pm_open_project(target, true);
-		}
-		if (ImGui::MenuItem(ICON_FOLDER_OPEN "  Afficher le dossier", nullptr, false, !p_project.missing)) {
-			const String uri = _file_uri(target);
-			if (SDL_OpenURL(uri.c_str()) != 0) {
-				pm_error = "Impossible d'ouvrir le dossier : " + target;
-			}
+		if (ImGui::MenuItem(ICON_PLAY "  Exécuter", nullptr, false, !p_project.missing && !p_project.main_scene.empty())) {
+			_defer([this, target]() {
+				pm_play_after_open = true;
+				if (!_open_project(target)) {
+					pm_play_after_open = false;
+				}
+			});
 		}
 		if (ImGui::MenuItem(ICON_COPY "  Copier le chemin")) {
-			ImGui::SetClipboardText(target.c_str());
-		}
-		ImGui::Separator();
-		if (ImGui::MenuItem(ICON_RENAME "  Renommer", nullptr, false, !p_project.missing)) {
-			pm_new_name = p_project.name;
-			pm_dialog = PM_DIALOG_RENAME;
-			pm_dialog_open_request = true;
-			pm_error.clear();
-		}
-		if (ImGui::MenuItem(ICON_TRASH "  Retirer de la liste")) {
-			_pm_remove_project(target);
+			ImGui::SetClipboardText(p_project.path.c_str());
 		}
 		ImGui::EndPopup();
 	}
 
-	// Une surface simple et claire remplace le grand bloc sombre : état sélectionné lisible,
-	// survol discret, contour cohérent avec le thème courant.
-	const float rounding = std::min(ES(10), style.FrameRounding + ES(4));
-	const ImU32 surface = u32(selected ? palette.accent : (hovered ? palette.bg_light : palette.frame), selected ? (palette.dark ? 0.15f : 0.12f) : (hovered ? 0.48f : 1.0f));
-	dl->AddRectFilled(pos, end, surface, rounding);
-	dl->AddRect(pos, end, u32(selected ? palette.accent : palette.border, selected ? 0.95f : (hovered ? 0.88f : 0.65f)), rounding, 0, selected ? std::max(1.0f, ES(1.5f)) : 1.0f);
-
-	// Icône de dossier : l'interface garde la même silhouette même si le projet possède
-	// sa propre icône. L'état manquant est signalé sans masquer le chemin.
-	const float icon_size = p_grid ? ES(34) : ES(32);
-	const ImVec2 icon_pos(pos.x + pad, pos.y + pad);
-	ImGui::PushFont(nullptr, icon_size);
-	const ImVec2 icon_text = ImGui::CalcTextSize(ICON_FOLDER);
-	dl->AddText(ImVec2(icon_pos.x + (icon_size - icon_text.x) * 0.5f, icon_pos.y + (icon_size - icon_text.y) * 0.5f), u32(p_project.missing ? palette.warning : palette.folder), ICON_FOLDER);
-	ImGui::PopFont();
-
-	// Favori, placé dans un coin réservé et jamais au-dessus du nom.
-	{
-		const ImVec2 star_pos(end.x - pad - star_w, pos.y + pad * 0.6f);
-		ImGui::SetCursorScreenPos(star_pos);
-		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, col(palette.bg_light, 0.8f));
-		ImGui::PushStyleColor(ImGuiCol_Text, col(p_project.favorite ? palette.warning : palette.text_dim, p_project.favorite ? 1.0f : 0.72f));
-		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ES(4), ES(2)));
-		if (ImGui::Button(ICON_STAR "##favorite", ImVec2(star_w, 0))) {
-			p_project.favorite = !p_project.favorite;
-			_pm_save_list();
-		}
-		ImGui::SetItemTooltip(p_project.favorite ? "Retirer des favoris" : "Ajouter aux favoris");
-		ImGui::PopStyleVar();
-		ImGui::PopStyleColor(3);
+	const float rounding = style.FrameRounding;
+	if (selected) {
+		dl->AddRectFilled(pos, end, u32(palette.accent, palette.dark ? 0.16f : 0.14f), rounding);
+		dl->AddRectFilled(pos, ImVec2(pos.x + ES(4), end.y), u32(palette.accent), rounding, ImDrawFlags_RoundCornersLeft);
+	} else if (hovered) {
+		dl->AddRectFilled(pos, end, u32(palette.bg_light, 0.75f), rounding);
 	}
 
-	const float action_right = end.x - pad;
-	const float text_x = icon_pos.x + icon_size + ES(12);
-	const float text_right = action_right - std::max(action_w, star_w) - gap;
-	const float text_w = std::max(0.0f, text_right - text_x);
-	const float normal_title_size = style.FontSizeBase * (p_grid ? 1.08f : 1.12f);
+	// --- Étoile (favori) ---
+	const float star_w = ES(34);
+	ImGui::SetCursorScreenPos(ImVec2(pos.x + ES(8), pos.y + (height - ImGui::GetFrameHeight()) * 0.5f));
+	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+	ImGui::PushStyleColor(ImGuiCol_Text, col(p_project.favorite ? palette.warning : palette.text_dim, p_project.favorite ? 1.0f : 0.6f));
+	if (ImGui::Button(ICON_STAR "##fav", ImVec2(star_w, 0))) {
+		p_project.favorite = !p_project.favorite;
+		_pm_save_list();
+	}
+	ImGui::PopStyleColor(2);
+	ImGui::SetItemTooltip(p_project.favorite ? "Retirer des favoris" : "Ajouter aux favoris (affiché en tête de liste)");
 
-	if (p_grid) {
-		ImGui::PushFont(nullptr, normal_title_size);
-		const float title_h = ImGui::GetTextLineHeight();
-		const float title_y = pos.y + ES(57);
-		_text_ellipsis(dl, ImVec2(pos.x + pad, title_y), u32(p_project.missing ? palette.text_dim : palette.text), p_project.name, std::max(0.0f, size.x - pad * 2.0f - star_w));
-		ImGui::PopFont();
+	// --- Icône ---
+	const float icon_size = ES(52);
+	const ImVec2 icon_pos(pos.x + ES(8) + star_w + ES(8), pos.y + (height - icon_size) * 0.5f);
+	const ImVec2 icon_end(icon_pos.x + icon_size, icon_pos.y + icon_size);
+	if (p_project.missing) {
+		dl->AddRectFilled(icon_pos, icon_end, u32(palette.frame), ES(10));
+		const ImVec2 size = ImGui::CalcTextSize(ICON_WARNING);
+		dl->AddText(ImVec2(icon_pos.x + (icon_size - size.x) * 0.5f, icon_pos.y + (icon_size - size.y) * 0.5f), u32(palette.warning), ICON_WARNING);
+	} else if (p_project.icon.is_valid()) {
+		dl->AddImageRounded(_tex(p_project.icon), icon_pos, icon_end, ImVec2(0, 0), ImVec2(1, 1), IM_COL32_WHITE, ES(10));
+	} else if (logo.is_valid()) {
+		dl->AddImageRounded(_tex(logo), icon_pos, icon_end, ImVec2(0, 0), ImVec2(1, 1), IM_COL32_WHITE, ES(10));
+	}
 
-		ImGui::PushFont(nullptr, style.FontSizeBase * 0.82f);
-		const float path_y = title_y + title_h + ES(4);
-		const String subtitle = p_project.missing ? String("Introuvable · ") + p_project.path : p_project.path;
-		_text_ellipsis(dl, ImVec2(pos.x + pad, path_y), u32(p_project.missing ? palette.warning : palette.text_dim), subtitle, std::max(0.0f, size.x - pad * 2.0f));
-		const String meta = p_project.missing ? String("Projet indisponible") : _relative_date(p_project.last_opened) + (p_project.width > 0 && p_project.height > 0 ? String("  ·  ") + itos(p_project.width) + " × " + itos(p_project.height) : String());
-		const float meta_y = end.y - pad - ImGui::GetTextLineHeight();
-		const float meta_w = std::max(0.0f, size.x - pad * 2.0f - action_w - gap);
-		_text_ellipsis(dl, ImVec2(pos.x + pad, meta_y), u32(p_project.missing ? palette.warning : palette.text_dim), meta, meta_w);
-		ImGui::PopFont();
+	// --- Informations à droite : dernière ouverture et définition ---
+	const String date = _relative_date(p_project.last_opened);
+	const String resolution = p_project.missing ? String() : vformat("%d x %d", p_project.width, p_project.height);
+	float right_w = std::max(ImGui::CalcTextSize(date.c_str()).x, ImGui::CalcTextSize(resolution.c_str()).x) + ES(18);
+	const float line = ImGui::GetTextLineHeight();
+	const float text_x = icon_end.x + ES(14);
+	if (end.x - right_w - ES(12) - text_x < ES(150)) {
+		right_w = ES(6); // liste étroite : le nom et le chemin passent avant la date
 	} else {
-		ImGui::PushFont(nullptr, normal_title_size);
-		const float title_h = ImGui::GetTextLineHeight();
-		const float title_y = pos.y + ES(13);
-		_text_ellipsis(dl, ImVec2(text_x, title_y), u32(p_project.missing ? palette.text_dim : palette.text), p_project.name, text_w);
-		ImGui::PopFont();
-
-		ImGui::PushFont(nullptr, style.FontSizeBase * 0.82f);
-		const float path_y = title_y + title_h + ES(3);
-		const String subtitle = p_project.missing ? String("Introuvable · ") + p_project.path : p_project.path;
-		_text_ellipsis(dl, ImVec2(text_x, path_y), u32(p_project.missing ? palette.warning : palette.text_dim), subtitle, text_w);
-		const String meta = p_project.missing ? String("Projet indisponible") : _relative_date(p_project.last_opened) + (p_project.width > 0 && p_project.height > 0 ? String("  ·  ") + itos(p_project.width) + " × " + itos(p_project.height) : String());
-		const float meta_y = end.y - pad - ImGui::GetTextLineHeight();
-		_text_ellipsis(dl, ImVec2(text_x, meta_y), u32(p_project.missing ? palette.warning : palette.text_dim), meta, text_w);
-		ImGui::PopFont();
+		dl->AddText(ImVec2(end.x - right_w, pos.y + height * 0.5f - line - ES(1)), u32(palette.text_dim), date.c_str());
+		dl->AddText(ImVec2(end.x - right_w, pos.y + height * 0.5f + ES(3)), u32(palette.text_dim, 0.8f), resolution.c_str());
 	}
 
-	// L'action est dans sa propre zone et possède une largeur réservée : elle ne peut plus
-	// recouvrir le nom, le chemin ou les métadonnées, même en fenêtre étroite.
-	if (!p_project.missing) {
-		const ImVec2 button_pos(action_right - action_w, end.y - pad - action_h);
-		ImGui::SetCursorScreenPos(button_pos);
-		if (action_w < ES(84)) {
-			if (ImGui::Button(ICON_EDIT "##open", ImVec2(action_w, 0))) {
-				_pm_open_project(p_project.path);
-			}
-		} else if (size.x < ES(540) && !p_grid) {
-			if (ImGui::Button(ICON_EDIT "##open", ImVec2(action_w, 0))) {
-				_pm_open_project(p_project.path);
-			}
-		} else {
-			if (ImGui::Button(ICON_EDIT "  Ouvrir##open", ImVec2(action_w, 0))) {
-				_pm_open_project(p_project.path);
-			}
-		}
-		ImGui::SetItemTooltip("Ouvrir ce projet dans l'éditeur");
+	// --- Nom et chemin ---
+	const float text_w = end.x - right_w - ES(12) - text_x;
+	const float title_size = style.FontSizeBase * 1.22f;
+	ImGui::PushFont(nullptr, title_size);
+	const float title_h = ImGui::GetTextLineHeight();
+	const float block_h = title_h + ES(4) + line;
+	const float text_y = pos.y + (height - block_h) * 0.5f;
+	_text_ellipsis(dl, ImVec2(text_x, text_y), u32(p_project.missing ? palette.text_dim : palette.text), p_project.name, text_w);
+	ImGui::PopFont();
+	const String subtitle = p_project.missing ? "Introuvable : " + p_project.path : p_project.path;
+	_text_ellipsis(dl, ImVec2(text_x, text_y + title_h + ES(4)), u32(p_project.missing ? palette.warning : palette.text_dim), subtitle, text_w);
+	if (hovered) {
+		ImGui::SetItemTooltip("%s", p_project.path.c_str());
 	}
 
-	// Remet le curseur à la fin de la carte pour garder une pile de lignes parfaitement
-	// prévisible, indépendamment des boutons dessinés dans la carte.
-	ImGui::SetCursorScreenPos(ImVec2(pos.x, end.y + ES(8)));
+	ImGui::SetCursorScreenPos(ImVec2(pos.x, end.y + ES(4)));
 	ImGui::Dummy(ImVec2(0, 0));
 	ImGui::PopID();
 }
 
-// ---------------------------------------------------------------------------
-// Interface — page d'accueil du gestionnaire de projets
-// ---------------------------------------------------------------------------
 void EditorNode::_draw_project_manager() {
 	if (!pm_scanned) {
 		pm_scanned = true;
 		_pm_load_list();
 		DisplayServer::get_singleton()->window_set_title("MEX - Gestionnaire de projets");
 	}
-
 	const ImGuiStyle &style = ImGui::GetStyle();
 	const ImGuiViewport *viewport = ImGui::GetMainViewport();
-	const bool compact_vertical = viewport->Size.y < ES(600);
-	const float header_h = ES(compact_vertical ? 62 : 76);
-	const float outer = ES(28);
-	const float content_w = std::max(1.0f, viewport->Size.x - outer * 2.0f);
-	const ImVec2 window_pos = viewport->Pos;
-	const float window_w = viewport->Size.x;
-	const float window_h = viewport->Size.y;
+	ImDrawList *bg = ImGui::GetBackgroundDrawList();
+
+	// --- Bandeau supérieur : la marque, puis les réglages ---
+	const float header_h = ES(72);
+	bg->AddRectFilled(viewport->Pos, ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + header_h), u32(palette.bg_dark));
+	bg->AddRectFilled(ImVec2(viewport->Pos.x, viewport->Pos.y + header_h), ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y), u32(palette.bg));
+	bg->AddLine(ImVec2(viewport->Pos.x, viewport->Pos.y + header_h), ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + header_h), u32(palette.border));
 
 	ImGui::SetNextWindowPos(viewport->Pos);
 	ImGui::SetNextWindowSize(viewport->Size);
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ES(22), ES(12)));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
 	ImGui::Begin("###ProjectManager", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoBringToFrontOnFocus);
 	ImGui::PopStyleVar(3);
 
-	ImDrawList *bg = ImGui::GetWindowDrawList();
-	const ImVec2 window_end(window_pos.x + window_w, window_pos.y + window_h);
-	bg->AddRectFilled(window_pos, window_end, u32(palette.bg));
-	bg->AddRectFilled(window_pos, ImVec2(window_end.x, window_pos.y + header_h), u32(palette.bg_dark));
-	bg->AddLine(ImVec2(window_pos.x, window_pos.y + header_h), ImVec2(window_end.x, window_pos.y + header_h), u32(palette.border));
-
-	// Marque, navigation et commandes de fenêtre — une seule bande de hauteur fixe.
-	const float logo_size = ES(compact_vertical ? 32 : 38);
-	const ImVec2 logo_pos(window_pos.x + ES(20), window_pos.y + ES(compact_vertical ? 4 : 7));
-	_pm_draw_brand_header(bg, logo_pos, logo_size, header_h);
-	const float tabs_x = ES(96);
-	const float tab_y = compact_vertical ? ES(12) : ES(18);
-	const float tab_w = ES(142);
-	const char *views[] = { "Mes projets", "Projets démo" };
+	const float window_w = ImGui::GetWindowWidth();
+	const ImVec2 window_pos = ImGui::GetWindowPos();
+	const float brand_end = _draw_brand_header(ES(48)) - window_pos.x;
+	// Boutons de la fenêtre (barre de titre intégrée) : dans l'angle, en haut à droite.
 	const float window_buttons_w = _get_window_buttons_width();
-	const bool compact_nav = window_w < ES(790);
-	const float safe_right = window_w - ES(18) - window_buttons_w;
-	float tabs_end = tabs_x;
-	if (!compact_nav) {
-		for (int i = 0; i < 2; i++) {
-			ImGui::SetCursorPos(ImVec2(tabs_x + i * (tab_w + ES(6)), tab_y));
-			const bool active = pm_view == i;
-			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ES(12), ES(compact_vertical ? 6 : 8)));
-			ImGui::PushStyleColor(ImGuiCol_Button, col(active ? palette.accent : palette.bg_dark, active ? 0.16f : 0.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, col(palette.bg_light, 0.50f));
-			ImGui::PushStyleColor(ImGuiCol_Text, col(active ? palette.accent : palette.text_dim));
-			if (ImGui::Button(views[i], ImVec2(tab_w, 0))) {
-				pm_view = i;
-			}
-			const ImVec2 item_min = ImGui::GetItemRectMin();
-			const ImVec2 item_max = ImGui::GetItemRectMax();
-			if (active) {
-				bg->AddRectFilled(ImVec2(item_min.x + ES(12), item_max.y - ES(2)), ImVec2(item_max.x - ES(12), item_max.y), u32(palette.accent), ES(1));
-			}
-			ImGui::PopStyleColor(3);
-			ImGui::PopStyleVar();
-			tabs_end = tabs_x + (i + 1) * tab_w + i * ES(6);
-		}
-	} else {
-		const float nav_x_min = ES(68);
-		const float nav_w = std::max(1.0f, std::min(ES(170), safe_right - nav_x_min));
-		ImGui::SetCursorPos(ImVec2(safe_right - nav_w, tab_y));
-		ImGui::SetNextItemWidth(nav_w);
-		if (ImGui::BeginCombo("##project_view", views[std::clamp(pm_view, 0, 1)])) {
-			for (int i = 0; i < 2; i++) {
-				if (ImGui::Selectable(views[i], pm_view == i)) {
-					pm_view = i;
-				}
-			}
-			ImGui::EndCombo();
-		}
-		tabs_end = safe_right - nav_w;
+	const float window_buttons_h = ES(32);
+	// Les boutons du bandeau se placent à gauche de ceux de la fenêtre, et se réduisent à
+	// leur icône quand le bandeau est étroit.
+	const float header_right = window_buttons_w > 0.0f ? window_w - window_buttons_w - ES(14) : window_w - ES(22);
+	const bool header_compact = header_right - ES(150) * 3 - style.ItemSpacing.x * 2 < brand_end + ES(20);
+	const float header_button_w = header_compact ? ImGui::GetFrameHeight() + ES(10) : ES(150);
+	const float header_buttons_x = header_right - header_button_w * 3 - style.ItemSpacing.x * 2;
+	const float header_buttons_y = (header_h - ImGui::GetFrameHeight()) * 0.5f;
+	ImGui::SetCursorPos(ImVec2(header_buttons_x, header_buttons_y));
+	if (ImGui::Button(header_compact ? ICON_HELP "###documentation" : ICON_HELP "  Documentation###documentation", ImVec2(header_button_w, 0))) {
+		_open_doc();
 	}
-
+	ImGui::SetItemTooltip("Documentation : tutoriel, manuel, guide de MexScript, référence des classes (F1)");
+	ImGui::SameLine();
+	if (ImGui::Button(header_compact ? ICON_PALETTE "###appearance" : ICON_PALETTE "  Apparence###appearance", ImVec2(header_button_w, 0))) {
+		prefs_open = true;
+	}
+	ImGui::SetItemTooltip("Apparence : thème, échelle de l'interface, taille du texte, barre de titre");
+	ImGui::SameLine();
+	if (ImGui::Button(header_compact ? ICON_INFO "###about" : ICON_INFO "  À propos###about", ImVec2(header_button_w, 0))) {
+		about_open = true;
+	}
+	if (header_compact) {
+		ImGui::SetItemTooltip("À propos de MEX");
+	}
 	if (window_buttons_w > 0.0f) {
-		_draw_window_buttons(0.0f, ES(compact_vertical ? 34 : 40));
-		const float drag_h_top = ES(10);
-		const float drag_y_bottom = ES(compact_vertical ? 48 : 60);
-		_add_caption_area(window_pos.x, window_pos.y, window_pos.x + window_w - window_buttons_w, window_pos.y + drag_h_top);
-		_add_caption_area(window_pos.x, window_pos.y + drag_y_bottom, window_pos.x + window_w - window_buttons_w, window_pos.y + header_h);
-		if (!compact_nav && tabs_end < window_w - window_buttons_w - ES(20)) {
-			_add_caption_area(window_pos.x + tabs_end + ES(10), window_pos.y + ES(10), window_pos.x + window_w - window_buttons_w, window_pos.y + drag_h_top + ES(2));
-		}
-		_add_caption_area(window_pos.x + window_w - window_buttons_w, window_pos.y + ES(compact_vertical ? 34 : 40), window_pos.x + window_w, window_pos.y + header_h);
+		_draw_window_buttons(0.0f, window_buttons_h);
+		// Le bandeau déplace la fenêtre, sauf sur ses boutons.
+		const float x0 = window_pos.x, y0 = window_pos.y;
+		const float buttons_end = header_buttons_x + header_button_w * 3 + style.ItemSpacing.x * 2;
+		_add_caption_area(x0, y0, x0 + header_buttons_x, y0 + header_h);
+		_add_caption_area(x0 + header_buttons_x, y0, x0 + buttons_end, y0 + header_buttons_y);
+		_add_caption_area(x0 + header_buttons_x, y0 + header_buttons_y + ImGui::GetFrameHeight(), x0 + buttons_end, y0 + header_h);
+		_add_caption_area(x0 + buttons_end, y0, x0 + window_w - window_buttons_w, y0 + header_h);
+		_add_caption_area(x0 + window_w - window_buttons_w, y0 + window_buttons_h, x0 + window_w, y0 + header_h);
 	}
 
-	const float top_gap = ES(compact_vertical ? 12 : 22);
-	const float title_y = header_h + top_gap;
-	const char *page_title = pm_view == 0 ? "Vos projets" : "Projets de démonstration";
-	const char *page_hint = pm_view == 0 ? "Reprenez une création ou démarrez un nouveau jeu." : "Découvrez les projets fournis avec MEX.";
-	ImGui::SetCursorPos(ImVec2(outer, title_y));
-	ImGui::PushFont(nullptr, style.FontSizeBase * (compact_vertical ? 1.28f : 1.45f));
-	ImGui::TextUnformatted(page_title);
-	const float title_line_h = ImGui::GetTextLineHeight();
-	ImGui::PopFont();
-	ImGui::SetCursorPos(ImVec2(outer, title_y + title_line_h + ES(2)));
-	ImGui::PushFont(nullptr, style.FontSizeBase * 0.88f);
-	ImGui::TextDisabled("%s", page_hint);
-	const float hint_line_h = ImGui::GetTextLineHeight();
-	ImGui::PopFont();
-
-	const float action_y = title_y + title_line_h + hint_line_h + ES(compact_vertical ? 10 : 16);
-	const float action_gap = std::max(style.ItemSpacing.x, ES(8));
-	const float action_w = std::min(ES(174), std::max(ES(1), (content_w - action_gap * 2.0f) / 3.0f));
-	const bool compact_actions = content_w < ES(480);
-	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ES(10), ES(compact_vertical ? 6 : 8)));
-	ImGui::SetCursorPos(ImVec2(outer, action_y));
-	if (compact_actions) {
-		if (_accent_button(ICON_PLUS "##new_project", action_w)) {
-			pm_dialog = PM_DIALOG_CREATE;
-			pm_dialog_open_request = true;
-			pm_error.clear();
-		}
-		ImGui::SetItemTooltip("Créer un nouveau projet");
-	} else if (_accent_button(ICON_PLUS "  Créer", action_w)) {
+	// --- Barre d'outils : actions à gauche, recherche et tri à droite ---
+	ImGui::SetCursorPos(ImVec2(ES(22), header_h + ES(18)));
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ES(14), ES(8)));
+	if (_accent_button(ICON_PLUS "  Créer")) {
 		pm_dialog = PM_DIALOG_CREATE;
 		pm_dialog_open_request = true;
 		pm_error.clear();
 	}
-	if (!compact_actions) {
-		ImGui::SetItemTooltip("Créer un nouveau projet");
+	ImGui::SetItemTooltip("Créer un nouveau projet");
+	ImGui::SameLine();
+	if (ImGui::Button(ICON_FOLDER_OPEN "  Importer")) {
+		pm_dialog = PM_DIALOG_IMPORT;
+		pm_dialog_open_request = true;
+		pm_error.clear();
 	}
-	ImGui::SetCursorPos(ImVec2(outer + action_w + action_gap, action_y));
-	if (compact_actions) {
-		if (ImGui::Button(ICON_FOLDER_OPEN "##import_project", ImVec2(action_w, 0))) {
-			pm_dialog = PM_DIALOG_IMPORT;
-			pm_dialog_open_request = true;
-			pm_error.clear();
-		}
-		ImGui::SetItemTooltip("Importer un projet existant");
+	ImGui::SetItemTooltip("Ajouter à la liste un projet présent sur ce poste");
+	ImGui::SameLine();
+	if (ImGui::Button(ICON_SCAN "  Scanner")) {
+		_browse_dir("Dossier à parcourir à la recherche de projets", pm_new_parent, [this](const String &p_dir) {
+			const int found = _pm_scan(p_dir, 103);
+			_pm_save_list();
+			pm_error = found > 0 ? String() : "Aucun nouveau projet trouvé dans : " + p_dir;
+		});
+	}
+	ImGui::SetItemTooltip("Chercher tous les projets d'un dossier et de ses sous-dossiers");
+
+	// La recherche et le tri s'adaptent à la largeur : le libellé « Trier par » disparaît
+	// d'abord, puis les deux passent sur une seconde ligne.
+	const char *sorts[] = { "Dernière ouverture", "Nom", "Chemin" };
+	const float sort_w = std::min(ES(190), std::max(window_w - ES(44), ES(60)) * 0.45f);
+	float sort_label_w = ImGui::CalcTextSize("Trier par").x + style.ItemSpacing.x;
+	float search_x = ImGui::GetItemRectMax().x - window_pos.x + ES(24);
+	const float sort_x = window_w - ES(22) - sort_w;
+	bool toolbar_two_rows = false;
+	if (sort_x - sort_label_w - ES(16) - search_x < ES(170)) {
+		sort_label_w = 0.0f;
+	}
+	if (sort_x - sort_label_w - ES(16) - search_x < ES(140)) {
+		toolbar_two_rows = true;
+		search_x = ES(22);
+	}
+	const float toolbar_row_h = ImGui::GetFrameHeight() + ES(8);
+	if (toolbar_two_rows) {
+		ImGui::SetCursorPos(ImVec2(search_x, header_h + ES(18) + toolbar_row_h));
 	} else {
-		if (ImGui::Button(ICON_FOLDER_OPEN "  Importer", ImVec2(action_w, 0))) {
-			pm_dialog = PM_DIALOG_IMPORT;
-			pm_dialog_open_request = true;
-			pm_error.clear();
-		}
-		ImGui::SetItemTooltip("Ajouter un projet déjà présent sur cet ordinateur");
+		ImGui::SameLine(search_x);
 	}
-	ImGui::SetCursorPos(ImVec2(outer + (action_w + action_gap) * 2.0f, action_y));
-	if (compact_actions) {
-		if (ImGui::Button(ICON_SCAN "##scan_projects", ImVec2(action_w, 0))) {
-			_browse_dir("Dossier à parcourir à la recherche de projets", pm_new_parent, [this](const String &p_dir) {
-				const int found = _pm_scan(p_dir, 103);
-				_pm_save_list();
-				pm_error = found > 0 ? String() : String("Aucun nouveau projet trouvé dans : ") + p_dir;
-			});
-		}
-		ImGui::SetItemTooltip("Scanner un dossier et ses sous-dossiers");
-	} else {
-		if (ImGui::Button(ICON_SCAN "  Scanner", ImVec2(action_w, 0))) {
-			_browse_dir("Dossier à parcourir à la recherche de projets", pm_new_parent, [this](const String &p_dir) {
-				const int found = _pm_scan(p_dir, 103);
-				_pm_save_list();
-				pm_error = found > 0 ? String() : String("Aucun nouveau projet trouvé dans : ") + p_dir;
-			});
-		}
-		ImGui::SetItemTooltip("Scanner un dossier et ses sous-dossiers à la recherche de projets");
+	const float toolbar_y = ImGui::GetCursorPosY();
+	ImGui::SetNextItemWidth(std::max(ES(60), sort_x - sort_label_w - ES(16) - search_x));
+	ImGui::InputTextWithHint("##filter", ICON_SEARCH "  Filtrer les projets", &pm_filter);
+	if (sort_label_w > 0.0f) {
+		ImGui::SetCursorPos(ImVec2(sort_x - sort_label_w, toolbar_y));
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextDisabled("Trier par");
 	}
-	const float action_h = ImGui::GetFrameHeight();
+	ImGui::SetCursorPos(ImVec2(sort_x, toolbar_y));
+	ImGui::SetNextItemWidth(sort_w);
+	if (ImGui::BeginCombo("##sort", sorts[std::clamp(pm_sort, 0, 2)])) {
+		for (int i = 0; i < 3; i++) {
+			if (ImGui::Selectable(sorts[i], pm_sort == i)) {
+				pm_sort = i;
+				_pm_save_list();
+			}
+		}
+		ImGui::EndCombo();
+	}
+	if (sort_label_w <= 0.0f) {
+		ImGui::SetItemTooltip("Trier par");
+	}
 	ImGui::PopStyleVar();
 
-	const float filter_y = action_y + action_h + ES(compact_vertical ? 8 : 12);
-	const float filter_gap = std::max(style.ItemSpacing.x, ES(8));
-	const float layout_group_w = ES(76);
-	const float sort_w = std::min(ES(190), std::max(ES(112), content_w * 0.27f));
-	const bool compact_filter = content_w < ES(560);
-	float filter_rows_h = ImGui::GetFrameHeight();
-	if (!compact_filter) {
-		const float search_w = std::max(ES(96), content_w - sort_w - layout_group_w - filter_gap * 2.0f);
-		ImGui::SetCursorPos(ImVec2(outer, filter_y));
-		ImGui::SetNextItemWidth(search_w);
-		ImGui::InputTextWithHint("##project_filter", ICON_SEARCH "  Rechercher un projet ou un dossier", &pm_filter);
-		ImGui::SetCursorPos(ImVec2(outer + search_w + filter_gap, filter_y));
-		ImGui::SetNextItemWidth(sort_w);
-		const char *sorts[] = { "Dernière ouverture", "Nom", "Chemin" };
-		if (ImGui::BeginCombo("##project_sort", sorts[std::clamp(pm_sort, 0, 2)])) {
-			for (int i = 0; i < 3; i++) {
-				if (ImGui::Selectable(sorts[i], pm_sort == i)) {
-					pm_sort = i;
-					_pm_save_list();
-				}
-			}
-			ImGui::EndCombo();
-		}
-		ImGui::SetItemTooltip("Ordre de tri des projets");
-		const float layout_x = outer + search_w + filter_gap + sort_w + filter_gap;
-		const float toggle_w = std::max(ES(32), (layout_group_w - ES(4)) * 0.5f);
-		for (int i = 0; i < 2; i++) {
-			ImGui::SetCursorPos(ImVec2(layout_x + i * (toggle_w + ES(4)), filter_y));
-			const bool active = pm_layout == i;
-			ImGui::PushStyleColor(ImGuiCol_Button, col(active ? palette.accent : palette.frame, active ? 0.18f : 0.65f));
-			ImGui::PushStyleColor(ImGuiCol_Text, col(active ? palette.accent : palette.text_dim));
-			const char *icon = i == 0 ? ICON_MENU : ICON_GRID;
-			if (ImGui::Button((String(icon) + (i == 0 ? "##list_layout" : "##grid_layout")).c_str(), ImVec2(toggle_w, 0))) {
-				pm_layout = i;
-				_pm_save_list();
-			}
-			ImGui::PopStyleColor(2);
-			ImGui::SetItemTooltip(i == 0 ? "Afficher les projets en liste" : "Afficher les projets en grille");
-		}
-	} else {
-		ImGui::SetCursorPos(ImVec2(outer, filter_y));
-		ImGui::SetNextItemWidth(content_w);
-		ImGui::InputTextWithHint("##project_filter", ICON_SEARCH "  Rechercher un projet ou un dossier", &pm_filter);
-		const float controls_y = filter_y + ImGui::GetFrameHeight() + ES(8);
-		filter_rows_h = ImGui::GetFrameHeight() * 2.0f + ES(8);
-		const float toggle_w = ES(72);
-		const float responsive_sort_w = std::max(ES(112), content_w - toggle_w - filter_gap);
-		ImGui::SetCursorPos(ImVec2(outer, controls_y));
-		ImGui::SetNextItemWidth(std::min(sort_w, responsive_sort_w));
-		const char *sorts[] = { "Dernière ouverture", "Nom", "Chemin" };
-		if (ImGui::BeginCombo("##project_sort", sorts[std::clamp(pm_sort, 0, 2)])) {
-			for (int i = 0; i < 3; i++) {
-				if (ImGui::Selectable(sorts[i], pm_sort == i)) {
-					pm_sort = i;
-					_pm_save_list();
-				}
-			}
-			ImGui::EndCombo();
-		}
-		ImGui::SetItemTooltip("Ordre de tri des projets");
-		const float layout_x = outer + content_w - toggle_w;
-		const float toggle_button_w = (toggle_w - ES(4)) * 0.5f;
-		for (int i = 0; i < 2; i++) {
-			ImGui::SetCursorPos(ImVec2(layout_x + i * (toggle_button_w + ES(4)), controls_y));
-			const bool active = pm_layout == i;
-			ImGui::PushStyleColor(ImGuiCol_Button, col(active ? palette.accent : palette.frame, active ? 0.18f : 0.65f));
-			ImGui::PushStyleColor(ImGuiCol_Text, col(active ? palette.accent : palette.text_dim));
-			const char *icon = i == 0 ? ICON_MENU : ICON_GRID;
-			if (ImGui::Button((String(icon) + (i == 0 ? "##list_layout_small" : "##grid_layout_small")).c_str(), ImVec2(toggle_button_w, 0))) {
-				pm_layout = i;
-				_pm_save_list();
-			}
-			ImGui::PopStyleColor(2);
-			ImGui::SetItemTooltip(i == 0 ? "Afficher les projets en liste" : "Afficher les projets en grille");
-		}
-	}
-
-	// Filtrage, favoris en tête, puis tri stable selon le choix du menu.
+	// --- Liste filtrée et triée ---
 	const String filter = str_to_lower(str_strip(pm_filter));
-	const bool is_demos = pm_view == 1;
 	std::vector<int> order;
-	int view_count = 0;
 	for (int i = 0; i < (int)pm_projects.size(); i++) {
 		const ProjectEntry &project = pm_projects[i];
-		if (project.demo != is_demos) {
-			continue;
-		}
-		view_count++;
-		if (filter.empty() || str_to_lower(project.name).find(filter) != String::npos || str_to_lower(project.path).find(filter) != String::npos || str_to_lower(project.description).find(filter) != String::npos) {
+		if (filter.empty() || str_to_lower(project.name).find(filter) != String::npos || str_to_lower(project.path).find(filter) != String::npos) {
 			order.push_back(i);
 		}
 	}
 	std::stable_sort(order.begin(), order.end(), [this](int a, int b) {
-		const ProjectEntry &pa = pm_projects[a];
-		const ProjectEntry &pb = pm_projects[b];
+		const ProjectEntry &pa = pm_projects[a], &pb = pm_projects[b];
 		if (pa.favorite != pb.favorite) {
-			return pa.favorite;
+			return pa.favorite; // les favoris d'abord
 		}
 		if (pm_sort == 0 && pa.last_opened != pb.last_opened) {
 			return pa.last_opened > pb.last_opened;
@@ -967,184 +753,159 @@ void EditorNode::_draw_project_manager() {
 		}
 		return str_to_lower(pa.name) < str_to_lower(pb.name);
 	});
-
-	ProjectEntry *selected = nullptr;
-	for (int index : order) {
-		if (pm_projects[index].path == pm_selected) {
-			selected = &pm_projects[index];
-			break;
-		}
-	}
-	if (!selected && !order.empty()) {
-		pm_selected = pm_projects[order.front()].path;
-		selected = &pm_projects[order.front()];
-	} else if (order.empty()) {
-		pm_selected.clear();
+	ProjectEntry *selected = _pm_find(pm_selected);
+	if (!selected && !order.empty() && filter.empty()) {
+		pm_selected = pm_projects[order[0]].path;
+		selected = &pm_projects[order[0]];
 	}
 
-	const float footer_h = ES(24);
-	const float body_y = filter_y + filter_rows_h + ES(compact_vertical ? 10 : 16);
-	const float footer_y = window_h - footer_h - ES(8);
-	const float body_h = std::max(1.0f, footer_y - body_y - ES(10));
-	const float panel_gap = ES(14);
-	const bool show_details = content_w >= ES(900);
-	const float detail_w = show_details ? std::min(ES(340), content_w * 0.34f) : 0.0f;
-	const float project_w = show_details ? std::max(ES(300), content_w - detail_w - panel_gap) : content_w;
-	ImGui::SetCursorPos(ImVec2(outer, body_y));
-
-	ImGui::PushStyleColor(ImGuiCol_ChildBg, col(palette.bg_dark));
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ES(12), ES(12)));
-	ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, ES(8));
-	ImGui::BeginChild("##project_library", ImVec2(project_w, body_h), ImGuiChildFlags_Borders);
-	const ImVec2 list_origin = ImGui::GetCursorScreenPos();
-	const ImVec2 list_avail = ImGui::GetContentRegionAvail();
+	const float footer_h = ImGui::GetTextLineHeight() + ES(14);
+	const float top = header_h + ES(18) + ImGui::GetFrameHeight() + ES(6) * 2 + ES(18) + (toolbar_two_rows ? toolbar_row_h : 0.0f);
+	const float list_h = std::max(ImGui::GetWindowHeight() - top - footer_h - ES(12), ES(60));
+	// Colonne d'actions : avec les noms, ou réduite aux icônes quand la liste manquerait de place.
+	const bool side_compact = window_w - ES(22) * 2 - ES(210) - ES(16) < ES(380);
+	const float side_w = side_compact ? ImGui::GetFrameHeight() + ES(22) : ES(210);
+	const float list_w = std::max(window_w - ES(22) * 2 - side_w - ES(16), ES(60));
+	ImGui::SetCursorPos(ImVec2(ES(22), top));
+	ImGui::PushStyleColor(ImGuiCol_ChildBg, col(palette.frame));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ES(8), ES(8)));
+	ImGui::BeginChild("##projects", ImVec2(list_w, list_h), ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding);
+	ImGui::PopStyleVar();
 	if (order.empty()) {
-		const float block_h = ES(128);
-		const float y = std::max(ImGui::GetCursorPosY(), ImGui::GetCursorPosY() + (list_avail.y - block_h) * 0.35f);
-		const char *empty_title = filter.empty() ? (is_demos ? "Aucun projet de démonstration" : "Aucun projet pour l'instant") : "Aucun résultat";
-		const char *empty_hint = filter.empty() ? (is_demos ? "Les exemples seront listés ici dès qu'ils sont installés." : "Créez un projet ou importez un dossier contenant project.mex.") : "Essayez un autre nom ou videz le filtre.";
-		ImGui::SetCursorPos(ImVec2(ImGui::GetStyle().WindowPadding.x, y));
-		ImGui::PushFont(nullptr, style.FontSizeBase * 1.28f);
-		ImGui::TextWrapped("%s", empty_title);
+		// --- Liste vide ---
+		const char *title = pm_projects.empty() ? "Aucun projet pour l'instant" : "Aucun projet ne correspond au filtre";
+		const char *hint = pm_projects.empty() ? "Créez votre premier projet, ou importez un dossier contenant un fichier project.mex." : "Modifiez ou effacez le texte du champ de recherche.";
+		const float avail_w = ImGui::GetContentRegionAvail().x;
+		ImGui::Dummy(ImVec2(0, std::max(ES(20), list_h * 0.28f)));
+		ImGui::PushFont(nullptr, style.FontSizeBase * 1.5f);
+		// Centrés ; dans une liste étroite, les textes reviennent à la ligne au lieu de déborder.
+		ImGui::PushTextWrapPos(ES(8) + avail_w);
+		ImGui::SetCursorPosX(std::max((avail_w - ImGui::CalcTextSize(title).x) * 0.5f, 0.0f) + ES(8));
+		ImGui::TextUnformatted(title);
 		ImGui::PopFont();
-		ImGui::Dummy(ImVec2(0, ES(4)));
-		ImGui::PushTextWrapPos(0.0f);
-		ImGui::TextDisabled("%s", empty_hint);
+		ImGui::SetCursorPosX(std::max((avail_w - ImGui::CalcTextSize(hint).x) * 0.5f, 0.0f) + ES(8));
+		ImGui::TextDisabled("%s", hint);
 		ImGui::PopTextWrapPos();
-		if (!filter.empty()) {
-			ImGui::Dummy(ImVec2(0, ES(8)));
-			if (ImGui::Button(ICON_CLOSE "  Effacer le filtre")) {
-				pm_filter.clear();
-			}
-		}
-	} else if (pm_layout == 1) {
-		const float card_gap = ES(10);
-		const float minimum_card_w = ES(220);
-		int columns = (int)((list_avail.x + card_gap) / (minimum_card_w + card_gap));
-		columns = std::clamp(columns, 1, 4);
-		const float card_w = std::max(1.0f, (list_avail.x - card_gap * (columns - 1)) / columns);
-		const float card_h = ES(160);
-		for (size_t i = 0; i < order.size(); i++) {
-			const int col_index = (int)(i % (size_t)columns);
-			const int row_index = (int)(i / (size_t)columns);
-			ImGui::SetCursorScreenPos(ImVec2(list_origin.x + col_index * (card_w + card_gap), list_origin.y + row_index * (card_h + card_gap)));
-			_draw_project_folder(pm_projects[order[i]], ImVec2(card_w, card_h), true);
-		}
-	} else {
-		const float row_gap = ES(8);
-		const float row_h = ES(96);
-		for (size_t i = 0; i < order.size(); i++) {
-			ImGui::SetCursorScreenPos(ImVec2(list_origin.x, list_origin.y + i * (row_h + row_gap)));
-			_draw_project_folder(pm_projects[order[i]], ImVec2(list_avail.x, row_h), false);
-		}
-	}
-	ImGui::EndChild();
-	ImGui::PopStyleVar(2);
-	ImGui::PopStyleColor();
-
-	if (show_details) {
-		ImGui::SetCursorPos(ImVec2(outer + project_w + panel_gap, body_y));
-		ImGui::PushStyleColor(ImGuiCol_ChildBg, col(palette.bg_dark));
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ES(16), ES(14)));
-		ImGui::BeginChild("##project_details", ImVec2(detail_w, body_h), ImGuiChildFlags_Borders);
-		const float details_action_w = ImGui::GetContentRegionAvail().x;
-		if (selected) {
-			ImGui::TextDisabled(selected->demo ? "PROJET DÉMO" : "PROJET SÉLECTIONNÉ");
-			ImGui::Dummy(ImVec2(0, ES(3)));
-			ImGui::PushFont(nullptr, style.FontSizeBase * 1.28f);
-			ImGui::PushTextWrapPos(0.0f);
-			ImGui::TextWrapped("%s", selected->name.c_str());
-			ImGui::PopTextWrapPos();
-			ImGui::PopFont();
-			if (selected->favorite) {
-				ImGui::TextColored(col(palette.warning), ICON_STAR "  Favori");
-			}
-			if (selected->missing) {
-				ImGui::TextColored(col(palette.warning), ICON_WARNING "  Projet introuvable");
-			}
-			ImGui::SeparatorText("Emplacement");
-			ImGui::PushTextWrapPos(0.0f);
-			ImGui::TextWrapped("%s", selected->path.c_str());
-			ImGui::PopTextWrapPos();
-			if (!selected->description.empty()) {
-				ImGui::SeparatorText("Description");
-				ImGui::PushTextWrapPos(0.0f);
-				ImGui::TextWrapped("%s", selected->description.c_str());
-				ImGui::PopTextWrapPos();
-			}
-			if (!selected->main_scene.empty()) {
-				ImGui::SeparatorText("Scène principale");
-				ImGui::PushTextWrapPos(0.0f);
-				ImGui::TextWrapped("%s", selected->main_scene.c_str());
-				ImGui::PopTextWrapPos();
-			}
-			if (!selected->missing && selected->width > 0 && selected->height > 0) {
-				ImGui::SeparatorText("Résolution");
-				ImGui::Text("%d × %d", selected->width, selected->height);
-			}
-			ImGui::SeparatorText("Activité");
-			ImGui::TextDisabled("Dernière ouverture : %s", _relative_date(selected->last_opened).c_str());
-			ImGui::Dummy(ImVec2(0, ES(8)));
-			ImGui::BeginDisabled(selected->missing);
-			if (_accent_button(ICON_EDIT "  Ouvrir dans l'éditeur", details_action_w)) {
-				_pm_open_project(selected->path);
-			}
-			const bool can_run = !selected->missing && !selected->main_scene.empty();
-			ImGui::BeginDisabled(!can_run);
-			if (ImGui::Button(ICON_PLAY "  Lancer le jeu", ImVec2(details_action_w, 0))) {
-				_pm_open_project(selected->path, true);
-			}
-			ImGui::EndDisabled();
-			if (!can_run) {
-				ImGui::SetItemTooltip(selected->missing ? "Le dossier du projet est introuvable." : "Aucune scène principale n'est définie dans project.mex.");
-			}
-			ImGui::EndDisabled();
-			ImGui::Dummy(ImVec2(0, ES(4)));
-			const float small_gap = style.ItemSpacing.x;
-			const float small_w = std::max(ES(40), (details_action_w - small_gap) * 0.5f);
-			if (ImGui::Button(ICON_RENAME "  Renommer", ImVec2(small_w, 0))) {
-				pm_new_name = selected->name;
-				pm_dialog = PM_DIALOG_RENAME;
+		if (pm_projects.empty()) {
+			ImGui::Dummy(ImVec2(0, ES(10)));
+			ImGui::SetCursorPosX(std::max((avail_w - ES(220)) * 0.5f, 0.0f) + ES(8));
+			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ES(14), ES(9)));
+			if (_accent_button(ICON_PLUS "  Créer un projet", std::min(ES(220), avail_w))) {
+				pm_dialog = PM_DIALOG_CREATE;
 				pm_dialog_open_request = true;
 				pm_error.clear();
 			}
-			ImGui::SameLine(0, small_gap);
-			ImGui::BeginDisabled(selected->missing);
-			if (ImGui::Button(ICON_FOLDER_OPEN "  Dossier", ImVec2(small_w, 0))) {
-				const String uri = _file_uri(selected->path);
-				if (SDL_OpenURL(uri.c_str()) != 0) {
-					pm_error = "Impossible d'ouvrir le dossier : " + selected->path;
-				}
-			}
-			ImGui::EndDisabled();
-			ImGui::SetItemTooltip("Afficher le dossier du projet dans le gestionnaire de fichiers");
-			ImGui::Dummy(ImVec2(0, ES(8)));
-			ImGui::PushStyleColor(ImGuiCol_Text, col(palette.error));
-			if (ImGui::Button(ICON_TRASH "  Retirer de la liste", ImVec2(details_action_w, 0))) {
-				_pm_remove_project(selected->path);
-			}
-			ImGui::PopStyleColor();
-			ImGui::SetItemTooltip("Retire le projet de MEX sans supprimer ses fichiers.");
-		} else {
-			ImGui::TextDisabled("Sélectionnez un projet pour afficher ses détails.");
+			ImGui::PopStyleVar();
 		}
-		ImGui::EndChild();
-		ImGui::PopStyleVar();
-		ImGui::PopStyleColor();
+	} else {
+		const float row_w = ImGui::GetContentRegionAvail().x;
+		for (int index : order) {
+			_draw_project_row(pm_projects[index], row_w);
+		}
 	}
+	ImGui::EndChild();
+	ImGui::PopStyleColor();
 
-	// Pied de page : compteur ou message d'état, tronqué proprement si le chemin est long.
-	ImGui::SetCursorPos(ImVec2(outer, footer_y));
-	ImGui::PushFont(nullptr, style.FontSizeBase * 0.82f);
-	const ImVec2 footer_pos = ImGui::GetCursorScreenPos();
-	const String footer = pm_error.empty()
-			? (filter.empty() ? vformat("%d projet%s  ·  MEX %s", view_count, view_count == 1 ? "" : "s", MEX_VERSION) : vformat("%d sur %d projet%s  ·  MEX %s", (int)order.size(), view_count, view_count == 1 ? "" : "s", MEX_VERSION))
-			: pm_error;
-	_text_ellipsis(bg, footer_pos, u32(pm_error.empty() ? palette.text_dim : palette.error), footer, content_w);
-	ImGui::Dummy(ImVec2(content_w, ImGui::GetTextLineHeight()));
-	ImGui::PopFont();
+	// --- Colonne d'actions sur le projet sélectionné ---
+	selected = _pm_find(pm_selected);
+	const bool usable = selected && !selected->missing;
+	ImGui::SetCursorPos(ImVec2(ES(22) + list_w + ES(16), top));
+	ImGui::BeginChild("##actions", ImVec2(side_w, list_h));
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(side_compact ? ES(4) : ES(14), ES(9)));
+	ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(side_compact ? 0.5f : 0.0f, 0.5f));
+	ImGui::BeginDisabled(!usable);
+	if (_accent_button(side_compact ? ICON_EDIT "###edit" : ICON_EDIT "  Modifier###edit", side_w)) {
+		const String target = selected->path;
+		_defer([this, target]() { _open_project(target); });
+	}
+	ImGui::SetItemTooltip("Modifier : ouvrir le projet dans l'éditeur (double-clic sur la ligne)");
+	ImGui::EndDisabled();
+	ImGui::BeginDisabled(!usable || selected->main_scene.empty());
+	if (ImGui::Button(side_compact ? ICON_PLAY "###run" : ICON_PLAY "  Exécuter###run", ImVec2(side_w, 0))) {
+		const String target = selected->path;
+		_defer([this, target]() {
+			pm_play_after_open = true;
+			if (!_open_project(target)) {
+				pm_play_after_open = false;
+			}
+		});
+	}
+	ImGui::SetItemTooltip("Exécuter : ouvrir le projet et lancer sa scène principale");
+	ImGui::EndDisabled();
+	ImGui::BeginDisabled(!usable);
+	if (ImGui::Button(side_compact ? ICON_RENAME "###rename" : ICON_RENAME "  Renommer###rename", ImVec2(side_w, 0))) {
+		pm_dialog = PM_DIALOG_RENAME;
+		pm_dialog_open_request = true;
+		pm_new_name = selected->name;
+		pm_error.clear();
+	}
+	if (side_compact) {
+		ImGui::SetItemTooltip("Renommer le projet");
+	}
+	if (ImGui::Button(side_compact ? ICON_EXTERNAL "###folder" : ICON_EXTERNAL "  Afficher le dossier###folder", ImVec2(side_w, 0))) {
+		const String url = "file://" + String(selected->path[0] == '/' ? "" : "/") + selected->path;
+		if (SDL_OpenURL(url.c_str()) != 0) {
+			pm_error = "Impossible d'ouvrir le dossier : " + selected->path;
+		}
+	}
+	if (side_compact) {
+		ImGui::SetItemTooltip("Afficher le dossier du projet");
+	}
+	ImGui::EndDisabled();
+	ImGui::BeginDisabled(!selected);
+	const bool remove_pressed = ImGui::Button(side_compact ? ICON_MINUS "###remove" : ICON_MINUS "  Retirer de la liste###remove", ImVec2(side_w, 0));
+	if (side_compact) {
+		ImGui::SetItemTooltip("Retirer le projet de la liste (ses fichiers sont conservés)");
+	}
+	if (remove_pressed) {
+		const String target = selected->path;
+		_confirm("Retirer le projet de la liste", "« " + selected->name + " » ne sera plus affiché dans la liste.\n\nSes fichiers ne sont pas supprimés :\n" + target, {
+																																								   { "Retirer", [this, target]() {
+																																										pm_projects.erase(std::remove_if(pm_projects.begin(), pm_projects.end(), [&](const ProjectEntry &p) { return p.path == target; }), pm_projects.end());
+																																										pm_removed.push_back(target);
+																																										pm_selected.clear();
+																																										_pm_save_list();
+																																									} },
+																																								   { "Annuler", nullptr },
+																																						   });
+	}
+	ImGui::EndDisabled();
+	ImGui::PopStyleVar(2);
 
+	// Fiche du projet sélectionné.
+	if (selected && !side_compact) {
+		ImGui::Dummy(ImVec2(0, ES(10)));
+		ImGui::Separator();
+		ImGui::Dummy(ImVec2(0, ES(6)));
+		ImGui::PushTextWrapPos(side_w);
+		ImGui::TextUnformatted(selected->name.c_str());
+		if (!selected->description.empty()) {
+			ImGui::TextDisabled("%s", selected->description.c_str());
+		}
+		if (selected->missing) {
+			ImGui::TextColored(col(palette.warning), "Le dossier du projet est introuvable (déplacé, supprimé ou sur un disque débranché).");
+		} else {
+			ImGui::TextDisabled("Scène principale : %s", selected->main_scene.empty() ? "aucune" : selected->main_scene.c_str());
+			ImGui::TextDisabled("Définition : %d x %d", selected->width, selected->height);
+		}
+		ImGui::PopTextWrapPos();
+	}
+	ImGui::EndChild();
+
+	// --- Pied de page ---
+	ImGui::SetCursorPos(ImVec2(ES(22), ImGui::GetWindowHeight() - footer_h - ES(2)));
+	if (!pm_error.empty() && pm_dialog == PM_DIALOG_NONE) {
+		ImGui::TextColored(col(palette.error), ICON_WARNING "  %s", pm_error.c_str());
+	} else {
+		const int count = (int)pm_projects.size();
+		if (count > 1) {
+			ImGui::TextDisabled("%d projets  ·  MEX %s", count, MEX_VERSION);
+		} else {
+			ImGui::TextDisabled("%d projet  ·  MEX %s", count, MEX_VERSION);
+		}
+	}
 	ImGui::End();
+
 	_draw_project_dialogs();
 	_draw_dir_browser();
 }
@@ -1157,184 +918,128 @@ void EditorNode::_draw_project_dialogs() {
 	if (pm_dialog == PM_DIALOG_NONE) {
 		return;
 	}
-
 	const ImGuiViewport *viewport = ImGui::GetMainViewport();
 	const ImGuiStyle &style = ImGui::GetStyle();
-	const int dialog = std::clamp(pm_dialog, (int)PM_DIALOG_CREATE, (int)PM_DIALOG_RENAME);
-	const char *titles[] = { "", ICON_PLUS "  Créer un projet###PmDialog", ICON_FOLDER_OPEN "  Importer un projet###PmDialog", ICON_RENAME "  Renommer le projet###PmDialog" };
 	ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-	const ImVec2 dialog_size = EditorUI::dialog_size(620, 480);
-	ImGui::SetNextWindowSize(ImVec2(dialog_size.x, 0.0f), ImGuiCond_Appearing);
+	ImGui::SetNextWindowSize(ImVec2(std::min(ES(620), viewport->WorkSize.x - ES(40)), 0));
+	const char *titles[] = { "", ICON_PLUS "  Créer un projet###PmDialog", ICON_FOLDER_OPEN "  Importer un projet###PmDialog", ICON_RENAME "  Renommer le projet###PmDialog" };
 	bool open = true;
-	if (!ImGui::BeginPopupModal(titles[dialog], &open, ImGuiWindowFlags_NoSavedSettings)) {
+	if (!ImGui::BeginPopupModal(titles[pm_dialog], &open, ImGuiWindowFlags_NoSavedSettings)) {
 		if (!ImGui::IsPopupOpen("###PmDialog")) {
 			pm_dialog = PM_DIALOG_NONE;
 		}
 		return;
 	}
-
-	const float content_w = ImGui::GetContentRegionAvail().x;
-	const bool inline_fields = content_w >= ES(420);
-	const float label_w = std::min(ES(132), content_w * 0.31f);
-	const float spacing = style.ItemSpacing.x;
+	const float label_w = ES(140);
+	const float button_w = ES(140);
+	const float browse_w = ES(120);
+	auto row = [&](const char *p_label) {
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(p_label);
+		ImGui::SameLine(label_w);
+	};
 	bool confirm = false;
 	bool close = !open;
 	const char *confirm_label = "Valider";
 
-	auto field_label = [&](const char *p_label) {
-		ImGui::AlignTextToFramePadding();
-		ImGui::TextDisabled("%s", p_label);
-		if (inline_fields) {
-			ImGui::SameLine(label_w);
-		}
-	};
-	auto draw_path_input = [&](const char *p_label, const char *p_id, std::string *p_value, const char *p_browse_title, const String &p_start, std::function<void(const String &)> p_callback, bool p_focus) {
-		field_label(p_label);
-		const float row_w = ImGui::GetContentRegionAvail().x;
-		const bool inline_browse = inline_fields && row_w >= ES(300);
-		const float browse_w = inline_browse ? std::min(ES(128), row_w * 0.30f) : std::min(ES(128), row_w);
-		if (inline_browse) {
-			ImGui::SetNextItemWidth(std::max(ES(80), row_w - browse_w - spacing));
-		} else {
-			ImGui::SetNextItemWidth(row_w);
-		}
-		if (p_focus && ImGui::IsWindowAppearing()) {
-			ImGui::SetKeyboardFocusHere();
-		}
-		const ImGuiInputTextFlags flags = p_focus ? ImGuiInputTextFlags_EnterReturnsTrue : ImGuiInputTextFlags_None;
-		if (ImGui::InputText(p_id, p_value, flags)) {
-			confirm = true;
-		}
-		if (inline_browse) {
-			ImGui::SameLine(0.0f, spacing);
-		}
-		if (!inline_browse && row_w >= ES(180)) {
-			ImGui::Dummy(ImVec2(0, ES(2)));
-		}
-		const bool icon_only = row_w < ES(210);
-		const char *browse_label = icon_only ? ICON_FOLDER_OPEN "##browse" : ICON_FOLDER_OPEN "  Parcourir";
-		if (ImGui::Button(browse_label, ImVec2(std::min(browse_w, ImGui::GetContentRegionAvail().x), 0))) {
-			_browse_dir(p_browse_title, p_start, std::move(p_callback));
-		}
-		ImGui::SetItemTooltip("Parcourir les dossiers");
-	};
-
-	if (dialog == PM_DIALOG_CREATE) {
-		confirm_label = "Créer et ouvrir";
-		field_label("Nom du projet");
+	if (pm_dialog == PM_DIALOG_CREATE) {
+		confirm_label = "Créer et modifier";
+		row("Nom du projet");
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		if (ImGui::IsWindowAppearing()) {
 			ImGui::SetKeyboardFocusHere();
 		}
 		confirm |= ImGui::InputText("##name", &pm_new_name, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
-		draw_path_input("Emplacement", "##parent", &pm_new_parent, "Dossier où créer le projet", pm_new_parent, [this](const String &p_dir) { pm_new_parent = p_dir; }, false);
+		row("Emplacement");
+		ImGui::SetNextItemWidth(-browse_w - style.ItemSpacing.x);
+		ImGui::InputText("##parent", &pm_new_parent);
+		ImGui::SameLine();
+		if (ImGui::Button(ICON_FOLDER_OPEN "  Parcourir", ImVec2(browse_w, 0))) {
+			_browse_dir("Dossier où créer le projet", pm_new_parent, [this](const String &p_dir) { pm_new_parent = p_dir; });
+		}
 		const String name = str_strip(pm_new_name);
-		ImGui::TextDisabled("Le projet sera créé dans :");
-		ImGui::PushTextWrapPos(0.0f);
-		ImGui::TextWrapped("%s", name.empty() ? "…" : path_join(pm_new_parent, name).c_str());
-		ImGui::PopTextWrapPos();
+		row("");
+		ImGui::TextDisabled("Le projet sera créé dans : %s", name.empty() ? "..." : path_join(pm_new_parent, name).c_str());
 
-		ImGui::Dummy(ImVec2(0, ES(5)));
+		// Modèles de départ : trois cartes.
+		ImGui::Dummy(ImVec2(0, ES(4)));
 		ImGui::TextUnformatted("Modèle de départ");
 		struct Template {
-			const char *icon;
-			const char *title;
-			const char *text;
+			const char *icon, *title, *text;
 		};
 		const Template templates[3] = {
-			{ ICON_FILE, "Projet vide", "Aucune scène : une page blanche pour commencer." },
-			{ ICON_VIEW_2D, "Jeu 2D", "Une scène 2D, une caméra et un titre." },
-			{ ICON_VIEW_3D, "Jeu 3D", "Un sol, un cube, une caméra et un soleil." },
+			{ ICON_FILE, "Projet vide", "Aucune scène : vous partez d'une page blanche." },
+			{ ICON_VIEW_2D, "Jeu 2D", "Une scène 2D avec une caméra et un titre." },
+			{ ICON_VIEW_3D, "Jeu 3D", "Un sol, un cube, une caméra, un soleil et un ciel." },
 		};
-		const float template_w = ImGui::GetContentRegionAvail().x;
-		if (template_w >= ES(520)) {
-			const float card_gap = spacing;
-			const float card_w = (template_w - card_gap * 2.0f) / 3.0f;
-			const float card_h = ES(118);
-			for (int i = 0; i < 3; i++) {
-				if (i > 0) {
-					ImGui::SameLine(0.0f, card_gap);
-				}
-				ImGui::PushID(i);
-				const ImVec2 pos = ImGui::GetCursorScreenPos();
-				ImGui::SetNextItemAllowOverlap();
-				if (ImGui::InvisibleButton("##template", ImVec2(card_w, card_h))) {
-					pm_template = i;
-				}
-				const bool hovered = ImGui::IsItemHovered();
-				const bool current = pm_template == i;
-				const ImVec2 end(pos.x + card_w, pos.y + card_h);
-				ImDrawList *dl = ImGui::GetWindowDrawList();
-				dl->AddRectFilled(pos, end, u32(current ? palette.accent : (hovered ? palette.bg_light : palette.frame), current ? 0.16f : 1.0f), ES(8));
-				dl->AddRect(pos, end, u32(current ? palette.accent : palette.border, current ? 1.0f : 0.75f), ES(8), 0, current ? std::max(1.0f, ES(1.5f)) : 1.0f);
-				dl->PushClipRect(pos, end, true);
-				ImGui::PushFont(nullptr, style.FontSizeBase * 1.55f);
-				dl->AddText(ImVec2(pos.x + ES(12), pos.y + ES(10)), u32(current ? palette.accent : palette.text_dim), templates[i].icon);
-				ImGui::PopFont();
-				dl->AddText(ImVec2(pos.x + ES(12), pos.y + ES(44)), u32(palette.text), templates[i].title);
-				ImGui::PushFont(nullptr, style.FontSizeBase * 0.80f);
-				dl->AddText(nullptr, 0.0f, ImVec2(pos.x + ES(12), pos.y + ES(66)), u32(palette.text_dim), templates[i].text, nullptr, card_w - ES(24));
-				ImGui::PopFont();
-				dl->PopClipRect();
-				ImGui::PopID();
+		const float card_w = (ImGui::GetContentRegionAvail().x - style.ItemSpacing.x * 2) / 3.0f;
+		const float card_h = ES(112);
+		for (int i = 0; i < 3; i++) {
+			if (i > 0) {
+				ImGui::SameLine();
 			}
-		} else {
-			for (int i = 0; i < 3; i++) {
-				ImGui::PushID(i);
-				const String label = String(templates[i].icon) + "  " + templates[i].title;
-				if (ImGui::Selectable(label.c_str(), pm_template == i, ImGuiSelectableFlags_None, ImVec2(0, ES(32)))) {
-					pm_template = i;
-				}
-				ImGui::PopID();
+			ImGui::PushID(i);
+			const ImVec2 pos = ImGui::GetCursorScreenPos();
+			if (ImGui::InvisibleButton("##template", ImVec2(card_w, card_h))) {
+				pm_template = i;
 			}
-			ImGui::TextDisabled("%s", templates[pm_template].text);
+			const bool hovered = ImGui::IsItemHovered();
+			const bool current = pm_template == i;
+			ImDrawList *dl = ImGui::GetWindowDrawList();
+			const ImVec2 end(pos.x + card_w, pos.y + card_h);
+			dl->AddRectFilled(pos, end, current ? u32(palette.accent, 0.16f) : u32(hovered ? palette.bg_light : palette.frame), ES(8));
+			dl->AddRect(pos, end, u32(current ? palette.accent : palette.border), ES(8), 0, current ? ES(2) : 1.0f);
+			ImGui::PushFont(nullptr, style.FontSizeBase * 1.7f);
+			dl->AddText(ImVec2(pos.x + ES(12), pos.y + ES(10)), u32(current ? palette.accent : palette.text_dim), templates[i].icon);
+			ImGui::PopFont();
+			dl->AddText(ImVec2(pos.x + ES(12), pos.y + ES(46)), u32(palette.text), templates[i].title);
+			ImGui::PushFont(nullptr, style.FontSizeBase * 0.86f);
+			dl->AddText(nullptr, 0.0f, ImVec2(pos.x + ES(12), pos.y + ES(68)), u32(palette.text_dim), templates[i].text, nullptr, card_w - ES(24));
+			ImGui::PopFont();
+			ImGui::PopID();
 		}
-	} else if (dialog == PM_DIALOG_IMPORT) {
-		confirm_label = "Importer et ouvrir";
-		ImGui::PushTextWrapPos(0.0f);
-		ImGui::TextWrapped("Indiquez le dossier du projet, celui qui contient %s.", ProjectSettings::PROJECT_FILE);
-		ImGui::PopTextWrapPos();
-		ImGui::Dummy(ImVec2(0, ES(4)));
-		draw_path_input("Dossier du projet", "##open_path", &pm_open_path, "Dossier du projet à importer", pm_open_path.empty() ? pm_new_parent : pm_open_path, [this](const String &p_dir) { pm_open_path = p_dir; }, true);
-	} else if (dialog == PM_DIALOG_RENAME) {
+	} else if (pm_dialog == PM_DIALOG_IMPORT) {
+		confirm_label = "Importer et modifier";
+		ImGui::TextWrapped("Indiquez le dossier du projet (celui qui contient le fichier %s).", ProjectSettings::PROJECT_FILE);
+		ImGui::Dummy(ImVec2(0, ES(2)));
+		row("Dossier du projet");
+		ImGui::SetNextItemWidth(-browse_w - style.ItemSpacing.x);
+		if (ImGui::IsWindowAppearing()) {
+			ImGui::SetKeyboardFocusHere();
+		}
+		confirm |= ImGui::InputText("##open_path", &pm_open_path, ImGuiInputTextFlags_EnterReturnsTrue);
+		ImGui::SameLine();
+		if (ImGui::Button(ICON_FOLDER_OPEN "  Parcourir", ImVec2(browse_w, 0))) {
+			_browse_dir("Dossier du projet à importer", pm_open_path.empty() ? pm_new_parent : pm_open_path, [this](const String &p_dir) { pm_open_path = p_dir; });
+		}
+	} else if (pm_dialog == PM_DIALOG_RENAME) {
 		confirm_label = "Renommer";
-		field_label("Nouveau nom");
+		row("Nouveau nom");
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		if (ImGui::IsWindowAppearing()) {
 			ImGui::SetKeyboardFocusHere();
 		}
 		confirm |= ImGui::InputText("##rename", &pm_new_name, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
-		ImGui::TextDisabled("Seul le nom affiché change ; le dossier du projet reste inchangé.");
+		ImGui::TextDisabled("Seul le nom affiché change : le dossier du projet garde le sien.");
 	}
 
 	if (!pm_error.empty()) {
-		ImGui::Dummy(ImVec2(0, ES(4)));
+		ImGui::Dummy(ImVec2(0, ES(2)));
 		ImGui::PushStyleColor(ImGuiCol_Text, col(palette.error));
-		ImGui::PushTextWrapPos(0.0f);
 		ImGui::TextWrapped(ICON_WARNING "  %s", pm_error.c_str());
-		ImGui::PopTextWrapPos();
 		ImGui::PopStyleColor();
 	}
-	ImGui::Dummy(ImVec2(0, ES(8)));
-
-	const float action_avail = ImGui::GetContentRegionAvail().x;
-	const float action_gap = style.ItemSpacing.x;
-	const float cancel_w = std::min(ES(120), std::max(1.0f, (action_avail - action_gap) * 0.40f));
-	float confirm_w = std::min(std::max(ES(120), ImGui::CalcTextSize(confirm_label).x + style.FramePadding.x * 2.0f + ES(8)), std::max(1.0f, action_avail - cancel_w - action_gap));
-	if (confirm_w < ImGui::CalcTextSize(confirm_label).x + style.FramePadding.x * 2.0f) {
-		confirm_label = "Valider";
-		confirm_w = std::min(std::max(ES(96), ImGui::CalcTextSize(confirm_label).x + style.FramePadding.x * 2.0f), std::max(1.0f, action_avail - cancel_w - action_gap));
-	}
-	const float action_total = cancel_w + action_gap + confirm_w;
-	ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, action_avail - action_total));
-	if (ImGui::Button("Annuler", ImVec2(cancel_w, 0))) {
+	ImGui::Dummy(ImVec2(0, ES(6)));
+	const float confirm_w = std::max(button_w, ImGui::CalcTextSize(confirm_label).x + style.FramePadding.x * 2 + ES(16));
+	ImGui::SetCursorPosX(ImGui::GetWindowWidth() - button_w - confirm_w - style.ItemSpacing.x - style.WindowPadding.x);
+	if (ImGui::Button("Annuler", ImVec2(button_w, 0))) {
 		close = true;
 	}
-	ImGui::SameLine(0.0f, action_gap);
+	ImGui::SameLine();
 	confirm |= _accent_button(confirm_label, confirm_w);
 
 	if (confirm) {
-		if (dialog == PM_DIALOG_CREATE) {
+		if (pm_dialog == PM_DIALOG_CREATE) {
 			const String name = str_strip(pm_new_name);
 			if (name.empty()) {
 				pm_error = "Le nom du projet est vide.";
@@ -1349,10 +1054,10 @@ void EditorNode::_draw_project_dialogs() {
 					_defer([this, dir]() { _open_project(dir); });
 				}
 			}
-		} else if (dialog == PM_DIALOG_IMPORT) {
+		} else if (pm_dialog == PM_DIALOG_IMPORT) {
 			String dir = str_strip(pm_open_path);
 			if (path_get_file(dir) == ProjectSettings::PROJECT_FILE) {
-				dir = path_get_base_dir(dir);
+				dir = path_get_base_dir(dir); // le fichier project.mex lui-même a été indiqué
 			}
 			if (dir.empty()) {
 				pm_error = "Indiquez le dossier du projet.";
@@ -1364,12 +1069,13 @@ void EditorNode::_draw_project_dialogs() {
 				dir = _absolute(dir);
 				_defer([this, dir]() { _open_project(dir); });
 			}
-		} else if (dialog == PM_DIALOG_RENAME) {
+		} else if (pm_dialog == PM_DIALOG_RENAME) {
 			const String name = str_strip(pm_new_name);
 			ProjectEntry *project = _pm_find(pm_selected);
 			if (name.empty()) {
 				pm_error = "Le nom du projet est vide.";
 			} else if (project) {
+				// Seule la clé application/name est réécrite ; le reste du fichier est conservé.
 				const String file = path_join(project->path, ProjectSettings::PROJECT_FILE);
 				ConfigFile config;
 				if (config.load(file) == OK) {
@@ -1391,6 +1097,9 @@ void EditorNode::_draw_project_dialogs() {
 		pm_dialog = PM_DIALOG_NONE;
 		ImGui::CloseCurrentPopup();
 	}
+	// Le sélecteur de dossier s'ouvre par-dessus cette fenêtre : il doit être dessiné ici,
+	// dans la même pile de fenêtres modales.
+	_draw_dir_browser();
 	ImGui::EndPopup();
 }
 

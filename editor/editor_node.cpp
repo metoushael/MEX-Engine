@@ -21,6 +21,9 @@
 #include "editor_agent.h"
 #include "editor_i18n.h"
 #include "editor_ui.h"
+#include "editor/terrain/editor_terrain.h"
+#include "editor/navigation/editor_navigation.h"
+#include "editor/physics/editor_physics.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl2.h"
@@ -698,6 +701,17 @@ void EditorNode::_draw_ui() {
 	agent->draw();
 	_draw_monitor_dock();
 	_draw_animation_dock();
+	if (show_import_dock) mex::editor::draw_import_dock(import_dock_state);
+	if (show_audio_mixer) mex::editor::draw_audio_mixer(audio_mixer_state);
+	if (show_terrain_editor) mex::editor::draw_terrain_editor(terrain_editor_state, _get_selected());
+	if (show_navigation_editor) mex::editor::draw_navigation_editor(navigation_editor_state, _get_selected());
+	if (show_physics_editor) mex::editor::draw_physics_editor(physics_editor_state, _get_selected());
+	if (show_material_editor) mex::editor::draw_material_editor(material_editor_state, _get_selected());
+	if (show_debugger) mex::editor::draw_debugger(debugger_state);
+	if (show_breakpoints) mex::editor::draw_breakpoints(breakpoints_state);
+	if (show_cpu_profiler) mex::editor::draw_profiler(profiler_editor_state);
+	if (show_memory_profiler) mex::editor::draw_memory_profiler(memory_profiler_state);
+	if (show_plugin_manager) mex::editor::draw_plugin_manager(plugin_manager_state);
 	_draw_script_dock();
 	_draw_game_dock();
 	_draw_viewport_dock();
@@ -963,6 +977,24 @@ void EditorNode::_draw_menus() {
 		}
 		if (ImGui::MenuItem(ICON_DOCK_OUTPUT "  Sortie")) {
 			ImGui::SetWindowFocus("###Console");
+		}
+		ImGui::Separator();
+		if (ImGui::BeginMenu("Panneaux spécialisés")) {
+			if (ImGui::MenuItem("Importation", nullptr, &show_import_dock) && show_import_dock) ImGui::SetWindowFocus("###ImportDock");
+			if (ImGui::MenuItem("Mixeur audio", nullptr, &show_audio_mixer) && show_audio_mixer) ImGui::SetWindowFocus("###AudioMixer");
+			if (ImGui::MenuItem("Terrain 3D", nullptr, &show_terrain_editor) && show_terrain_editor) ImGui::SetWindowFocus("###TerrainEditor");
+			if (ImGui::MenuItem("Navigation 3D", nullptr, &show_navigation_editor) && show_navigation_editor) ImGui::SetWindowFocus("###NavigationEditor");
+			if (ImGui::MenuItem("Physique 3D", nullptr, &show_physics_editor) && show_physics_editor) ImGui::SetWindowFocus("###PhysicsEditor");
+			if (ImGui::MenuItem("Éditeur de matériau", nullptr, &show_material_editor) && show_material_editor) ImGui::SetWindowFocus("###MaterialEditor");
+			ImGui::Separator();
+			if (ImGui::MenuItem("Débogueur", nullptr, &show_debugger) && show_debugger) ImGui::SetWindowFocus("###Debugger");
+			if (ImGui::MenuItem("Points d'arrêt", nullptr, &show_breakpoints) && show_breakpoints) ImGui::SetWindowFocus("###Breakpoints");
+			ImGui::Separator();
+			if (ImGui::MenuItem("Profileur CPU", nullptr, &show_cpu_profiler) && show_cpu_profiler) ImGui::SetWindowFocus("###EditorProfiler");
+			if (ImGui::MenuItem("Profileur mémoire", nullptr, &show_memory_profiler) && show_memory_profiler) ImGui::SetWindowFocus("###MemoryProfiler");
+			ImGui::Separator();
+			if (ImGui::MenuItem("Gestionnaire d'extensions", nullptr, &show_plugin_manager) && show_plugin_manager) ImGui::SetWindowFocus("###PluginManager");
+			ImGui::EndMenu();
 		}
 		ImGui::EndMenu();
 	}

@@ -42,7 +42,7 @@ String user_data_dir() {
 #elif defined(_WIN32)
 	String base;
 	if (const wchar_t *appdata = _wgetenv(L"APPDATA")) {
-		base = std::filesystem::path(appdata).u8string();
+		base = std::filesystem::path(appdata).string();
 	}
 	if (base.empty()) {
 		base = ".";
