@@ -959,12 +959,19 @@ RID RenderingServer3D::texture_create(int p_width, int p_height, const uint8_t *
 }
 
 RID RenderingServer3D::mesh_create() {
+	if (impl->modern) {
+		return impl->modern->mesh_create();
+	}
 	const RID rid = impl->make_rid();
 	impl->meshes[rid.id] = Impl::Mesh();
 	return rid;
 }
 
 void RenderingServer3D::mesh_set_data(RID p_mesh, const std::vector<Vertex> &p_vertices, const std::vector<uint32_t> &p_indices, Primitive p_primitive) {
+	if (impl->modern) {
+		impl->modern->mesh_set_data(p_mesh, p_vertices, p_indices, p_primitive);
+		return;
+	}
 	auto it = impl->meshes.find(p_mesh.id);
 	if (it == impl->meshes.end()) {
 		return;
@@ -995,17 +1002,27 @@ void RenderingServer3D::mesh_set_data(RID p_mesh, const std::vector<Vertex> &p_v
 }
 
 AABB RenderingServer3D::mesh_get_aabb(RID p_mesh) const {
+	if (impl->modern) {
+		return impl->modern->mesh_get_aabb(p_mesh);
+	}
 	auto it = impl->meshes.find(p_mesh.id);
 	return it == impl->meshes.end() ? AABB() : it->second.aabb;
 }
 
 RID RenderingServer3D::material_create() {
+	if (impl->modern) {
+		return impl->modern->material_create();
+	}
 	const RID rid = impl->make_rid();
 	impl->materials[rid.id] = MaterialData();
 	return rid;
 }
 
 void RenderingServer3D::material_set_data(RID p_material, const MaterialData &p_data) {
+	if (impl->modern) {
+		impl->modern->material_set_data(p_material, p_data);
+		return;
+	}
 	auto it = impl->materials.find(p_material.id);
 	if (it != impl->materials.end()) {
 		it->second = p_data;
@@ -1013,12 +1030,19 @@ void RenderingServer3D::material_set_data(RID p_material, const MaterialData &p_
 }
 
 RID RenderingServer3D::scenario_create() {
+	if (impl->modern) {
+		return impl->modern->scenario_create();
+	}
 	const RID rid = impl->make_rid();
 	impl->scenarios[rid.id] = Impl::Scenario();
 	return rid;
 }
 
 void RenderingServer3D::scenario_set_environment(RID p_scenario, const EnvironmentData &p_environment) {
+	if (impl->modern) {
+		impl->modern->scenario_set_environment(p_scenario, p_environment);
+		return;
+	}
 	auto it = impl->scenarios.find(p_scenario.id);
 	if (it != impl->scenarios.end()) {
 		it->second.environment = p_environment;
@@ -1027,6 +1051,10 @@ void RenderingServer3D::scenario_set_environment(RID p_scenario, const Environme
 }
 
 void RenderingServer3D::scenario_clear_environment(RID p_scenario) {
+	if (impl->modern) {
+		impl->modern->scenario_clear_environment(p_scenario);
+		return;
+	}
 	auto it = impl->scenarios.find(p_scenario.id);
 	if (it != impl->scenarios.end()) {
 		it->second.has_environment = false;
@@ -1034,6 +1062,9 @@ void RenderingServer3D::scenario_clear_environment(RID p_scenario) {
 }
 
 RID RenderingServer3D::instance_create(RID p_scenario) {
+	if (impl->modern) {
+		return impl->modern->instance_create(p_scenario);
+	}
 	const RID rid = impl->make_rid();
 	Impl::Instance instance;
 	instance.scenario = p_scenario.id;
@@ -1042,6 +1073,10 @@ RID RenderingServer3D::instance_create(RID p_scenario) {
 }
 
 void RenderingServer3D::instance_set_mesh(RID p_instance, RID p_mesh) {
+	if (impl->modern) {
+		impl->modern->instance_set_mesh(p_instance, p_mesh);
+		return;
+	}
 	auto it = impl->instances.find(p_instance.id);
 	if (it != impl->instances.end()) {
 		it->second.mesh = p_mesh;
@@ -1049,6 +1084,10 @@ void RenderingServer3D::instance_set_mesh(RID p_instance, RID p_mesh) {
 }
 
 void RenderingServer3D::instance_set_material(RID p_instance, RID p_material) {
+	if (impl->modern) {
+		impl->modern->instance_set_material(p_instance, p_material);
+		return;
+	}
 	auto it = impl->instances.find(p_instance.id);
 	if (it != impl->instances.end()) {
 		it->second.material = p_material;
@@ -1056,6 +1095,10 @@ void RenderingServer3D::instance_set_material(RID p_instance, RID p_material) {
 }
 
 void RenderingServer3D::instance_set_transform(RID p_instance, const Transform3D &p_transform) {
+	if (impl->modern) {
+		impl->modern->instance_set_transform(p_instance, p_transform);
+		return;
+	}
 	auto it = impl->instances.find(p_instance.id);
 	if (it != impl->instances.end()) {
 		it->second.transform = p_transform;
@@ -1063,6 +1106,10 @@ void RenderingServer3D::instance_set_transform(RID p_instance, const Transform3D
 }
 
 void RenderingServer3D::instance_set_visible(RID p_instance, bool p_visible) {
+	if (impl->modern) {
+		impl->modern->instance_set_visible(p_instance, p_visible);
+		return;
+	}
 	auto it = impl->instances.find(p_instance.id);
 	if (it != impl->instances.end()) {
 		it->second.visible = p_visible;
@@ -1070,6 +1117,10 @@ void RenderingServer3D::instance_set_visible(RID p_instance, bool p_visible) {
 }
 
 void RenderingServer3D::instance_set_cast_shadows(RID p_instance, bool p_enabled) {
+	if (impl->modern) {
+		impl->modern->instance_set_cast_shadows(p_instance, p_enabled);
+		return;
+	}
 	auto it = impl->instances.find(p_instance.id);
 	if (it != impl->instances.end()) {
 		it->second.cast_shadows = p_enabled;
@@ -1077,6 +1128,9 @@ void RenderingServer3D::instance_set_cast_shadows(RID p_instance, bool p_enabled
 }
 
 RID RenderingServer3D::light_create(RID p_scenario) {
+	if (impl->modern) {
+		return impl->modern->light_create(p_scenario);
+	}
 	const RID rid = impl->make_rid();
 	Impl::Light light;
 	light.scenario = p_scenario.id;
@@ -1085,6 +1139,10 @@ RID RenderingServer3D::light_create(RID p_scenario) {
 }
 
 void RenderingServer3D::light_set_data(RID p_light, const LightData &p_data) {
+	if (impl->modern) {
+		impl->modern->light_set_data(p_light, p_data);
+		return;
+	}
 	auto it = impl->lights.find(p_light.id);
 	if (it != impl->lights.end()) {
 		it->second.data = p_data;
@@ -1092,6 +1150,10 @@ void RenderingServer3D::light_set_data(RID p_light, const LightData &p_data) {
 }
 
 void RenderingServer3D::light_set_transform(RID p_light, const Transform3D &p_transform) {
+	if (impl->modern) {
+		impl->modern->light_set_transform(p_light, p_transform);
+		return;
+	}
 	auto it = impl->lights.find(p_light.id);
 	if (it != impl->lights.end()) {
 		it->second.transform = p_transform;
@@ -1099,6 +1161,10 @@ void RenderingServer3D::light_set_transform(RID p_light, const Transform3D &p_tr
 }
 
 void RenderingServer3D::light_set_visible(RID p_light, bool p_visible) {
+	if (impl->modern) {
+		impl->modern->light_set_visible(p_light, p_visible);
+		return;
+	}
 	auto it = impl->lights.find(p_light.id);
 	if (it != impl->lights.end()) {
 		it->second.visible = p_visible;
@@ -1106,6 +1172,9 @@ void RenderingServer3D::light_set_visible(RID p_light, bool p_visible) {
 }
 
 RID RenderingServer3D::viewport_create(int p_width, int p_height) {
+	if (impl->modern) {
+		return impl->modern->viewport_create(p_width, p_height);
+	}
 	const RID rid = impl->make_rid();
 	Impl::Viewport vp;
 	if (RenderingServer::get_singleton() && impl->renderer) {
@@ -1116,6 +1185,10 @@ RID RenderingServer3D::viewport_create(int p_width, int p_height) {
 }
 
 void RenderingServer3D::viewport_set_size(RID p_viewport, int p_width, int p_height) {
+	if (impl->modern) {
+		impl->modern->viewport_set_size(p_viewport, p_width, p_height);
+		return;
+	}
 	auto it = impl->viewports.find(p_viewport.id);
 	if (it == impl->viewports.end() || !impl->renderer) {
 		return;
@@ -1135,17 +1208,27 @@ void RenderingServer3D::viewport_set_size(RID p_viewport, int p_width, int p_hei
 }
 
 Size2 RenderingServer3D::viewport_get_size(RID p_viewport) const {
+	if (impl->modern) {
+		return impl->modern->viewport_get_size(p_viewport);
+	}
 	auto it = impl->viewports.find(p_viewport.id);
 	return it == impl->viewports.end() ? Size2() : Size2((real_t)it->second.width, (real_t)it->second.height);
 }
 
 RID RenderingServer3D::viewport_get_texture(RID p_viewport) const {
+	if (impl->modern) {
+		return impl->modern->viewport_get_texture(p_viewport);
+	}
 	auto it = impl->viewports.find(p_viewport.id);
 	return it == impl->viewports.end() ? RID() : it->second.texture;
 }
 
 void RenderingServer3D::free_rid(RID p_rid) {
 	if (!p_rid.is_valid()) {
+		return;
+	}
+	if (impl->modern) {
+		impl->modern->free_rid(p_rid);
 		return;
 	}
 	const uint64_t id = p_rid.id;
