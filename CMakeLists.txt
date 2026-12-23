@@ -155,6 +155,7 @@ set(MEX_LICENCE_LIST
 	"Dear ImGui (éditeur)|MIT|thirdparty/imgui/LICENSE.txt"
 	"ImGuiColorTextEdit (éditeur de code)|MIT|thirdparty/imguicolortextedit/LICENSE.txt"
 	"Icônes Lucide (éditeur)|ISC|thirdparty/lucide/LICENSE.txt"
+	"Mikktspace (Morten S. Mikkelsen, modifié)|zlib|thirdparty/mikktspace/LICENSE.txt"
 )
 set(MEX_LICENCES_CPP "// Produit par CMake depuis thirdparty/*/LICENSE* : ne pas modifier.\n#include \"main/licences.h\"\n")
 set(MEX_LICENCE_ROWS "")
@@ -271,6 +272,30 @@ if(MEX_BUILD_EDITOR)
 	add_custom_target(mex_doc_gen DEPENDS "${MEX_DOC_GEN}")
 	list(APPEND MEX_MAIN_SOURCES "${MEX_DOC_GEN}")
 endif()
+
+# Espace tangent MikkTSpace (code C vendored, licence zlib).
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/mikktspace/mikktspace.c")
+	add_library(mex_mikktspace STATIC ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/mikktspace/mikktspace.c)
+	target_include_directories(mex_mikktspace PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/mikktspace)
+	target_link_libraries(mex_engine PUBLIC mex_mikktspace)
+endif()
+
+# Shaders GLSL 3D embarqués dans un en-tête C++ généré.
+file(GLOB MEX_SHADER_3D_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/servers/shaders/3d/*.glsl")
+list(SORT MEX_SHADER_3D_FILES)
+set(MEX_SHADERS_GEN "${CMAKE_CURRENT_BINARY_DIR}/embedded_shaders.h")
+add_custom_command(OUTPUT "${MEX_SHADERS_GEN}"
+	COMMAND ${CMAKE_COMMAND}
+		"-DDOSSIER=${CMAKE_CURRENT_SOURCE_DIR}/servers/shaders/3d"
+		"-DSORTIE=${MEX_SHADERS_GEN}"
+		-P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embarquer_shaders.cmake"
+	DEPENDS ${MEX_SHADER_3D_FILES} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embarquer_shaders.cmake"
+	COMMENT "Shaders 3D embarqués : servers/shaders/3d/"
+	VERBATIM
+)
+add_custom_target(mex_shaders_gen DEPENDS "${MEX_SHADERS_GEN}")
+add_dependencies(mex_engine mex_shaders_gen)
+target_include_directories(mex_engine PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 if(WIN32)
 	enable_language(RC)

@@ -8,7 +8,8 @@ class Texture2D : public Resource {
 	GDCLASS(Texture2D, Resource)
 
 	RID texture;
-	mutable RID texture_3d; // créée à la demande pour les matériaux 3D
+	mutable RID texture_3d; // créée à la demande pour les matériaux 3D (sRGB)
+	mutable RID texture_3d_linear; // créée à la demande pour normal/metallic-roughness/occlusion
 	std::vector<uint8_t> pixels; // copie RGBA (textures 3D, lecture de pixels)
 	int width = 0;
 	int height = 0;
@@ -24,7 +25,7 @@ public:
 	void set_rgba(int p_width, int p_height, const uint8_t *p_rgba, int p_filter = -1);
 
 	RID get_rid() const { return texture; }
-	RID get_rid_3d() const; // texture avec mipmaps pour le rendu 3D (invalide si la 3D est indisponible)
+	RID get_rid_3d(bool p_srgb = true) const; // texture avec mipmaps pour le rendu 3D (invalide si la 3D est indisponible)
 	const std::vector<uint8_t> &get_pixels() const { return pixels; }
 	int get_width() const { return width; }
 	int get_height() const { return height; }

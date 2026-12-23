@@ -763,6 +763,18 @@ Ref<Resource> ResourceFormatLoaderGLTF::load(const String &p_path, Error *r_erro
 			}
 		}
 		if (material.is_valid()) {
+			if (data->has_pbr_material) {
+				material->set_metallic(data->metallic_factor);
+				material->set_roughness(data->roughness_factor);
+				material->set_normal_scale(data->normal_scale);
+				material->set_occlusion_strength(data->occlusion_strength);
+				material->set_alpha_mode(data->alpha_mode);
+				material->set_alpha_scissor_threshold(data->alpha_cutoff);
+				material->set_emission(data->emissive_factor);
+				if (data->double_sided) {
+					material->set_cull_mode(StandardMaterial3D::CULL_DISABLED);
+				}
+			}
 			mesh->set_material(material);
 		}
 	}

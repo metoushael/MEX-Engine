@@ -27,17 +27,30 @@ public:
 		CULL_FRONT,
 		CULL_DISABLED,
 	};
+	enum AlphaMode {
+		ALPHA_OPAQUE,
+		ALPHA_MASK,
+		ALPHA_BLEND,
+	};
 
 private:
 	Color albedo_color = Color(1, 1, 1, 1);
 	Ref<Texture2D> albedo_texture;
 	real_t metallic = 0.0f;
 	real_t roughness = 0.7f;
+	Ref<Texture2D> metallic_roughness_texture;
+	Ref<Texture2D> normal_texture;
+	real_t normal_scale = 1.0f;
+	Ref<Texture2D> occlusion_texture;
+	real_t occlusion_strength = 1.0f;
 	Color emission = Color(0, 0, 0, 1);
+	Ref<Texture2D> emission_texture;
 	real_t emission_energy = 1.0f;
 	Vector2 uv_scale = Vector2(1, 1);
 	bool unshaded = false;
 	bool transparency = false;
+	int alpha_mode = ALPHA_OPAQUE;
+	real_t alpha_scissor_threshold = 0.5f;
 	int cull_mode = CULL_BACK;
 
 	void _update();
@@ -54,8 +67,20 @@ public:
 	real_t get_metallic() const { return metallic; }
 	void set_roughness(real_t p_roughness);
 	real_t get_roughness() const { return roughness; }
+	void set_metallic_roughness_texture(const Ref<Texture2D> &p_texture);
+	Ref<Texture2D> get_metallic_roughness_texture() const { return metallic_roughness_texture; }
+	void set_normal_texture(const Ref<Texture2D> &p_texture);
+	Ref<Texture2D> get_normal_texture() const { return normal_texture; }
+	void set_normal_scale(real_t p_scale);
+	real_t get_normal_scale() const { return normal_scale; }
+	void set_occlusion_texture(const Ref<Texture2D> &p_texture);
+	Ref<Texture2D> get_occlusion_texture() const { return occlusion_texture; }
+	void set_occlusion_strength(real_t p_strength);
+	real_t get_occlusion_strength() const { return occlusion_strength; }
 	void set_emission(const Color &p_color);
 	Color get_emission() const { return emission; }
+	void set_emission_texture(const Ref<Texture2D> &p_texture);
+	Ref<Texture2D> get_emission_texture() const { return emission_texture; }
 	void set_emission_energy(real_t p_energy);
 	real_t get_emission_energy() const { return emission_energy; }
 	void set_uv_scale(const Vector2 &p_scale);
@@ -64,6 +89,10 @@ public:
 	bool is_unshaded() const { return unshaded; }
 	void set_transparency(bool p_enabled);
 	bool has_transparency() const { return transparency; }
+	void set_alpha_mode(int p_mode);
+	int get_alpha_mode() const { return alpha_mode; }
+	void set_alpha_scissor_threshold(real_t p_threshold);
+	real_t get_alpha_scissor_threshold() const { return alpha_scissor_threshold; }
 	void set_cull_mode(int p_mode);
 	int get_cull_mode() const { return cull_mode; }
 	StandardMaterial3D();

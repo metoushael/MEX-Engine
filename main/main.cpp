@@ -947,7 +947,13 @@ int Main::run(int p_argc, char **p_argv) {
 			rendering->set_default_texture_filter(RenderingServer::TEXTURE_FILTER_NEAREST);
 		}
 		// La 3D reste facultative : sans OpenGL, le moteur fonctionne en 2D seulement.
-		rendering_3d->init(display->get_renderer(), (int)GLOBAL_GET("rendering/3d/msaa").as_int(), (int)GLOBAL_GET("rendering/3d/shadow_size").as_int());
+		String backend_3d = GLOBAL_GET("rendering/3d/backend").as_string();
+		if (const char *env_backend = std::getenv("MEX_RENDER_BACKEND")) {
+			if (env_backend[0] != '\0') {
+				backend_3d = String(env_backend);
+			}
+		}
+		rendering_3d->init(display->get_renderer(), (int)GLOBAL_GET("rendering/3d/msaa").as_int(), (int)GLOBAL_GET("rendering/3d/shadow_size").as_int(), backend_3d);
 		rendering_3d->set_shadow_distance((float)GLOBAL_GET("rendering/3d/shadow_distance").as_float());
 		if (!rendering_3d->is_available() && !cmd.hidden) {
 			print_warning("OpenGL indisponible : le rendu 3D est désactivé.");

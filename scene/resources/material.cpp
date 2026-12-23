@@ -28,15 +28,31 @@ void StandardMaterial3D::_update() {
 	RenderingServer3D::MaterialData d;
 	d.albedo = albedo_color;
 	if (albedo_texture.is_valid()) {
-		d.albedo_texture = albedo_texture->get_rid_3d();
+		d.albedo_texture = albedo_texture->get_rid_3d(true);
 	}
 	d.metallic = metallic;
 	d.roughness = roughness;
+	if (metallic_roughness_texture.is_valid()) {
+		d.metallic_roughness_texture = metallic_roughness_texture->get_rid_3d(false);
+	}
+	if (normal_texture.is_valid()) {
+		d.normal_texture = normal_texture->get_rid_3d(false);
+	}
+	d.normal_scale = normal_scale;
+	if (occlusion_texture.is_valid()) {
+		d.occlusion_texture = occlusion_texture->get_rid_3d(false);
+	}
+	d.occlusion_strength = occlusion_strength;
 	d.emission = emission;
+	if (emission_texture.is_valid()) {
+		d.emission_texture = emission_texture->get_rid_3d(true);
+	}
 	d.emission_energy = emission_energy;
 	d.uv_scale = uv_scale;
 	d.unshaded = unshaded;
-	d.transparent = transparency;
+	d.transparent = transparency || alpha_mode == ALPHA_BLEND;
+	d.alpha_mode = (RenderingServer3D::AlphaMode)alpha_mode;
+	d.alpha_scissor_threshold = alpha_scissor_threshold;
 	d.cull = (RenderingServer3D::CullMode)cull_mode;
 	RS3D->material_set_data(material, d);
 }
@@ -52,11 +68,19 @@ MATERIAL_SETTER(set_albedo_color, const Color &, albedo_color, p_value)
 MATERIAL_SETTER(set_albedo_texture, const Ref<Texture2D> &, albedo_texture, p_value)
 MATERIAL_SETTER(set_metallic, real_t, metallic, Math::clamp(p_value, (real_t)0, (real_t)1))
 MATERIAL_SETTER(set_roughness, real_t, roughness, Math::clamp(p_value, (real_t)0, (real_t)1))
+MATERIAL_SETTER(set_metallic_roughness_texture, const Ref<Texture2D> &, metallic_roughness_texture, p_value)
+MATERIAL_SETTER(set_normal_texture, const Ref<Texture2D> &, normal_texture, p_value)
+MATERIAL_SETTER(set_normal_scale, real_t, normal_scale, std::max(p_value, (real_t)0))
+MATERIAL_SETTER(set_occlusion_texture, const Ref<Texture2D> &, occlusion_texture, p_value)
+MATERIAL_SETTER(set_occlusion_strength, real_t, occlusion_strength, Math::clamp(p_value, (real_t)0, (real_t)1))
 MATERIAL_SETTER(set_emission, const Color &, emission, p_value)
+MATERIAL_SETTER(set_emission_texture, const Ref<Texture2D> &, emission_texture, p_value)
 MATERIAL_SETTER(set_emission_energy, real_t, emission_energy, std::max(p_value, (real_t)0))
 MATERIAL_SETTER(set_uv_scale, const Vector2 &, uv_scale, p_value)
 MATERIAL_SETTER(set_unshaded, bool, unshaded, p_value)
 MATERIAL_SETTER(set_transparency, bool, transparency, p_value)
+MATERIAL_SETTER(set_alpha_mode, int, alpha_mode, Math::clamp(p_value, 0, 2))
+MATERIAL_SETTER(set_alpha_scissor_threshold, real_t, alpha_scissor_threshold, Math::clamp(p_value, (real_t)0, (real_t)1))
 MATERIAL_SETTER(set_cull_mode, int, cull_mode, Math::clamp(p_value, 0, 2))
 
 void StandardMaterial3D::_bind_methods() {
@@ -68,8 +92,20 @@ void StandardMaterial3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_metallic"), &StandardMaterial3D::get_metallic);
 	ClassDB::bind_method(D_METHOD("set_roughness", "roughness"), &StandardMaterial3D::set_roughness);
 	ClassDB::bind_method(D_METHOD("get_roughness"), &StandardMaterial3D::get_roughness);
+	ClassDB::bind_method(D_METHOD("set_metallic_roughness_texture", "texture"), &StandardMaterial3D::set_metallic_roughness_texture);
+	ClassDB::bind_method(D_METHOD("get_metallic_roughness_texture"), &StandardMaterial3D::get_metallic_roughness_texture);
+	ClassDB::bind_method(D_METHOD("set_normal_texture", "texture"), &StandardMaterial3D::set_normal_texture);
+	ClassDB::bind_method(D_METHOD("get_normal_texture"), &StandardMaterial3D::get_normal_texture);
+	ClassDB::bind_method(D_METHOD("set_normal_scale", "scale"), &StandardMaterial3D::set_normal_scale);
+	ClassDB::bind_method(D_METHOD("get_normal_scale"), &StandardMaterial3D::get_normal_scale);
+	ClassDB::bind_method(D_METHOD("set_occlusion_texture", "texture"), &StandardMaterial3D::set_occlusion_texture);
+	ClassDB::bind_method(D_METHOD("get_occlusion_texture"), &StandardMaterial3D::get_occlusion_texture);
+	ClassDB::bind_method(D_METHOD("set_occlusion_strength", "strength"), &StandardMaterial3D::set_occlusion_strength);
+	ClassDB::bind_method(D_METHOD("get_occlusion_strength"), &StandardMaterial3D::get_occlusion_strength);
 	ClassDB::bind_method(D_METHOD("set_emission", "color"), &StandardMaterial3D::set_emission);
 	ClassDB::bind_method(D_METHOD("get_emission"), &StandardMaterial3D::get_emission);
+	ClassDB::bind_method(D_METHOD("set_emission_texture", "texture"), &StandardMaterial3D::set_emission_texture);
+	ClassDB::bind_method(D_METHOD("get_emission_texture"), &StandardMaterial3D::get_emission_texture);
 	ClassDB::bind_method(D_METHOD("set_emission_energy", "energy"), &StandardMaterial3D::set_emission_energy);
 	ClassDB::bind_method(D_METHOD("get_emission_energy"), &StandardMaterial3D::get_emission_energy);
 	ClassDB::bind_method(D_METHOD("set_uv_scale", "scale"), &StandardMaterial3D::set_uv_scale);
@@ -78,6 +114,10 @@ void StandardMaterial3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_unshaded"), &StandardMaterial3D::is_unshaded);
 	ClassDB::bind_method(D_METHOD("set_transparency", "enabled"), &StandardMaterial3D::set_transparency);
 	ClassDB::bind_method(D_METHOD("has_transparency"), &StandardMaterial3D::has_transparency);
+	ClassDB::bind_method(D_METHOD("set_alpha_mode", "mode"), &StandardMaterial3D::set_alpha_mode);
+	ClassDB::bind_method(D_METHOD("get_alpha_mode"), &StandardMaterial3D::get_alpha_mode);
+	ClassDB::bind_method(D_METHOD("set_alpha_scissor_threshold", "threshold"), &StandardMaterial3D::set_alpha_scissor_threshold);
+	ClassDB::bind_method(D_METHOD("get_alpha_scissor_threshold"), &StandardMaterial3D::get_alpha_scissor_threshold);
 	ClassDB::bind_method(D_METHOD("set_cull_mode", "mode"), &StandardMaterial3D::set_cull_mode);
 	ClassDB::bind_method(D_METHOD("get_cull_mode"), &StandardMaterial3D::get_cull_mode);
 
@@ -88,11 +128,19 @@ void StandardMaterial3D::_bind_methods() {
 	ADD_GROUP("Surface");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "metallic", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_metallic", "get_metallic");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "roughness", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_roughness", "get_roughness");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "metallic_roughness_texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_metallic_roughness_texture", "get_metallic_roughness_texture");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "normal_texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_normal_texture", "get_normal_texture");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "normal_scale", PROPERTY_HINT_RANGE, "0,4,0.01"), "set_normal_scale", "get_normal_scale");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "occlusion_texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_occlusion_texture", "get_occlusion_texture");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "occlusion_strength", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_occlusion_strength", "get_occlusion_strength");
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "emission"), "set_emission", "get_emission");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "emission_texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_emission_texture", "get_emission_texture");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "emission_energy", PROPERTY_HINT_RANGE, "0,16,0.01"), "set_emission_energy", "get_emission_energy");
 	ADD_GROUP("Rendering");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "unshaded"), "set_unshaded", "is_unshaded");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "transparency"), "set_transparency", "has_transparency");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "alpha_mode", PROPERTY_HINT_ENUM, "Opaque,Mask,Blend"), "set_alpha_mode", "get_alpha_mode");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "alpha_scissor_threshold", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_alpha_scissor_threshold", "get_alpha_scissor_threshold");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "cull_mode", PROPERTY_HINT_ENUM, "Back,Front,Disabled"), "set_cull_mode", "get_cull_mode");
 }
 

@@ -47,6 +47,20 @@ struct GLTFData {
 	// Image encodée (PNG, JPEG) de la texture de couleur de base ; vide s'il n'y en a pas.
 	// Les sommets des matériaux SANS texture portent alors uv.x = GLTF_UV_PLAIN (voir le shader).
 	std::vector<uint8_t> texture;
+	// Paramètres PBR du matériau principal (optionnels, compatibles glTF 2.0).
+	bool has_pbr_material = false;
+	float metallic_factor = 1.0f;
+	float roughness_factor = 1.0f;
+	float normal_scale = 1.0f;
+	float occlusion_strength = 1.0f;
+	int alpha_mode = 0; // 0 = OPAQUE, 1 = MASK, 2 = BLEND
+	float alpha_cutoff = 0.5f;
+	bool double_sided = false;
+	Color emissive_factor = Color(0, 0, 0, 1);
+	std::vector<uint8_t> metallic_roughness_texture;
+	std::vector<uint8_t> normal_texture;
+	std::vector<uint8_t> occlusion_texture;
+	std::vector<uint8_t> emissive_texture;
 };
 
 // Valeur de uv.x qui dit au shader « pas de texture pour ce sommet » ; uv.y porte alors la force

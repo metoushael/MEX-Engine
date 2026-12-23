@@ -1,0 +1,46 @@
+name: Tests rendu 3D (Phase 1.1)
+
+on:
+  push:
+    branches: ["arena/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu_tests:
+    name: Tests CPU (ASan + UBSan)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compiler et exécuter test_tangents (MikkTSpace)
+        run: |
+          gcc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -c thirdparty/mikktspace/mikktspace.c -o /tmp/mikktspace.o
+          g++ -std=c++23 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -I. -Ithirdparty/sdl2/include -DMEX_VERSION='"0.16.0"' -DTOOLS_ENABLED \
+            tests/rendering/test_tangents.cpp scene/resources/tangent_space.cpp /tmp/mikktspace.o \
+            -o /tmp/test_tangents -lm
+          /tmp/test_tangents
+
+      - name: Vérification syntaxique C++23 & génération shaders embarqués
+        run: |
+          cmake -DDOSSIER=servers/shaders/3d -DSORTIE=/tmp/embedded_shaders.h -P cmake/embarquer_shaders.cmake
+          FLAGS="-std=c++23 -I. -Ithirdparty/sdl2/include -I/tmp -DMEX_VERSION=\"0.16.0\" -DTOOLS_ENABLED"
+          for f in \
+            core/config/project_settings.cpp \
+            scene/resources/texture.cpp \
+            scene/resources/material.cpp \
+            scene/resources/mesh.cpp \
+            scene/resources/tangent_space.cpp \
+            scene/resources/gltf_loader.cpp \
+            servers/rendering/gl_api_45.cpp \
+            servers/rendering/gl45_backend_3d.cpp \
+            servers/rendering_server_3d.cpp \
+            tests/rendering/test_pbr_material.cpp
+          do
+            echo "Checking $f"
+            g++ $FLAGS -fsyntax-only "$f"
+          done

@@ -20,6 +20,8 @@ public:
 		Vector3 normal;
 		Vector2 uv;
 		Color color = Color(1, 1, 1, 1);
+		Vector3 tangent = Vector3(1, 0, 0);
+		float tangent_sign = 1.0f;
 	};
 	enum Primitive {
 		PRIMITIVE_TRIANGLES,
@@ -29,6 +31,11 @@ public:
 		CULL_BACK,
 		CULL_FRONT,
 		CULL_DISABLED,
+	};
+	enum AlphaMode {
+		ALPHA_OPAQUE,
+		ALPHA_MASK,
+		ALPHA_BLEND,
 	};
 	enum LightType {
 		LIGHT_DIRECTIONAL,
@@ -41,14 +48,22 @@ public:
 	};
 	struct MaterialData {
 		Color albedo = Color(1, 1, 1, 1);
-		RID albedo_texture; // texture 3D (texture_create)
+		RID albedo_texture; // texture 3D (texture_create, sRGB)
 		float metallic = 0.0f;
 		float roughness = 0.7f;
+		RID metallic_roughness_texture; // glTF: B = metallic, G = roughness (linéaire)
+		RID normal_texture; // espace tangent (linéaire)
+		float normal_scale = 1.0f;
+		RID occlusion_texture; // R = occlusion ambiante (linéaire)
+		float occlusion_strength = 1.0f;
 		Color emission = Color(0, 0, 0, 1);
+		RID emission_texture; // sRGB
 		float emission_energy = 1.0f;
 		Vector2 uv_scale = Vector2(1, 1);
 		bool unshaded = false;
 		bool transparent = false;
+		AlphaMode alpha_mode = ALPHA_OPAQUE;
+		float alpha_scissor_threshold = 0.5f;
 		CullMode cull = CULL_BACK;
 	};
 	struct LightData {
@@ -102,16 +117,21 @@ public:
 	static RenderingServer3D *get_singleton() { return singleton; }
 
 	// p_msaa : 0 (désactivé), 2, 4 ou 8 échantillons.
-	void init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_size);
+	// p_backend : "auto" (défaut : GL 4.5 si disponible, sinon legacy), "gl45", ou "legacy".
+	void init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_size, const String &p_backend = "auto");
 	void finish();
 	bool is_available() const;
 	// Vrai sous OpenGL ES 2 / WebGL (navigateur, Android) : la 3D fonctionne, mais pas les
 	// shaders et lumières 2D, écrits en GLSL 1.20 pour OpenGL 2.1.
 	bool is_gles() const;
+	bool is_modern_backend() const;
+	String get_backend_name() const;
 	String get_driver_info() const;
 
 	// --- Textures 3D (mipmaps, répétition) ---
-	RID texture_create(int p_width, int p_height, const uint8_t *p_rgba, bool p_linear = true, bool p_repeat = true);
+	// p_linear : filtrage linéaire (true) ou proche voisin (false).
+	// p_srgb : true pour albedo/émission, false pour normal/metallic-roughness/occlusion.
+	RID texture_create(int p_width, int p_height, const uint8_t *p_rgba, bool p_linear = true, bool p_repeat = true, bool p_srgb = true);
 
 	// --- Maillages ---
 	RID mesh_create();

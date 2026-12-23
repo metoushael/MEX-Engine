@@ -2,6 +2,7 @@
 
 #include "core/io/file_access.h"
 #include "scene/resources/material.h"
+#include "scene/resources/tangent_space.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -36,6 +37,23 @@ void Mesh::_commit(bool p_fix_winding) {
 			if (geometric.dot(a.normal + b.normal + c.normal) < 0) {
 				std::swap(indices[i + 1], indices[i + 2]);
 			}
+		}
+	}
+	if (!vertices.empty()) {
+		std::vector<Vector3> positions(vertices.size());
+		std::vector<Vector3> normals(vertices.size());
+		std::vector<Vector2> uvs(vertices.size());
+		for (size_t i = 0; i < vertices.size(); i++) {
+			positions[i] = vertices[i].position;
+			normals[i] = vertices[i].normal;
+			uvs[i] = vertices[i].uv;
+		}
+		std::vector<Vector3> tangents;
+		std::vector<float> signs;
+		compute_tangents(positions, normals, uvs, indices, tangents, signs);
+		for (size_t i = 0; i < vertices.size(); i++) {
+			vertices[i].tangent = tangents[i];
+			vertices[i].tangent_sign = signs[i];
 		}
 	}
 	aabb = AABB();

@@ -77,6 +77,9 @@ void ProjectSettings::_register_defaults() {
 	// Pilote de rendu : "auto" (OpenGL si le pilote de la carte est fiable, sinon celui du
 	// système), "opengl", "direct3d", "direct3d11", "software".
 	defaults["rendering/driver"] = Variant("auto");
+	// Backend 3D : "auto" (OpenGL 4.5 si disponible, sinon legacy OpenGL 2.1/GLES2),
+	// "gl45", ou "legacy".
+	defaults["rendering/3d/backend"] = Variant("auto");
 	defaults["rendering/3d/msaa"] = Variant(4); // 0, 2, 4 ou 8 échantillons
 	defaults["rendering/3d/shadow_size"] = Variant(2048);
 	defaults["rendering/3d/shadow_distance"] = Variant(40.0);

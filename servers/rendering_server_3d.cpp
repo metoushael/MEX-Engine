@@ -2,6 +2,7 @@
 
 #include "core/string/ustring.h"
 #include "servers/gl_api.h"
+#include "servers/rendering/gl45_backend_3d.h"
 
 #include <SDL.h>
 
@@ -52,7 +53,7 @@ using namespace gl;
 // ---------------------------------------------------------------------------
 namespace {
 
-static_assert(sizeof(RenderingServer3D::Vertex) == 12 * sizeof(float), "Vertex doit être compact (12 flottants).");
+static_assert(sizeof(RenderingServer3D::Vertex) == 16 * sizeof(float), "Vertex doit être compact (16 flottants).");
 
 const int MAX_LIGHTS = 8;
 
@@ -300,6 +301,7 @@ Projection RenderingServer3D::CameraData::get_projection(float p_aspect) const {
 // Données internes
 // ---------------------------------------------------------------------------
 struct RenderingServer3D::Impl {
+	GL45Backend3D *modern = nullptr;
 	struct Program {
 		GLuint id = 0;
 		std::unordered_map<std::string, GLint> locations;
@@ -696,34 +698,54 @@ RenderingServer3D::~RenderingServer3D() {
 }
 
 bool RenderingServer3D::is_available() const {
-	return impl->available;
+	return impl->modern ? impl->modern->is_available() : impl->available;
 }
 
 bool RenderingServer3D::is_gles() const {
-	return impl->available && g_gles;
+	return impl->modern ? false : (impl->available && g_gles);
+}
+
+bool RenderingServer3D::is_modern_backend() const {
+	return impl->modern != nullptr && impl->modern->is_available();
+}
+
+String RenderingServer3D::get_backend_name() const {
+	return impl->modern ? impl->modern->get_backend_name() : "legacy";
 }
 
 String RenderingServer3D::get_driver_info() const {
-	return impl->info;
+	return impl->modern ? impl->modern->get_driver_info() : impl->info;
 }
 
 void RenderingServer3D::set_shadow_distance(float p_distance) {
+	if (impl->modern) {
+		impl->modern->set_shadow_distance(p_distance);
+		return;
+	}
 	impl->shadow_distance = std::max(p_distance, 1.0f);
 }
 
 void RenderingServer3D::reset_stats() {
+	if (impl->modern) {
+		impl->modern->reset_stats();
+		return;
+	}
 	impl->stat_draw_calls = impl->stat_triangles = 0;
 }
 
 int RenderingServer3D::get_stat_draw_calls() const {
-	return impl->stat_draw_calls;
+	return impl->modern ? impl->modern->get_stat_draw_calls() : impl->stat_draw_calls;
 }
 
 int RenderingServer3D::get_stat_triangles() const {
-	return impl->stat_triangles;
+	return impl->modern ? impl->modern->get_stat_triangles() : impl->stat_triangles;
 }
 
-void RenderingServer3D::init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_size) {
+void RenderingServer3D::init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_size, const String &p_backend) {
+	if (impl->modern) {
+		delete impl->modern;
+		impl->modern = nullptr;
+	}
 	impl->renderer = p_renderer;
 	impl->available = false;
 	if (!p_renderer) {
@@ -733,6 +755,18 @@ void RenderingServer3D::init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_
 	if (SDL_GetRendererInfo(p_renderer, &renderer_info) != 0 || (String(renderer_info.name) != "opengl" && String(renderer_info.name) != "opengles2")) {
 		impl->info = String("rendu 2D « ") + (renderer_info.name ? renderer_info.name : "?") + " » sans OpenGL";
 		return;
+	}
+	if (p_backend != "legacy" && String(renderer_info.name) == "opengl") {
+		SDL_RenderFlush(p_renderer);
+		GL45Backend3D *gl45 = new GL45Backend3D();
+		gl45->init(p_renderer, p_msaa, p_shadow_size);
+		if (gl45->is_available()) {
+			impl->modern = gl45;
+			impl->available = true;
+			impl->info = gl45->get_driver_info();
+			return;
+		}
+		delete gl45;
 	}
 	g_gles = String(renderer_info.name) == "opengles2";
 	g_gles_depth_texture = false;
@@ -839,6 +873,13 @@ void RenderingServer3D::init(SDL_Renderer *p_renderer, int p_msaa, int p_shadow_
 }
 
 void RenderingServer3D::finish() {
+	if (impl->modern) {
+		impl->modern->finish();
+		delete impl->modern;
+		impl->modern = nullptr;
+		impl->available = false;
+		return;
+	}
 	if (impl->available) {
 		for (auto &kv : impl->viewports) {
 			impl->destroy_viewport_buffers(kv.second);
@@ -852,7 +893,11 @@ void RenderingServer3D::finish() {
 // ---------------------------------------------------------------------------
 // Ressources
 // ---------------------------------------------------------------------------
-RID RenderingServer3D::texture_create(int p_width, int p_height, const uint8_t *p_rgba, bool p_linear, bool p_repeat) {
+RID RenderingServer3D::texture_create(int p_width, int p_height, const uint8_t *p_rgba, bool p_linear, bool p_repeat, bool p_srgb) {
+	if (impl->modern) {
+		return impl->modern->texture_create(p_width, p_height, p_rgba, p_linear, p_repeat, p_srgb);
+	}
+	(void)p_srgb;
 	if (!impl->available || p_width <= 0 || p_height <= 0 || !p_rgba) {
 		return RID();
 	}
@@ -1151,6 +1196,10 @@ void RenderingServer3D::free_rid(RID p_rid) {
 // Rendu
 // ---------------------------------------------------------------------------
 void RenderingServer3D::render(RID p_viewport, RID p_scenario, const CameraData &p_camera, const RenderExtras &p_extras) {
+	if (impl->modern) {
+		impl->modern->render(p_viewport, p_scenario, p_camera, p_extras);
+		return;
+	}
 	impl->stat_draw_calls = impl->stat_triangles = 0;
 	auto vp_it = impl->viewports.find(p_viewport.id);
 	if (!impl->available || vp_it == impl->viewports.end() || vp_it->second.texture_id == 0) {

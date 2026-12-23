@@ -18,14 +18,21 @@ Texture2D::~Texture2D() {
 	if (texture_3d.is_valid() && RenderingServer3D::get_singleton()) {
 		RenderingServer3D::get_singleton()->free_rid(texture_3d);
 	}
+	if (texture_3d_linear.is_valid() && RenderingServer3D::get_singleton()) {
+		RenderingServer3D::get_singleton()->free_rid(texture_3d_linear);
+	}
 }
 
-RID Texture2D::get_rid_3d() const {
+RID Texture2D::get_rid_3d(bool p_srgb) const {
 	RenderingServer3D *rs = RenderingServer3D::get_singleton();
-	if (!texture_3d.is_valid() && rs && rs->is_available() && !pixels.empty()) {
-		texture_3d = rs->texture_create(width, height, pixels.data());
+	if (!rs || !rs->is_available() || pixels.empty()) {
+		return RID();
 	}
-	return texture_3d;
+	RID &slot = p_srgb ? texture_3d : texture_3d_linear;
+	if (!slot.is_valid()) {
+		slot = rs->texture_create(width, height, pixels.data(), true, true, p_srgb);
+	}
+	return slot;
 }
 
 void Texture2D::set_rgba(int p_width, int p_height, const uint8_t *p_rgba, int p_filter) {
@@ -40,6 +47,10 @@ void Texture2D::set_rgba(int p_width, int p_height, const uint8_t *p_rgba, int p
 	if (texture_3d.is_valid() && RenderingServer3D::get_singleton()) {
 		RenderingServer3D::get_singleton()->free_rid(texture_3d);
 		texture_3d = RID();
+	}
+	if (texture_3d_linear.is_valid() && RenderingServer3D::get_singleton()) {
+		RenderingServer3D::get_singleton()->free_rid(texture_3d_linear);
+		texture_3d_linear = RID();
 	}
 	if (p_rgba && p_width > 0 && p_height > 0) {
 		pixels.assign(p_rgba, p_rgba + (size_t)p_width * (size_t)p_height * 4);

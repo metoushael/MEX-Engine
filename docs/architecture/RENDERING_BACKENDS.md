@@ -49,6 +49,26 @@ Le backend D3D12 doit être natif et séparé du chemin SDL_Renderer :
 
 D3D12 est Windows-only. Les autres plateformes continueront d'utiliser le backend disponible.
 
+## État de la sous-étape 1.1 (branche de travail)
+
+Implémenté dans le dépôt :
+- Espace tangent **MikkTSpace** vendored (`thirdparty/mikktspace/`, licence zlib, correctif UB sur décalage 32 bits) et calcul automatique dans `Mesh::_commit` via `scene/resources/tangent_space.{h,cpp}`.
+- Conversions exactes **sRGB ↔ linéaire** (`core/math/srgb.h`, norme IEC 61966-2-1).
+- Propriétés PBR **métallique-rugosité** étendues sur `RenderingServer3D::MaterialData`, `StandardMaterial3D` et `GLTFData` (`metallic_roughness_texture`, `normal_texture`, `normal_scale`, `occlusion_texture`, `occlusion_strength`, `emission_texture`, `alpha_mode`, `alpha_scissor_threshold`).
+- Double cache texture 3D sRGB / linéaire dans `Texture2D`.
+- Réglage `rendering/3d/backend` (`"auto"`, `"gl45"`, `"legacy"`, surchargeable par `MEX_RENDER_BACKEND`).
+- Shaders GLSL 4.50 core (`servers/shaders/3d/*.glsl`) embarqués via `cmake/embarquer_shaders.cmake`.
+- Chargeur `servers/rendering/gl_api_45.{h,cpp}` et backend `GL45Backend3D` (HDR `RGBA16F`, tone mapping ACES, IBL analytique, ombres PCF).
+- Sélection runtime dans `RenderingServer3D::init()` avec repli automatique vers le chemin legacy OpenGL 2.1 / GLES2.
+
+Tests vérifiés localement :
+- `tests/rendering/test_tangents.cpp` exécuté avec ASan + UBSan (`-fno-sanitize-recover=all`) → **OK**.
+- Vérification syntaxique `g++ -std=c++23 -fsyntax-only` sur les fichiers C++ ajoutés/modifiés → **OK**.
+
+Reste à valider hors sandbox :
+- Build CMake complet (CI / machine avec CMake).
+- Validation visuelle et tests de rendu GPU sur pilotes matériels OpenGL 4.5.
+
 ## Architecture cible
 
 ```text
