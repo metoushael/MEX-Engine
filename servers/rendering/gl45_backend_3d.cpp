@@ -4,6 +4,8 @@
 #include "embedded_shaders.h"
 #include "servers/rendering/gl_api_45.h"
 
+#include <SDL.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -259,7 +261,13 @@ struct GL45Backend3D::Impl {
 			gl::DeleteFramebuffers(1, &v.out_fbo);
 			v.out_fbo = 0;
 		}
-		if (v.out_color) {
+		if (v.texture_2d.is_valid()) {
+			if (RenderingServer::get_singleton()) {
+				RenderingServer::get_singleton()->free_rid(v.texture_2d);
+			}
+			v.texture_2d = RID();
+			v.out_color = 0; // propriété de la SDL_Texture
+		} else if (v.out_color) {
 			gl::DeleteTextures(1, &v.out_color);
 			v.out_color = 0;
 		}
@@ -291,14 +299,36 @@ struct GL45Backend3D::Impl {
 		gl::FramebufferTexture2D(GL45::kFramebuffer, GL45::kDepthAttachment, GL45::kTexture2D, v.hdr_depth, 0);
 		const bool hdr_ok = gl::CheckFramebufferStatus(GL45::kFramebuffer) == GL45::kFramebufferComplete;
 
-		// Cible LDR RGBA8 pour la composition 2D.
-		gl::GenTextures(1, &v.out_color);
-		gl::BindTexture(GL45::kTexture2D, v.out_color);
-		gl::TexImage2D(GL45::kTexture2D, 0, GL45::kRGBA, v.width, v.height, 0, GL45::kRGBA, GL45::kUnsignedByte, nullptr);
-		gl::TexParameteri(GL45::kTexture2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		gl::TexParameteri(GL45::kTexture2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		gl::TexParameteri(GL45::kTexture2D, GL_TEXTURE_WRAP_S, GL45::kClampToEdge);
-		gl::TexParameteri(GL45::kTexture2D, GL_TEXTURE_WRAP_T, GL45::kClampToEdge);
+		// Cible LDR RGBA8 liée à la texture 2D SDL pour la composition à l'écran.
+		constexpr GLenum kTextureBinding2D = 0x8069;
+		RenderingServer *rs = RenderingServer::get_singleton();
+		if (rs && renderer) {
+			v.texture_2d = rs->texture_create_target(v.width, v.height);
+			if (v.texture_2d.is_valid()) {
+				SDL_Texture *native = rs->texture_get_native(v.texture_2d);
+				SDL_RenderFlush(renderer);
+				GLint bound = 0;
+				if (native && SDL_GL_BindTexture(native, nullptr, nullptr) == 0) {
+					gl::GetIntegerv(kTextureBinding2D, &bound);
+					SDL_GL_UnbindTexture(native);
+				}
+				if (bound > 0) {
+					v.out_color = static_cast<GLuint>(bound);
+				} else {
+					rs->free_rid(v.texture_2d);
+					v.texture_2d = RID();
+				}
+			}
+		}
+		if (!v.out_color) {
+			gl::GenTextures(1, &v.out_color);
+			gl::BindTexture(GL45::kTexture2D, v.out_color);
+			gl::TexImage2D(GL45::kTexture2D, 0, GL45::kRGBA, v.width, v.height, 0, GL45::kRGBA, GL45::kUnsignedByte, nullptr);
+			gl::TexParameteri(GL45::kTexture2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			gl::TexParameteri(GL45::kTexture2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			gl::TexParameteri(GL45::kTexture2D, GL_TEXTURE_WRAP_S, GL45::kClampToEdge);
+			gl::TexParameteri(GL45::kTexture2D, GL_TEXTURE_WRAP_T, GL45::kClampToEdge);
+		}
 
 		gl::GenFramebuffers(1, &v.out_fbo);
 		gl::BindFramebuffer(GL45::kFramebuffer, v.out_fbo);
