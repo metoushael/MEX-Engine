@@ -1,0 +1,809 @@
+# Langue de l'éditeur MEX : 中文. Format décrit dans editor/langues/modele.txt.
+@code zh
+@nom 中文
+@police cjk
+
+Adresse	地址
+Afficher ou masquer la clé	显示或隐藏密钥
+Aucun modèle choisi. Ouvrez « Connexion » : saisissez le nom du modèle ou utilisez « Lister ».	未选择模型。请打开“连接”：输入模型名称或使用“列出”。
+Aucune adresse de service. Ouvrez « Connexion » et saisissez l'adresse du service.	没有服务地址。请打开“连接”并输入服务地址。
+Aucune adresse de service. Saisissez l'adresse du service avant de lister ses modèles.	没有服务地址。请先输入服务地址，再列出其模型。
+Clé d'API	API 密钥
+Coché : chaque écriture de fichier et chaque réglage du projet attend votre accord.\nDécoché : MEX Agent écrit sans attendre.\nLe bouton « Annuler les changements » reste disponible.	勾选：每次写入文件和修改项目设置都会等待你的同意。\n不勾选：MEX Agent 不等待，直接写入。\n“撤销更改”按钮始终可用。
+Demander au service la liste des modèles de votre compte	向服务请求你账户的模型列表
+Demander avant de modifier	修改前询问
+Impossible d'écrire la requête dans	无法将请求写入
+Impossible de lister les modèles	无法列出模型
+Interrompu.	已中断。
+Jetons max.	最大令牌数
+Laisser vide pour l'adresse officielle. À changer pour un relais ou un serveur local.\nServeur local : http://localhost:1234 (LM Studio) ou http://localhost:11434 (Ollama) suffit, « /v1 » est ajouté tout seul.	留空则使用官方地址。使用中转或本地服务器时请修改。\n本地服务器：填写 http://localhost:1234（LM Studio）或 http://localhost:11434（Ollama）即可，“/v1”会自动添加。
+Longueur maximale d'une réponse du modèle (Claude). Trop bas, les longs fichiers sont coupés.	模型（Claude）单次回复的最大长度。太小会导致长文件被截断。
+Longueur maximale d'une réponse, pour l'API d'Anthropic.\nLes autres services (OpenAI, LM Studio, Ollama...) appliquent leur propre limite :\nce réglage ne leur est pas envoyé.	单次回复的最大长度，用于 Anthropic 的 API。\n其他服务（OpenAI、LM Studio、Ollama 等）使用各自的限制：\n此设置不会发送给它们。
+MEX Agent s'est arrêté après	MEX Agent 已停止，此前
+Modèle	模型
+%s\n%s. Cliquer pour l'ouvrir.	%s\n%s。点击打开。
+Aller à la fin de la conversation	跳到对话末尾
+Animations	动画
+Apparition des messages, texte qui s'écrit, survols et défilement en douceur.	消息渐显、文字逐字出现、悬停效果和平滑滚动。
+Arrêter	停止
+Autoriser	允许
+Compétences	技能
+Connexion	连接
+copie	副本
+Envoyer (Entrée)	发送（回车）
+Fiches que MEX Agent consulte selon la demande.\nAjoutez les vôtres : des fichiers .md dans le dossier « competences » du projet.	MEX Agent 根据请求查阅的说明卡。\n添加你自己的：项目“competences”文件夹中的 .md 文件。
+MEX Agent	
+Ne plus demander : MEX Agent modifie le projet sans attendre.\nSe règle d'un clic sous la zone de saisie.	不再询问：MEX Agent 不等待，直接修改项目。\n可在输入区下方一键更改。
+Refuser	拒绝
+Remettre ces fichiers dans leur état d'avant cette conversation.	将这些文件恢复到本次对话之前的状态。
+Service	服务
+Toujours autoriser	始终允许
+Tout annuler	全部撤销
+%s  -  planche de %d x %d = %d image(s)	%s  -  图集 %d x %d = %d 张图片
++ Animation	+ 动画
++ Clé	+ 关键帧
+Ajouter	添加
+Animation	动画
+Aperçu	预览
+Arrêter l'aperçu	停止预览
+Au démarrage	启动时
+Aucune piste. Choisissez un nœud et une propriété ci-dessus, puis « Ajouter ».	没有轨道。请在上方选择节点和属性，然后点击“添加”。
+Boucle	循环
+Cliquez sur une clé pour la modifier, glissez-la pour la déplacer. Cliquez sur la règle pour déplacer le curseur de temps.	点击关键帧进行编辑，拖动可移动。点击标尺移动时间光标。
+Clé %d de « %s »   Temps	关键帧 %d（“%s”）   时间
+Crée la piste et pose une première clé à l'instant courant,\navec la valeur actuelle de la propriété.	创建轨道，并在当前时刻添加第一个关键帧，\n使用该属性的当前值。
+Créer	创建
+Créez une animation, puis ajoutez des pistes : chaque piste anime une propriété d'un nœud.	创建动画，然后添加轨道：每条轨道为节点的一个属性制作动画。
+Dernière	最后
+Durée (s)	时长（秒）
+Début	开始
+Images/s	帧/秒
+key_value	
+Le découpage de la texture se règle dans l'inspecteur (Hframes, Vframes).\nLes images sont numérotées de gauche à droite puis de haut en bas, à partir de 0.	纹理的切分在检查器中设置（Hframes、Vframes）。\n图片从左到右、从上到下编号，从 0 开始。
+Lire	播放
+Nom	名称
+Nom de l'animation	动画名称
+Nouvelle	新建
+Nouvelle piste	新建轨道
+Nœud introuvable : la piste est ignorée.	未找到节点：该轨道被忽略。
+Pause	暂停
+Pendant l'aperçu, les propriétés animées prennent la valeur de l'animation.\nElles retrouvent leur valeur d'origine à la fin de l'aperçu (et ne sont jamais enregistrées ainsi).	预览期间，被动画控制的属性取动画的值。\n预览结束后恢复原值（并且绝不会以预览值保存）。
+Pose une clé à l'instant courant avec la valeur actuelle de la propriété.	在当前时刻以属性的当前值添加关键帧。
+Première	第一
+Supprimer	删除
+Supprimer la clé	删除关键帧
+Supprimer la piste	删除轨道
+Sélectionnez un AnimationPlayer ou un AnimatedSprite2D pour modifier ses animations.	选择 AnimationPlayer 或 AnimatedSprite2D 以编辑其动画。
+Temps	时间
+Terminer l'aperçu	结束预览
+Valeur	值
+Affichage	视图
+Agrandir le texte	放大文字
+Aide	帮助
+Aller	转到
+Aller à la ligne	转到行
+Aller à la ligne (1 à %d)	转到行（1 到 %d）
+Alt+Haut / Bas : déplacer la ligne   Ctrl+/ : commenter	Alt+上 / 下：移动行   Ctrl+/：注释
+Annuler	取消
+Applique la correction proposée pour chaque problème.\nCtrl+Z annule tout d'un coup.	对每个问题应用建议的修正。\nCtrl+Z 可一次全部撤销。
+Appliquer les corrections sûres	应用安全的修正
+Appliquer toutes les corrections proposées	应用所有建议的修正
+Aucun fichier ouvert.	没有打开的文件。
+Aucune correction proposée pour cette ligne.	此行没有建议的修正。
+Automatique (suit le thème de l'éditeur)	自动（跟随编辑器主题）
+Coller	粘贴
+Commenter / décommenter	注释 / 取消注释
+Complétion automatique	自动补全
+Copier	复制
+Corriger	修正
+Couper	剪切
+Ctrl+. ou clic droit : %s	Ctrl+. 或右键：%s
+Ctrl+D : mot suivant             Ctrl+clic : curseur de plus	Ctrl+D：下一个词   Ctrl+点击：增加光标
+Ctrl+Espace : propositions       Ctrl+. : corriger	Ctrl+空格：建议   Ctrl+.：修正
+Ctrl+molette : taille du texte   Maj+Alt+F : mettre en forme	Ctrl+滚轮：文字大小   Shift+Alt+F：格式化
+Descendre la ligne	下移一行
+Double-cliquez sur un script dans le dock « Fichiers », ou faites un clic droit sur un nœud puis « Attacher un script ».	在“文件”面板中双击脚本，或右键点击节点后选择“附加脚本”。
+Désindenter	减少缩进
+Enregistrer	保存
+Espaces et tabulations visibles	显示空格和制表符
+Fermer	关闭
+Fermer les autres	关闭其他
+Fermer les parenthèses et les guillemets	自动闭合括号和引号
+Fichier	文件
+Guide de MexScript	MexScript 指南
+Indentation : espaces vers tabulations	缩进：空格转制表符
+Indentation : tabulations vers espaces	缩进：制表符转空格
+Indenter	增加缩进
+L'éditeur colore MexScript (.mx), Lua, JavaScript, Python, C#, JSON, Markdown et les shaders ; il complète le code, signale les erreurs pendant la saisie et propose leurs corrections.	编辑器为 MexScript（.mx）、Lua、JavaScript、Python、C#、JSON、Markdown 和着色器着色；它会补全代码，在输入时提示错误并给出修正建议。
+Langages de script	脚本语言
+Liste des problèmes	问题列表
+Lua, JavaScript, Python et C#	Lua、JavaScript、Python 和 C#
+Mettre en forme le document	格式化文档
+MexScript : indentation, espaces autour des opérateurs et après les virgules,\ncommentaires, lignes vides. JSON : réécrit avec une indentation régulière.\nAutres fichiers : espaces de fin de ligne retirés.	MexScript：缩进、运算符两侧和逗号后的空格、\n注释、空行。JSON：以规范的缩进重写。\n其他文件：删除行尾空格。
+Mini-carte	小地图
+Mise en forme	格式
+Monter la ligne	上移一行
+Nettoyer les fins de ligne	清理行尾
+Numéros de ligne	行号
+Occurrence suivante	下一个匹配项
+Pliage des blocs	代码折叠
+Raccourcis utiles	常用快捷键
+Rechercher et remplacer	查找和替换
+Retirer les espaces de fin de ligne	删除行尾空格
+Retour à la ligne automatique	自动换行
+Réduire le texte	缩小文字
+Référence des classes	类参考
+Rétablir	重做
+Script	脚本
+Script non enregistré	脚本未保存
+Sélection en MAJUSCULES	选区转大写
+Sélection en minuscules	选区转小写
+Sélectionner l'occurrence suivante du mot	选中该词的下一个匹配项
+Taille du texte de l'interface	界面文字大小
+Thème de couleurs	配色主题
+Tout enregistrer	全部保存
+Tout sélectionner	全选
+À l'enregistrement	保存时
+Édition	编辑
+%s = %lld	
+%s\n%d occurrence(s)%s%s	%s\n%d 个匹配项%s%s
+[image : %s]	[图片：%s]
+Aucun résultat.	没有结果。
+Ces listes sont lues dans le moteur en cours d'exécution. Le manuel et le guide de MexScript, dans le sommaire à gauche, donnent les explications et les exemples.	这些列表读取自正在运行的引擎。左侧目录中的手册和 MexScript 指南提供说明和示例。
+Cette classe n'ajoute aucun membre à ceux dont elle hérite.	此类没有在继承的成员之外添加任何成员。
+Citée dans	引用于
+Classe de base ou singleton : elle ne se crée pas avec .new().	基类或单例：不能用 .new() 创建。
+Classes	类
+Cliquez pour agrandir	点击放大
+Copier ce code	复制这段代码
+Copier le texte de la page	复制页面文字
+Documentation	文档
+Hérite de	继承自
+Héritée par	被继承
+Page précédente de l'historique (Alt+Gauche)	历史记录上一页（Alt+左）
+Page suivante de l'historique (Alt+Droite)	历史记录下一页（Alt+右）
+Pages	页面
+Sommaire	目录
+Sommaire de la documentation	文档目录
+%d erreur(s), %d avertissement(s)	%d 个错误，%d 个警告
+%lld	
+%s\nDouble-clic pour ouvrir le dossier	%s\n双击打开文件夹
+Actualiser	刷新
+Actualiser la liste et les aperçus	刷新列表和预览
+Afficher l'arborescence	显示目录树
+Afficher une grille de miniatures	显示缩略图网格
+Ajouter un nœud enfant	添加子节点
+Ajouter un nœud enfant au nœud sélectionné	为选中的节点添加子节点
+Appels	调用
+Attacher un script	附加脚本
+Attacher un script (nouveau ou existant) : .mx, .lua, .js, .py ou .cs	附加脚本（新建或已有）：.mx、.lua、.js、.py 或 .cs
+Aucun fichier %s dans le projet.	项目中没有 %s 文件。
+Aucun fichier ne correspond.	没有匹配的文件。
+Aucune fonction de script appelée pour l'instant.	暂无脚本函数被调用。
+Aussi enregistrées dans %sdiagnostic.txt	同时保存在 %sdiagnostic.txt
+Autre nœud	其他节点
+Ce dossier est vide.	此文件夹为空。
+Cochez « Mesurer les scripts », puis lancez le jeu.	勾选“测量脚本”，然后运行游戏。
+Composants et licences	组件和许可证
+Contact du développeur	开发者联系方式
+Control	
+Copier ces informations	复制这些信息
+Copier le chemin	复制路径
+Créer un nœud	创建节点
+Dans : %s	位于：%s
+Dans un terminal : mex --licences (valable aussi pour un jeu exporté).	在终端中：mex --licences（对导出的游戏同样有效）。
+Descendre	下移
+Dossier parent	上级文件夹
+Dupliquer	复制一份
+Définir comme scène principale	设为主场景
+Déplacer %s	移动 %s
+Détacher le script	分离脚本
+Effacer	清除
+Enregistrer la branche comme scène	将分支保存为场景
+Fichiers	文件
+Filtrer les fichiers par nom	按名称筛选文件
+Fonction	函数
+Image	图片
+Importer depuis l'ordinateur	从电脑导入
+Importer des fichiers de l'ordinateur (images, sons, modèles 3D, polices...)\nOn peut aussi les glisser depuis l'explorateur de fichiers sur la fenêtre de MEX.	从电脑导入文件（图片、声音、3D 模型、字体等）\n也可以把它们从文件管理器拖到 MEX 窗口上。
+Informations d'affichage	显示信息
+Instancier	实例化
+Instancier dans la scène	在场景中实例化
+Instancier une scène	实例化场景
+Instancier une scène enfant	实例化子场景
+Instancier une scène enregistrée comme enfant du nœud sélectionné	将已保存的场景实例化为选中节点的子节点
+Interface	界面
+Jeu en cours	游戏运行中
+La scène est vide. Choisissez un nœud racine	场景为空。请选择根节点
+Lancez le jeu pour obtenir des mesures	运行游戏以获取测量数据
+Maillage 3D	3D 网格
+Mesurer les scripts	测量脚本
+MEX_FILE	
+MEX_NODE	
+Modifier le script	编辑脚本
+Monter	上移
+Node	
+Nouveau dossier	新建文件夹
+Nouveau script	新建脚本
+Nœud	节点
+Nœud simple	简单节点
+Ouvrir	打开
+Ouvrir dans le navigateur	在浏览器中打开
+Profileur	性能分析器
+Propre (ms)	自身（毫秒）
+Remettre à zéro	清零
+Renommer	重命名
+Scène	场景
+Scène 2D	2D 场景
+Son	声音
+Sortie	输出
+Supprimer le fichier	删除文件
+Texte	文本
+Total (ms)	总计（毫秒）
+Valider	确定
+Version	版本
+À propos	关于
+Champ vide : la valeur des paramètres du projet est prise (indiquée en gris dans le champ).	留空：使用项目设置中的值（在输入框中以灰色显示）。
+Champ vide : le paquet est signé avec la clé de mise au point de MEX, connue de tous. C'est suffisant pour essayer le jeu et le partager ; pour le publier, créez votre clé (hors du dossier du projet) et gardez-la. Le paquet s'installe sur Android 7.0 ou plus récent (téléphones ARM 32 et 64 bits, émulateurs x86-64). L'orientation et les commandes tactiles se règlent dans Projet > Paramètres du projet > Mobile.	留空：安装包使用 MEX 的调试密钥签名，该密钥是公开的。这足以试玩和分享游戏；要发布游戏，请创建你自己的密钥（放在项目文件夹之外）并妥善保存。安装包可安装在 Android 7.0 或更高版本上（32 位和 64 位 ARM 手机、x86-64 模拟器）。屏幕方向和触控操作在 项目 > 项目设置 > 移动端 中设置。
+Choisir	选择
+Clé de signature	签名密钥
+Clé de signature (fichier .pem)	签名密钥（.pem 文件）
+Cochée : un seul fichier .html, qui s'ouvre d'un double-clic.\nDécochée : la page, le moteur « .js » et l'archive « .pck » ; plus léger à télécharger,\nmais à placer sur un serveur web.	勾选：单个 .html 文件，双击即可打开。\n不勾选：网页、“.js”引擎和“.pck”资源包；下载更小，\n但需要放在网页服务器上。
+Cochée : un seul fichier à distribuer.\nDécochée : l'exécutable et une archive « .pck » du même nom, à garder ensemble.	勾选：只需分发一个文件。\n不勾选：可执行文件和同名的“.pck”资源包，需放在一起。
+Crée une clé RSA de 2048 bits et son certificat (valable 30 ans).\nLe calcul prend quelques secondes.	创建 2048 位 RSA 密钥及其证书（有效期 30 年）。\n计算需要几秒钟。
+Créer une clé	创建密钥
+Description du fichier	文件说明
+Droits d'auteur	版权
+Enregistrer la nouvelle clé de signature	保存新的签名密钥
+Exporter	导出
+Exporter le jeu	导出游戏
+Exportez d'abord le jeu avec « Tout réunir dans la page » cochée.	请先勾选“全部合并到网页中”再导出游戏。
+Exécutable à produire	要生成的可执行文件
+Fichiers à exclure	要排除的文件
+Fichiers à inclure quand même	仍要包含的文件
+Icône (image PNG ou JPEG, carrée de préférence)	图标（PNG 或 JPEG 图片，最好是正方形）
+Icône du jeu exporté	导出游戏的图标
+Identifiant de l'application	应用标识符
+Identifiant du paquet	包标识符
+Identifiant refusé par Android : %s.	标识符被 Android 拒绝：%s。
+Incorporer l'archive à l'exécutable	将资源包嵌入可执行文件
+Installer un paquet de modèles	安装模板包
+introuvable : voir ci-dessous	未找到：见下文
+Jeux 2D et 3D (WebGL). Les scripts Lua, JavaScript, Python et C# ne fonctionnent pas dans le navigateur.	2D 和 3D 游戏（WebGL）。Lua、JavaScript、Python 和 C# 脚本无法在浏览器中运行。
+Le paquet n'est pas signé : au premier lancement, clic droit > Ouvrir.	安装包未签名：首次启动时，右键 > 打开。
+Modèle personnalisé (exécutable mex-jeu du système visé)	自定义模板（目标系统的 mex-jeu 可执行文件）
+Modèle personnalisé (fichier mex-jeu.apk)	自定义模板（mex-jeu.apk 文件）
+Modèle personnalisé (fichier mex-jeu.js)	自定义模板（mex-jeu.js 文件）
+Modèles	模板
+Nom du jeu	游戏名称
+Nom, version et icône du jeu	游戏名称、版本和图标
+Numéro de version (entier)	版本号（整数）
+Page à produire (.html)	要生成的网页（.html）
+Paquet à produire (.apk)	要生成的安装包（.apk）
+Paquet à produire (.app)	要生成的应用包（.app）
+Préréglages	预设
+Relatif au dossier du projet, ou chemin complet.	相对于项目文件夹的路径，或完整路径。
+Société ou auteur	公司或作者
+Système : %s	系统：%s
+Tout exporter	全部导出
+Tout le projet est exporté, sauf les fichiers et dossiers cachés, le dossier « export », les archives .pck et les dossiers qui contiennent un fichier « .mexignore ». Listes séparées par des virgules ; « * » remplace n'importe quelle suite de caractères.	整个项目都会导出，隐藏的文件和文件夹、“export”文件夹、.pck 资源包以及包含“.mexignore”文件的文件夹除外。列表用逗号分隔；“*”代表任意字符序列。
+Tout réunir dans la page	全部合并到网页中
+Un préréglage décrit un export : système visé, fichier à produire, fichiers à inclure. Ajoutez-en un par système (Windows, Linux, macOS, Web, Android), puis « Exporter » ou « Tout exporter ».	预设描述一次导出：目标系统、要生成的文件、要包含的文件。为每个系统添加一个（Windows、Linux、macOS、Web、Android），然后点击“导出”或“全部导出”。
+Unique à votre jeu et définitif : Android s'en sert pour reconnaître les mises à jour.	你的游戏独有且不可更改：Android 用它来识别更新。
+Windows : l'icône, le nom, la version, la société et les droits sont inscrits dans le fichier .exe (Explorateur, barre des tâches, clic droit > Propriétés > Détails).	Windows：图标、名称、版本、公司和版权会写入 .exe 文件（资源管理器、任务栏、右键 > 属性 > 详细信息）。
+À augmenter à chaque mise à jour : Android refuse d'installer un numéro plus petit\npar-dessus un jeu déjà installé.	每次更新都要增大：Android 拒绝在已安装的游戏上\n安装版本号更小的包。
+État des modèles d'exportation, installation d'un paquet « .tpz »	导出模板的状态，安装“.tpz”模板包
+Clé privée introuvable : il faut un bloc « -----BEGIN RSA PRIVATE KEY----- » ou « -----BEGIN PRIVATE KEY----- » (format PEM).	
+La clé est protégée par un mot de passe : enregistrez-la sans mot de passe (openssl rsa -in cle.pem -out cle-sans-mot-de-passe.pem).	
+Android	
+Linux	
+Mono (mcs et mono)	
+Web	
+Windows Desktop	
+Choisir le fichier mex-<version>-modeles-export.tpz	选择文件 mex-<version>-modeles-export.tpz
+En ligne de commande : mex --installer-modeles <paquet.tpz>	命令行：mex --installer-modeles <paquet.tpz>
+Installer depuis un fichier	从文件安装
+Modèles d'exportation	导出模板
+Paquet de modèles d'exportation	导出模板包
+Paquet installé : %s	已安装的包：%s
+Supprimer les modèles installés	删除已安装的模板
+Système	系统
+Un modèle est l'exécutable « mex-jeu » d'un système : l'export y joint votre jeu. Le paquet « .tpz » d'une version de MEX les réunit tous ; il se télécharge avec l'éditeur, sur la page de la version.	模板是某个系统的“mex-jeu”可执行文件：导出时会把你的游戏附加到它上面。某个 MEX 版本的“.tpz”包包含全部模板；它与该版本一起从编辑器的下载页面获取。
+Version de l'éditeur : %s	编辑器版本：%s
+%d éléments sélectionnés	已选中 %d 项
+Ajouter à la scène	添加到场景
+Aperçu 3D	3D 预览
+Aucun fichier de ce type dans ce dossier.	此文件夹中没有这种类型的文件。
+Ce modèle n'a pas d'animation.	此模型没有动画。
+Chemin du dossier : on peut le coller ici, puis Entrée	文件夹路径：可以粘贴到这里，然后按回车
+Choisir une image sur l'ordinateur	从电脑上选择图片
+Copier le nom de l'animation	复制动画名称
+Crée un MeshInstance3D (ou un Skeleton3D et son maillage pour un modèle animé)\nsous le nœud sélectionné.	在选中的节点下创建 MeshInstance3D\n（带动画的模型则创建 Skeleton3D 及其网格）。
+En boucle	循环播放
+En script : $Squelette.play(\"%s\")	在脚本中：$Squelette.play(\"%s\")
+Glisser : tourner   ·   Molette : zoom	拖动：旋转   ·   滚轮：缩放
+Importer	导入
+Importer dans	导入到
+Os du squelette	骨骼
+Propriétés	属性
+Recadrer	重新取景
+Rotation automatique	自动旋转
+Un BoneAttachment3D suit un os (arme dans la main...).	BoneAttachment3D 会跟随一根骨骼（手中的武器等）。
+Utiliser	使用
+(fichier partagé)	（共享文件）
+Ce nœud n'a aucun signal.	此节点没有信号。
+Ce nœud n'appartient à aucun groupe.	此节点不属于任何分组。
+Charger	加载
+Charger un fichier	加载文件
+Choisir un fichier	选择文件
+Connecter	连接
+Connecter un signal	连接信号
+Déconnecter	断开
+Enregistrer dans un fichier	保存到文件
+Enregistrer la ressource	保存资源
+Exemples : [1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\nValider avec Entrée.	示例：[1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\n按回车确认。
+Groupes	分组
+Inspecteur	检查器
+Instance de %s	%s 的实例
+La fonction sera ajoutée à la fin du script cible.	函数将添加到目标脚本的末尾。
+Le nœud cible n'a pas de script : attachez-en un contenant cette méthode.	目标节点没有脚本：请附加一个包含此方法的脚本。
+Les groupes servent à retrouver des nœuds :\nget_tree().get_nodes_in_group(\"ennemis\")	分组用于查找节点：\nget_tree().get_nodes_in_group(\"ennemis\")
+Méthode	方法
+Nœud cible	目标节点
+Rendre unique (copie)	设为唯一（副本）
+Réinitialiser à la valeur par défaut	恢复默认值
+Signal : %s(%s)	信号：%s(%s)
+Signaux	信号
+Sélectionnez un nœud pour modifier ses propriétés.	选择一个节点以编辑其属性。
+Vider	清空
+x, y, largeur, hauteur	x、y、宽、高
+Émis par : %s	发出者：%s
+Après une installation, appuyez sur « Rechercher à nouveau ». Les scripts de ces langages sont vérifiés à chaque enregistrement ; pour C#, tous les fichiers .cs du projet sont compilés ensemble.	安装后请点击“重新查找”。这些语言的脚本在每次保存时都会检查；对于 C#，项目中的所有 .cs 文件会一起编译。
+compilateur : recherche automatique	编译器：自动查找
+Emplacement de l'outil, pour l'imposer	工具位置（强制指定）
+Guide des langages	语言指南
+Langage	语言
+MexScript (.mx) est intégré à MEX et n'a besoin de rien. Pour Lua, JavaScript, Python et C#, MEX lance les outils installés sur cet ordinateur : le jeu, une fois exporté, en a besoin aussi sur l'ordinateur du joueur.	MexScript（.mx）内置于 MEX，无需任何依赖。对于 Lua、JavaScript、Python 和 C#，MEX 会运行本机安装的工具：游戏导出后，玩家的电脑上也需要这些工具。
+Outil trouvé	找到的工具
+recherche automatique	自动查找
+Rechercher à nouveau	重新查找
+À installer : %s. %s	需要安装：%s。%s
+Appels de dessin 3D	3D 绘制调用
+Arrêter ou reprendre le défilement des courbes	停止或恢复曲线滚动
+Cadence d'affichage de l'éditeur (jeu compris quand il tourne)	编辑器的显示帧率（游戏运行时也包含在内）
+Durée d'une image	单帧时长
+Envoi des dessins du jeu à la carte graphique	将游戏的绘制内容发送到显卡
+Figer	冻结
+Images par seconde	每秒帧数
+Jeu : rendu	游戏：渲染
+Jeu : simulation	游戏：模拟
+Jeu en cours : les mesures « Jeu » sont actives.	游戏运行中：“游戏”测量项已启用。
+Lancez le jeu (F5) pour mesurer sa simulation et son rendu.	运行游戏（F5）以测量其模拟和渲染。
+Le jeu tourne dans sa propre fenêtre : pour le mesurer ici, lancez-le dans le panneau « Jeu » (Éditeur > Préférences).	游戏正在独立窗口中运行：要在这里测量，请在“游戏”面板中运行（编辑器 > 偏好设置）。
+Lots envoyés à la carte graphique pour la dernière vue 3D rendue	为最近渲染的 3D 视图发送到显卡的批次
+Moniteur	监视器
+Nœuds	节点
+Nœuds du jeu en cours, sinon de la scène éditée	运行中游戏的节点，否则为正在编辑的场景的节点
+Nœuds et ressources vivants : une valeur qui monte sans cesse signale une fuite	存活的节点和资源：数值持续上升表示存在泄漏
+Objets en mémoire	内存中的对象
+Reprendre	继续
+Scripts, physique et animations du jeu en cours	运行中游戏的脚本、物理和动画
+Sprites, textes, formes : vue d'édition et jeu	精灵、文字、形状：编辑视图和游戏
+Temps total entre deux images	两帧之间的总时间
+Triangles 3D	3D 三角形
+Triangles de la dernière vue 3D rendue	最近渲染的 3D 视图的三角形数
+Éléments 2D dessinés	绘制的 2D 元素
+Actualiser les fichiers	刷新文件
+Agent	
+Aimanter à la grille	吸附到网格
+Arrêter le jeu (F8)	停止游戏（F8）
+Aucune scène principale	没有主场景
+Automatique (%d %%)	自动（%d %%）
+Dupliquer le nœud	复制节点
+Définir la scène courante comme scène principale	将当前场景设为主场景
+Enregistrer la scène	保存\n场景
+Enregistrer la scène avant de la lancer	运行前保存场景
+Enregistrer la scène sous	场景另存为
+Formes de collision	碰撞形状
+Grille	网格
+Importer des fichiers	导入文件
+Jeu	游戏
+Lancer la scène ouverte (F6)	运行打开的场景（F6）
+Lancer le projet (F5)	运行项目（F5）
+Langue	语言
+Le jeu en cours d'exécution	正在运行的游戏
+Manuel	手册
+Menu	菜单
+Mettre en pause	暂停
+MexDockSpace	
+Mobile et commandes tactiles	移动端和触控操作
+Mode Agent : décrivez votre jeu, MEX Agent le construit (Ctrl+Maj+A)	Agent 模式：描述你的游戏，MEX Agent 来构建（Ctrl+Shift+A）
+Modifications non enregistrées	未保存的更改
+Moniteur de performances	性能监视器
+Ne pas enregistrer	不保存
+Nouvelle scène	新建场景
+Ouvrir le dossier du projet	打开项目文件夹
+Ouvrir une scène	打开场景
+Paramètres du projet	项目设置
+Projet	项目
+Préférences	偏好设置
+Quitter	退出
+Recentrer la vue	视图居中
+Retourner à la liste des projets	返回项目列表
+Réglages personnalisés	自定义设置
+Réinitialiser la disposition	重置布局
+Supprimer le nœud	删除节点
+Thème	主题
+Tutoriel : votre premier jeu	教程：你的第一个游戏
+Vue 2D	2D 视图
+Vue 2D : canvas, sprites, interface	2D 视图：画布、精灵、界面
+Vue 3D : maillages, lumières, caméras	3D 视图：网格、灯光、摄像机
+À propos de MEX	关于 MEX
+Échelle de l'interface	界面缩放
+Écran de démarrage	启动画面
+Éditeur	编辑器
+Éditeur de script	脚本编辑器
+Glissez pour faire tourner l'aperçu	拖动以旋转预览
+%d projet  ·  MEX %s	%d 个项目  ·  MEX %s
+%d projets  ·  MEX %s	%d 个项目  ·  MEX %s
+Afficher le dossier	显示文件夹
+Afficher le dossier du projet	显示项目文件夹
+Ajouter aux favoris (affiché en tête de liste)	添加到收藏（显示在列表顶部）
+Ajouter à la liste un projet présent sur ce poste	把本机上已有的项目添加到列表
+Apparence	外观
+Apparence : thème, échelle de l'interface, taille du texte, barre de titre	外观：主题、界面缩放、文字大小、标题栏
+Aucun projet ne correspond au filtre	没有符合筛选条件的项目
+Aucun projet pour l'instant	暂无项目
+Aucune scène : vous partez d'une page blanche.	没有场景：从空白开始。
+Ce dossier ne contient aucun sous-dossier.	此文件夹没有子文件夹。
+Chemin	路径
+Chercher tous les projets d'un dossier et de ses sous-dossiers	查找某个文件夹及其子文件夹中的所有项目
+Choisir ce dossier	选择此文件夹
+Créer un nouveau projet	创建新项目
+Créer un projet	创建项目
+Créez votre premier projet, ou importez un dossier contenant un fichier project.mex.	创建你的第一个项目，或导入包含 project.mex 文件的文件夹。
+Dernière ouverture	上次打开
+Documentation : tutoriel, manuel, guide de MexScript, référence des classes (F1)	文档：教程、手册、MexScript 指南、类参考（F1）
+Dossier du projet	项目文件夹
+Dossier du projet à importer	要导入的项目文件夹
+Dossier où créer le projet	创建项目的文件夹
+Dossier personnel	主文件夹
+Dossier à parcourir à la recherche de projets	要扫描项目的文件夹
+Définition : %d x %d	分辨率：%d x %d
+Emplacement	位置
+Exécuter	运行
+Exécuter : ouvrir le projet et lancer sa scène principale	运行：打开项目并运行其主场景
+Importer un projet	导入项目
+Indiquez le dossier du projet (celui qui contient le fichier %s).	请指定项目文件夹（包含 %s 文件的文件夹）。
+Jeu 2D	2D 游戏
+Jeu 3D	3D 游戏
+Le projet sera créé dans : %s	项目将创建于：%s
+Modifier	编辑
+Modifier : ouvrir le projet dans l'éditeur (double-clic sur la ligne)	编辑：在编辑器中打开项目（双击该行）
+Modifiez ou effacez le texte du champ de recherche.	请修改或清除搜索框中的文字。
+Modèle de départ	起始模板
+Nom du projet	项目名称
+Nouveau nom	新名称
+Parcourir	浏览
+projet MEX	MEX 项目
+Projet vide	空项目
+Renommer le projet	重命名项目
+Retirer de la liste	从列表中移除
+Retirer des favoris	取消收藏
+Retirer le projet de la liste	从列表中移除项目
+Retirer le projet de la liste (ses fichiers sont conservés)	从列表中移除项目（其文件会保留）
+Scanner	扫描
+Scène principale : %s	主场景：%s
+Seul le nom affiché change : le dossier du projet garde le sien.	只更改显示的名称：项目文件夹的名称保持不变。
+Trier par	排序方式
+Un sol, un cube, une caméra, un soleil et un ciel.	一个地面、一个立方体、一台摄像机、一个太阳和一片天空。
+Une scène 2D avec une caméra et un titre.	带摄像机和标题的 2D 场景。
+(en dessous, le stick est ignoré)	（低于此值时忽略摇杆）
++ Manette	+ 手柄
++ Souris	+ 鼠标
++ Touche	+ 按键
+0 : pas de limite (la synchronisation verticale suffit en général)	0：不限制（通常垂直同步就够了）
+Afficher les formes de collision en jeu	在游戏中显示碰撞形状
+Agrandie au démarrage	启动时最大化
+Ajouter l'action	添加动作
+Application	应用
+Appuyez sur une touche... (Échap)	请按一个键…（Esc）
+Aucune touche assignée.	未分配按键。
+Barre de titre de la fenêtre du jeu en version sombre (Windows 10 et 11, GNOME et environnements proches)	游戏窗口使用深色标题栏（Windows 10 和 11、GNOME 及类似环境）
+Barre de titre sombre	深色标题栏
+Bouton droit	右键
+Bouton du milieu	中键
+Bouton gauche	左键
+Chargement automatique	自动加载
+Choisir dans le projet	从项目中选择
+Choisit une image sur l'ordinateur (logo du jeu), la copie dans le projet\net en fait l'icône du jeu. Une image carrée de 256 pixels ou plus convient.	从电脑上选择一张图片（游戏标志），复制到项目中\n并设为游戏图标。256 像素或更大的正方形图片比较合适。
+Contrôles	操作控制
+Couleur de fond	背景颜色
+Description	说明
+Démarrage	启动
+Fenêtre du jeu sans barre de titre ni cadre	游戏窗口无标题栏和边框
+Fenêtre redimensionnable	窗口可调整大小
+Filtre des textures	纹理过滤
+Gravité (px/s²)	重力（像素/秒²）
+Général	常规
+Hauteur	高度
+Hauteur minimale	最小高度
+Icône du jeu	游戏图标
+Image du projet, par exemple res://icon.png : logo dans le gestionnaire de projets\net icône de la fenêtre du jeu. Vide : icône de MEX.	项目图片，例如 res://icon.png：项目管理器中的标志\n和游戏窗口的图标。留空：使用 MEX 图标。
+Images par seconde au plus	每秒最大帧数
+Importer de l'ordinateur	从电脑导入
+Largeur	宽度
+Largeur minimale	最小宽度
+Le clic gauche agit comme un doigt : pour essayer sur un ordinateur les\ncommandes tactiles (TouchScreenButton, VirtualJoystick). À décocher avant de publier.	鼠标左键相当于手指：用于在电脑上试用\n触控操作（TouchScreenButton、VirtualJoystick）。发布前请取消勾选。
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette hauteur (0 : pas de limite)	玩家无法把游戏窗口缩小到低于此高度（0：不限制）
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette largeur (0 : pas de limite)	玩家无法把游戏窗口缩小到低于此宽度（0：不限制）
+Les actions s'utilisent dans les scripts : Input.is_action_pressed(\"sauter\"), Input.get_axis(\"gauche\", \"droite\")	动作在脚本中使用：Input.is_action_pressed(\"sauter\")、Input.get_axis(\"gauche\", \"droite\")
+Lissé (linear)	平滑（linear）
+Manette : A (croix sur PlayStation)	手柄：A（PlayStation 的叉键）
+Manette : B (rond)	手柄：B（圆圈）
+Manette : Back / Select	手柄：Back / Select
+Manette : bouton central	手柄：中央按钮
+Manette : clic du stick droit	手柄：按下右摇杆
+Manette : clic du stick gauche	手柄：按下左摇杆
+Manette : croix bas	手柄：方向键下
+Manette : croix droite	手柄：方向键右
+Manette : croix gauche	手柄：方向键左
+Manette : croix haut	手柄：方向键上
+Manette : gâchette droite (RT)	手柄：右扳机（RT）
+Manette : gâchette gauche (LT)	手柄：左扳机（LT）
+Manette : gâchette haute droite (RB)	手柄：右肩键（RB）
+Manette : gâchette haute gauche (LB)	手柄：左肩键（LB）
+Manette : Start	手柄：Start
+Manette : stick droit vers la droite	手柄：右摇杆向右
+Manette : stick droit vers la gauche	手柄：右摇杆向左
+Manette : stick droit vers le bas	手柄：右摇杆向下
+Manette : stick droit vers le haut	手柄：右摇杆向上
+Manette : stick gauche vers la droite	手柄：左摇杆向右
+Manette : stick gauche vers la gauche	手柄：左摇杆向左
+Manette : stick gauche vers le bas	手柄：左摇杆向下
+Manette : stick gauche vers le haut	手柄：左摇杆向上
+Manette : X (carré)	手柄：X（方块）
+Manette : Y (triangle)	手柄：Y（三角）
+Mobile	移动端
+Nom affiché dans les propriétés du jeu exporté.	显示在导出游戏属性中的名称。
+Par exemple : © 2026 Mon Studio	例如：© 2026 我的工作室
+Pas de physique par seconde	每秒物理步数
+Personnalisés	自定义
+Physique	物理
+Pixels nets (nearest)	清晰像素（nearest）
+Plein écran	全屏
+Rendu	渲染
+Retirer ce chargement automatique (le fichier n'est pas supprimé)	移除此自动加载（文件不会被删除）
+Sans bordure	无边框
+Scène lancée par F5 et au démarrage du jeu	按 F5 及游戏启动时运行的场景
+Scène principale	主场景
+Simuler l'écran tactile avec la souris	用鼠标模拟触摸屏
+Studio ou auteur	工作室或作者
+Sur un écran tactile, les boutons de l'interface répondent au doigt.	在触摸屏上，界面按钮会响应手指。
+Synchronisation verticale	垂直同步
+Toujours au premier plan	始终置顶
+Un script ou une scène chargé au lancement du jeu et gardé d'une scène à l'autre (score, musique, sauvegarde). Tous les scripts l'appellent par son nom : Partie.score += 1	在游戏启动时加载并在场景切换时保留的脚本或场景（分数、音乐、存档）。所有脚本都通过它的名称调用：Partie.score += 1
+Un toucher agit aussi comme un clic	触摸同时视为点击
+Version du jeu, par exemple 1.0.0. Lisible en script :\nProjectSettings.get_setting(\"application/version\")	游戏版本，例如 1.0.0。可在脚本中读取：\nProjectSettings.get_setting(\"application/version\")
+Zone morte	死区
+« Pixels nets » convient au pixel art.\nS'applique aux textures chargées ensuite.	“清晰像素”适合像素画。\n对之后加载的纹理生效。
+Écran tactile	触摸屏
+(désactivée)	（已禁用）
+<aucune>	<无>
+Action déclenchée	触发的动作
+Action vers la droite	向右的动作
+Action vers la gauche	向左的动作
+Action vers le bas	向下的动作
+Action vers le haut	向上的动作
+Active la manette gauche (déplacement) et le bouton A.	启用左摇杆（移动）和 A 按钮。
+Activée	已启用
+Afficher l'écran de démarrage	显示启动画面
+Aucun réglage personnalisé pour l'instant.	暂无自定义设置。
+Bouton A	按钮 A
+Bouton B	按钮 B
+Bouton C	按钮 C
+Bouton D	按钮 D
+Commande	控件
+Commandes tactiles à l'écran	屏幕触控按钮
+Copier le code qui lit ce réglage	复制读取此设置的代码
+Couleur	颜色
+Couleur du fond	背景颜色
+Depuis l'éditeur : Éditeur > Préférences > Fenêtre du jeu permet de le passer pendant le travail.	在编辑器中：编辑器 > 偏好设置 > 游戏窗口 可以在工作时跳过它。
+Des manettes et des boutons dessinés par-dessus le jeu, sans rien ajouter aux scènes. Chacun déclenche une action du projet (onglet Contrôles) : le même script sert au clavier, à la manette et au tactile.	绘制在游戏画面之上的摇杆和按钮，无需在场景中添加任何内容。每个控件触发一个项目动作（“操作控制”选项卡）：同一份脚本适用于键盘、手柄和触控。
+Diamètre, en fraction de la hauteur de l'écran.	直径，以屏幕高度的比例表示。
+Disposition (glissez une commande pour la placer)	布局（拖动控件来摆放）
+Durée d'affichage	显示时长
+Décoché : le jeu ouvre directement sa première scène.	不勾选：游戏直接打开第一个场景。
+Déplacement (quatre actions)	移动（四个动作）
+Déplacement : la manette appuie sur quatre actions, avec leur intensité (Input.get_vector).\nRegard : elle déplace la souris, comme pour tourner la caméra d'un jeu en vue subjective.	移动：摇杆按下四个动作并带有力度（Input.get_vector）。\n视角：摇杆移动鼠标，就像在第一人称游戏中转动摄像机。
+En script : ProjectSettings.get_setting(\"jeu/vies\", 3)	在脚本中：ProjectSettings.get_setting(\"jeu/vies\", 3)
+Garder l'écran allumé	保持屏幕常亮
+Image affichée au centre de l'écran, par exemple res://demarrage.png.\nVide : le logo de MEX.	显示在屏幕中央的图片，例如 res://demarrage.png。\n留空：使用 MEX 标志。
+Image de l'écran de démarrage	启动画面图片
+Jamais	从不
+Jeu de plateforme : manette + saut	平台游戏：摇杆 + 跳跃
+L'appareil ne se met pas en veille pendant le jeu.	游戏期间设备不会进入休眠。
+L'écran de démarrage s'affiche un instant au lancement du jeu, avant la première scène : le logo de MEX, ou votre image.	启动画面在游戏启动时、第一个场景之前短暂显示：MEX 标志，或你的图片。
+Logo de MEX	MEX 标志
+Manette droite	右摇杆
+Manette gauche	左摇杆
+Manette gauche pour avancer, manette droite pour regarder, boutons A et B.	左摇杆移动，右摇杆控制视角，A 和 B 按钮。
+Masque la barre d'état et les boutons du système (Android).	隐藏状态栏和系统按钮（Android）。
+Nombre décimal	小数
+Nombre entier	整数
+Opacité	不透明度
+Orientation	方向
+Oui / Non	是 / 否
+Paysage	横屏
+Paysage, dans les deux sens	横屏（两个方向）
+Plein écran immersif	沉浸式全屏
+Portrait	竖屏
+Portrait, dans les deux sens	竖屏（两个方向）
+Pour essayer les commandes tactiles sur un ordinateur : le clic gauche agit comme un doigt.	在电脑上试用触控操作：鼠标左键相当于手指。
+Pour essayer sur l'ordinateur : Affichage « Toujours », puis F5.	在电脑上试用：显示选择“始终”，然后按 F5。
+Regard (comme la souris)	视角（类似鼠标）
+Rôle	作用
+Sens de l'écran sur téléphone et tablette (export Android).	手机和平板上的屏幕方向（Android 导出）。
+Sensibilité	灵敏度
+Suit la position de l'appareil	跟随设备方向
+Supprimer ce réglage	删除此设置
+Sur écran tactile seulement	仅在触摸屏上
+Taille	大小
+Temps pendant lequel l'écran reste affiché (en millisecondes).\nLe jeu se charge pendant ce temps.	画面保持显示的时间（毫秒）。\n游戏在此期间加载。
+Texte du bouton	按钮文字
+Toujours (aussi sur ordinateur)	始终（电脑上也显示）
+Vos propres réglages, enregistrés dans project.mex et lus par les scripts : nombre de vies, vitesse, mode de difficulté, adresse d'un serveur	你自己的设置，保存在 project.mex 中并由脚本读取：生命数、速度、难度模式、服务器地址
+Vue subjective : deux manettes	第一人称：双摇杆
+Écran	屏幕
+(clair)	（浅色）
+(sombre)	（深色）
+Affichage du code	代码显示
+Agrandie	最大化
+Aide à la saisie	输入辅助
+Aperçus des fichiers	文件预览
+Ardoise bleue	蓝灰
+Arrondi des angles	圆角
+Assistant	助手
+Au centre de l'écran	屏幕中央
+Aurore	晨曦
+Automatique	自动
+Avant de lancer le jeu	运行游戏前
+Barre de titre du système et pilote de rendu le plus sûr.\nÀ utiliser si l'image est décalée, coupée, lente ou scintille.	使用系统标题栏和最稳妥的渲染驱动。\n画面偏移、被裁切、缓慢或闪烁时使用。
+Barre de titre intégrée	集成标题栏
+Button	
+Celle du projet	项目设定
+Celle du système	系统默认
+Clair	浅色
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée (par défaut sous Windows) : barre de titre du système, sombre avec un thème sombre.\n\nAttention : avec certaines cartes graphiques Intel, la barre intégrée décale l'image et les clics\nne tombent plus au bon endroit. Si cela arrive, lancez « mex-sans-echec.bat » puis décochez cette case.	勾选：最小化、最大化和关闭按钮位于编辑器顶部栏中。\n不勾选（Windows 下的默认值）：使用系统标题栏，深色主题下为深色。\n\n注意：在某些 Intel 显卡上，集成标题栏会使画面偏移，点击\n位置不再准确。如果出现这种情况，请运行“mex-sans-echec.bat”，然后取消勾选此项。
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée : barre de titre du système, sombre avec un thème sombre.	勾选：最小化、最大化和关闭按钮位于编辑器顶部栏中。\n不勾选：使用系统标题栏，深色主题下为深色。
+Comme l'interface	与界面相同
+Container	
+Contraste élevé	高对比度
+Couleur d'accent	强调色
+Couleur d'accent personnalisée	自定义强调色
+Dans le panneau « Jeu » de l'éditeur	在编辑器的“游戏”面板中
+Dans sa propre fenêtre	在独立窗口中
+Dans sa propre fenêtre : le jeu tourne comme une fois exporté, à côté de l'éditeur.\nDans le panneau « Jeu » : il est affiché dans l'éditeur (pause, moniteur, MEX Agent).	在独立窗口中：游戏像导出后一样运行，位于编辑器旁边。\n在“游戏”面板中：游戏显示在编辑器内（暂停、监视器、MEX Agent）。
+Direct3D 11 (sans 3D)	Direct3D 11（无 3D）
+Direct3D 9 (le plus compatible, sans 3D)	Direct3D 9（兼容性最好，无 3D）
+Décoché : le jeu lancé depuis l'éditeur démarre tout de suite.\nLe jeu exporté suit le réglage du projet (Projet > Paramètres du projet > Démarrage).	不勾选：从编辑器运行的游戏立即开始。\n导出的游戏遵循项目设置（项目 > 项目设置 > 启动）。
+Décoché : le jeu se lance avec les fichiers tels qu'ils sont sur le disque.	不勾选：游戏使用磁盘上现有的文件运行。
+En haut à gauche	左上角
+Enregistrer la scène et le script	保存场景和脚本
+Espaces visibles	显示空格
+Fenêtre	窗口
+Fenêtre du jeu	游戏窗口
+Fenêtrée	窗口化
+Fermer parenthèses et guillemets	自动闭合括号和引号
+Fond clair, pièces lumineuses	浅色背景，适合明亮环境
+Forêt	森林
+Fournisseur, clé d'API et modèle	服务商、API 密钥和模型
+Graphite	
+Gris neutre, couleurs fidèles	中性灰，色彩准确
+Gris-bleu doux, façon Godot	柔和的蓝灰色，Godot 风格
+Indigo et orange	靛蓝与橙色
+Label	
+Langue de l'interface	界面语言
+Largeur d'une tabulation	制表符宽度
+Le jeu se lance	游戏运行于
+Le vider à chaque lancement	每次运行时清空
+Les textes non traduits restent en français.\nAjouter une langue : un fichier <code>.txt dans le dossier « langues » à côté de l'éditeur\n(modèle : editor/langues/modele.txt, voir le manuel).	未翻译的文字保持法语。\n添加语言：在编辑器旁的“langues”文件夹中放入 <code>.txt 文件\n（模板：editor/langues/modele.txt，参见手册）。
+Liste des problèmes sous le code	代码下方的问题列表
+Logiciel (lent, sans 3D)	软件渲染（慢，无 3D）
+MEX Nuit	MEX 夜间
+MEX Vert	MEX 绿色
+MexScript : deux-points oublié, point-virgule en trop, « function » au lieu de « func »...\nLes corrections qui pourraient changer le sens du code ne sont jamais automatiques.	MexScript：漏写冒号、多余的分号、把“func”写成“function”……\n可能改变代码含义的修正绝不会自动应用。
+MexScript : indentation, espaces autour des opérateurs, lignes vides entre les fonctions.	MexScript：缩进、运算符两侧的空格、函数之间的空行。
+Minuit	午夜
+Mode	模式
+Mode de compatibilité	兼容模式
+Noir et vert du logo	标志的黑与绿
+Noir profond et bleu vif	深黑与亮蓝
+Noir, blanc, bordures marquées	黑、白、醒目的边框
+OpenGL (3D, shaders, lumières 2D)	OpenGL（3D、着色器、2D 光照）
+Ouvre le panneau MEX Agent sur ses réglages de connexion.\nLes clés sont enregistrées sur cet ordinateur, jamais dans le projet.	打开 MEX Agent 面板的连接设置。\n密钥保存在本机，绝不会保存在项目中。
+Panel	
+Panneau « Sortie »	“输出”面板
+Personnalisé	自定义
+Personnalisée	自定义
+Pilote de rendu	渲染驱动
+Position	位置
+Préférences de l'éditeur	编辑器偏好设置
+Retire les espaces en fin de ligne et termine le fichier par une seule ligne vide.	删除行尾空格，并以单个空行结束文件。
+Rétablir les réglages d'origine	恢复默认设置
+Script et jeu	脚本和游戏
+Taille des miniatures	缩略图大小
+Taille du texte	文字大小
+Taille du texte du code	代码文字大小
+Thème du code	代码主题
+Timer	
+Toujours au-dessus des autres fenêtres	始终置于其他窗口之上
+Utilisé en ce moment : %s%s. Un autre choix est pris en compte au prochain démarrage de MEX. « Automatique » prend OpenGL si le pilote de la carte graphique est fiable.	当前使用：%s%s。更改后在下次启动 MEX 时生效。“自动”在显卡驱动可靠时选择 OpenGL。
+Vert sombre	深绿
+Violet et rose	紫与粉
+Vos couleurs de fond et d'accent	你自己的背景色和强调色
+X, Y en pixels	X、Y（像素）
+« Automatique » suit la densité de l'écran et réduit l'interface (jusqu'à 75 %%) quand la fenêtre ou l'écran sont petits. Le texte et les icônes sont vectoriels : ils restent nets à toutes les échelles.	“自动”会根据屏幕密度调整，并在窗口或屏幕较小时缩小界面（最小到 75 %%）。文字和图标是矢量的：在任何缩放下都保持清晰。
+%s   %.0f i/s   %d éléments dessinés	%s   %.0f 帧/秒   绘制 %d 个元素
+Arrêter (F8)	停止（F8）
+Aucune texture : tuiles de couleur. Assignez une image d'atlas à la propriété « texture ».	没有纹理：使用彩色图块。请为“texture”属性指定图集图片。
+Centrer	居中
+Centrer la vue sur la sélection (F)	将视图居中到选中项（F）
+Déplacer	移动
+Effacer les tuiles	擦除图块
+Gauche : poser\nDroit : effacer\nMolette : zoom\nMilieu : déplacer la vue	左键：放置\n右键：擦除\n滚轮：缩放\n中键：移动视图
+Lancer la scène courante (F6)	运行当前场景（F6）
+Le jeu n'est pas lancé.	游戏未运行。
+Le jeu tourne dans sa propre fenêtre.	游戏正在独立窗口中运行。
+Pas de la grille	网格间距
+Peindre les tuiles	绘制图块
+Pivoter	旋转
+Relancer	重新运行
+Tout effacer	全部擦除
+Tuile %d	图块 %d
+Tuile %d  (%d x %d px)	图块 %d（%d x %d 像素）
+Tuiles	图块
+Vue 3D	3D 视图
+Zoom 100 %%	缩放 100 %%
+Échelle	缩放
+Éditeur > Préférences : taille, position et mode de la fenêtre du jeu.	编辑器 > 偏好设置：游戏窗口的大小、位置和模式。
+Activer OpenGL	启用 OpenGL
+Arrière	后
+Clic : vue arrière (-Z)	单击：后视图 (-Z)
+Clic : vue de dessous (-Y)	单击：底视图 (-Y)
+Clic : vue de dessus (+Y)	单击：顶视图 (+Y)
+Clic : vue de droite (+X)	单击：右视图 (+X)
+Clic : vue de face (+Z)	单击：前视图 (+Z)
+Clic : vue de gauche (-X)	单击：左视图 (-X)
+Clic droit : orbite   Maj + clic droit : déplacer   Molette : zoom	右键：环绕   Shift + 右键：平移   滚轮：缩放
+Dessous	下
+Dessus	上
+Droite	右
+Enregistre le pilote de rendu OpenGL dans les préférences.\nIl est pris en compte au prochain démarrage de MEX.	将 OpenGL 渲染驱动保存到偏好设置中。\n下次启动 MEX 时生效。
+Face	前
+Gauche	左
+Glisser : tourner la vue	拖动：旋转视图
+Glisser : tourner la vue   Clic sur un axe : vue alignée sur cet axe	拖动：旋转视图   点击坐标轴：视图对齐到该轴
+Local	局部
+Orthogonale	正交
+Pas de l'aimant	吸附步长
+Perspective	透视
+Projection et vues prédéfinies	投影和预设视图
+Repère d'orientation	方向指示器
+Si l'image devient mauvaise avec OpenGL : Éditeur > Préférences > Mode de compatibilité, ou lancez MEX avec l'option --sans-echec.	如果使用 OpenGL 时画面异常：编辑器 > 偏好设置 > 兼容模式，或使用 --sans-echec 选项启动 MEX。
+Vue	视图
+Agrandir	最大化
+du système	
+Image décalée, coupée, lente ou qui scintille : passez en mode de compatibilité (barre de titre du système, rendu le plus sûr).	画面偏移、被裁切、缓慢或闪烁：请切换到兼容模式（系统标题栏、最稳妥的渲染）。
+intégrée	
+L'affichage est-il correct ?	显示是否正常？
+La barre de titre du système est en place.	已使用系统标题栏。
+La vue 3D, les shaders et les lumières 2D ont besoin d'OpenGL : ils restent désactivés dans ce mode. Tout se règle dans Éditeur > Préférences.	3D 视图、着色器和 2D 光照需要 OpenGL：在此模式下它们保持禁用。一切都可以在 编辑器 > 偏好设置 中调整。
+Le pilote de rendu le plus sûr sera utilisé au prochain démarrage : fermez MEX puis relancez-le.	下次启动时将使用最稳妥的渲染驱动：请关闭 MEX 后重新启动。
+Oui, tout va bien	是的，一切正常
+Plus tard	以后再说
+Préférences : pilote de rendu «	
+Quitter MEX	退出 MEX
+Restaurer	还原
+Réduire	最小化
+», barre de titre	

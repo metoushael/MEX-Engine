@@ -1,0 +1,706 @@
+extends Node3D
+# City Bay — monde ouvert : ville cuite (chunks + collisions), circulation, 4
+# missions, police, HUD et mini-carte. Le joueur (CharacterBody3D, script joueur.mx)
+# fait son propre déplacement ; ce script gère le reste.
+
+@onready var Partie = get_node_or_null("/root/Partie")
+
+var ville = null
+var joueur = null
+var pivot = null
+var cam = null
+var ray_cam = null
+var en_voiture = false
+var voiture = null
+
+var collisions = []
+var traffic = []
+var police = []
+var raider = null
+var raider_skel = null
+var raider_vie = 100.0
+var raider_cool = 0.0
+
+var mission = 0
+var etape = 0
+var dialogue = ""
+var dialogue_temps = 0.0
+var interactif = false
+var fin = false
+
+var vie = 100.0
+var argent = 0
+var yaw = 0.0
+var pitch = 0.0
+var sensibilite = 0.0022
+var gravite = 22.0
+
+var son_pas = null
+var son_moteur = null
+var son_sirene = null
+var son_musique = null
+var son_coup = null
+var hud = null
+var minimap = null
+var barre_vie = null
+var texte_mission = null
+var texte_argent = null
+var texte_dialogue = null
+var texte_indice = null
+
+func _ready():
+	Partie.appliquer()
+	gravite = ProjectSettings.get_setting("physics/3d/gravity")
+	argent = Partie.argent
+	_charger_ville()
+	_construire_ville()
+	_construire_joueur()
+	_construire_caméra()
+	_construire_hud()
+	_construire_sons()
+	_demarrer_mission(min(Partie.mission, 3))
+	print("City Bay — ville chargée, fps ", Engine.get_frames_per_second())
+
+# ---------------------------------------------------------------- ville
+
+func _charger_ville():
+	ville = JSON.parse_string(FileAccess.get_file_as_string("res://ville/ville.json"))
+
+func _construire_ville():
+	# Chunks de la ville cuite.
+	for m in ville.morceaux:
+		var mi = MeshInstance3D.new()
+		mi.mesh = load("res://ville/" + m.fichier)
+		mi.position = m.centre
+		add_child(mi)
+
+	# Mer au sud.
+	var ocean = MeshInstance3D.new()
+	var pm = PlaneMesh.new()
+	pm.size = Vector2(2400.0, 2400.0)
+	ocean.mesh = pm
+	var mat_ocean = StandardMaterial3D.new()
+	mat_ocean.albedo_color = Color(0.08, 0.45, 0.6, 1)
+	mat_ocean.roughness = 0.3
+	mat_ocean.metallic = 0.1
+	ocean.material_override = mat_ocean
+	ocean.position = Vector3(0, -0.7, 420.0)
+	ocean.rotation = Vector3(-1.5708, 0, 0)
+	add_child(ocean)
+
+	# Sol de la ville : une seule grande dalle mince (les rues sont à y = 0).
+	var sol = StaticBody3D.new()
+	sol.position = Vector3(0.0, -0.2, (ville.limites[2] + ville.limites[3]) * 0.5)
+	var forme_sol = CollisionShape3D.new()
+	var dalle = BoxShape3D.new()
+	dalle.size = Vector3(ville.limites[1] - ville.limites[0] + 40.0, 0.4, ville.limites[3] - ville.limites[2] + 40.0)
+	forme_sol.shape = dalle
+	sol.add_child(forme_sol)
+	add_child(sol)
+
+	# Collisions : un StaticBody3D par entrée de la ville cuite.
+	for c in ville.collisions:
+		var body = StaticBody3D.new()
+		body.position = Vector3(c[0], c[4] * 0.5, c[1])
+		var shape = BoxShape3D.new()
+		shape.size = Vector3(c[2] * 2.0, c[4], c[3] * 2.0)
+		var col = CollisionShape3D.new()
+		col.shape = shape
+		body.add_child(col)
+		collisions.append(body)
+		add_child(body)
+
+	# Néons : boîtes émissives.
+	var couleurs = [Color(1.0, 0.2, 0.7, 1), Color(0.2, 0.8, 1.0, 1), Color(1.0, 0.9, 0.2, 1), Color(0.4, 1.0, 0.5, 1)]
+	var boite = BoxMesh.new()
+	boite.size = Vector2(1.0, 1.0)
+	for n in ville.neons:
+		var mat_neon = StandardMaterial3D.new()
+		mat_neon.emission = couleurs[n[6]]
+		mat_neon.emission_energy = 1.6
+		mat_neon.unshaded = true
+		var neon = MeshInstance3D.new()
+		neon.mesh = boite
+		neon.material_override = mat_neon
+		neon.position = Vector3(n[0], n[1], n[2])
+		neon.scale = Vector3(n[3] * 2.0, n[4] * 2.0, n[5] * 2.0)
+		add_child(neon)
+
+	# Circulation.
+	var modeles = ["sedan", "suv", "taxi", "van"]
+	for i in range(60):
+		_ajouter_voiture(modeles[i % 4], _point_rue(randi_range(0, 8), randi_range(0, 5)))
+
+# ---------------------------------------------------------- joueur
+
+func _construire_joueur():
+	joueur = CharacterBody3D.new()
+	joueur.script = load("res://joueur.mx")
+	var forme = CollisionShape3D.new()
+	var capsule = CapsuleShape3D.new()
+	capsule.radius = 0.45
+	capsule.height = 1.4
+	forme.shape = capsule
+	forme.position = Vector3(0, 0.75, 0)
+	joueur.add_child(forme)
+	# Point d'apparition : « user://debug.txt » peut contenir le nom d'un lieu
+	# (utile pour les tests) ; défaut : la maison.
+	var spawn_nom = "maison"
+	if FileAccess.file_exists("user://debug.txt"):
+		var txt = FileAccess.get_file_as_string("user://debug.txt")
+		if txt != "":
+			spawn_nom = txt
+	var spawn = null
+	if spawn_nom.find(",") >= 0:
+		# « x,z » : point de rue libre, pour les tests.
+		var coords = spawn_nom.split(",")
+		spawn = [float(coords[0]), 0.0, float(coords[1])]
+	else:
+		spawn = ville.lieux[spawn_nom]
+	joueur.position = Vector3(spawn[0], 1.2, spawn[1])
+
+	# Le squelette est ajouté avant que le corps rejoigne l'arbre : joueur.mx
+	# le récupère dès _ready.
+	var skel = Skeleton3D.new()
+	skel.name = "Squelette"
+	skel.source = "res://actifs/personnages/character-male-a.glb"
+	skel.autoplay = "idle"
+	skel.scale = Vector3(2.6, 2.6, 2.6)
+	joueur.add_child(skel)
+	var perso = MeshInstance3D.new()
+	perso.mesh = load("res://actifs/personnages/character-male-a.glb")
+	skel.add_child(perso)
+
+	add_child(joueur)
+
+func _construire_caméra():
+	pivot = Node3D.new()
+	add_child(pivot)
+	cam = Camera3D.new()
+	cam.fov = 68.0
+	cam.near = 0.3
+	cam.far = 900.0
+	cam.position = Vector3(0, 2.6, 7.0)
+	pivot.add_child(cam)
+	cam.make_current()
+	ray_cam = RayCast3D.new()
+	ray_cam.enabled = true
+	ray_cam.collision_mask = 1
+	ray_cam.collide_with_areas = false
+	pivot.add_child(ray_cam)
+
+# ------------------------------------------------------------------- HUD
+
+func _construire_hud():
+	hud = CanvasLayer.new()
+	hud.layer = 5
+	add_child(hud)
+
+	barre_vie = ProgressBar.new()
+	barre_vie.min_value = 0.0
+	barre_vie.max_value = 100.0
+	barre_vie.value = 100.0
+	barre_vie.show_percentage = false
+	barre_vie.position = Vector2(20.0, 20.0)
+	barre_vie.size = Vector2(240.0, 22.0)
+	barre_vie.bg_color = Color(0.15, 0.1, 0.2, 0.8)
+	barre_vie.fill_color = Color(0.3, 0.9, 0.4, 1)
+	hud.add_child(barre_vie)
+
+	texte_argent = Label.new()
+	texte_argent.text = tr("ARGENT") + " : " + str(int(argent))
+	texte_argent.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	texte_argent.font_size = 24
+	texte_argent.font_color = Color(1.0, 0.9, 0.3, 1)
+	texte_argent.position = Vector2(20.0, 50.0)
+	texte_argent.size = Vector2(300.0, 30.0)
+	hud.add_child(texte_argent)
+
+	texte_mission = Label.new()
+	texte_mission.text = ""
+	texte_mission.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	texte_mission.font_size = 24
+	texte_mission.font_color = Color(1.0, 1.0, 1.0, 1)
+	texte_mission.position = Vector2(0, 20.0)
+	texte_mission.size = Vector2(1280.0, 30.0)
+	texte_mission.horizontal_alignment = 1
+	hud.add_child(texte_mission)
+
+	texte_indice = Label.new()
+	texte_indice.text = ""
+	texte_indice.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	texte_indice.font_size = 20
+	texte_indice.font_color = Color(1.0, 0.85, 0.2, 1)
+	texte_indice.position = Vector2(0, 690.0)
+	texte_indice.size = Vector2(1280.0, 30.0)
+	texte_indice.horizontal_alignment = 1
+	hud.add_child(texte_indice)
+
+	texte_dialogue = Label.new()
+	texte_dialogue.text = ""
+	texte_dialogue.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	texte_dialogue.font_size = 24
+	texte_dialogue.font_color = Color(1.0, 1.0, 1.0, 1)
+	texte_dialogue.position = Vector2(140.0, 620.0)
+	texte_dialogue.size = Vector2(1000.0, 60.0)
+	texte_dialogue.visible = false
+	hud.add_child(texte_dialogue)
+
+	minimap = Node2D.new()
+	minimap.script = load("res://minimap.mx")
+	minimap.position = Vector2(1060.0, 20.0)
+	minimap.scale = Vector2(0.8, 0.8)
+	hud.add_child(minimap)
+
+# -------------------------------------------------------------------- sons
+
+func _construire_sons():
+	son_pas = AudioStreamPlayer3D.new()
+	son_pas.stream = load("res://actifs/sons/footstep_concrete_000.ogg")
+	son_pas.max_distance = 12.0
+	son_pas.volume_db = -6.0
+	add_child(son_pas)
+	son_coup = AudioStreamPlayer3D.new()
+	son_coup.stream = load("res://actifs/sons/impactPunch_medium_000.ogg")
+	son_coup.max_distance = 14.0
+	son_coup.volume_db = -4.0
+	add_child(son_coup)
+	son_moteur = AudioStreamPlayer3D.new()
+	son_moteur.stream = load("res://actifs/sons/moteur.wav")
+	son_moteur.loop = true
+	son_moteur.max_distance = 20.0
+	son_moteur.volume_db = -14.0
+	add_child(son_moteur)
+	son_sirene = AudioStreamPlayer3D.new()
+	son_sirene.stream = load("res://actifs/sons/sirene.wav")
+	son_sirene.loop = true
+	son_sirene.max_distance = 60.0
+	son_sirene.volume_db = -18.0
+	add_child(son_sirene)
+	son_musique = AudioStreamPlayer.new()
+	son_musique.stream = load("res://actifs/sons/musique.wav")
+	son_musique.loop = true
+	son_musique.volume = 0.35
+	add_child(son_musique)
+	son_musique.play()
+
+# -------------------------------------------------------------- missions
+
+func _demarrer_mission(numero):
+	mission = numero
+	etape = Partie.etape
+	raider = null
+	raider_skel = null
+	raider_vie = 100.0
+	police = []
+	_objectif()
+
+func _objectif():
+	var texte = ""
+	if mission == 0:
+		if etape == 0:
+			texte = tr("OBJ_LIVRAISON_1")
+		else:
+			texte = tr("OBJ_LIVRAISON_2")
+	elif mission == 1:
+		texte = tr("OBJ_ARENE_1")
+	elif mission == 2:
+		texte = tr("OBJ_POURSUITE_1")
+	elif mission == 3:
+		texte = tr("OBJ_FIN_1")
+	texte_mission.text = tr("MISSION") + " : " + texte
+
+func _cible():
+	if en_voiture and voiture != null:
+		return voiture
+	return joueur
+
+func _objectif_lieu():
+	if mission == 0:
+		if etape == 0:
+			return ville.lieux["depot_van"]
+		return ville.lieux["motel_parking"]
+	if mission == 1:
+		return ville.lieux["arene_entree"]
+	if mission == 2:
+		return ville.lieux["maison"]
+	if mission == 3:
+		return ville.lieux["place"]
+	return null
+
+func _parler(texte, temps):
+	dialogue = texte
+	dialogue_temps = temps
+	texte_dialogue.text = texte
+	texte_dialogue.visible = true
+
+func _terminer_mission(recompense):
+	argent += recompense
+	Partie.argent = argent
+	Partie.mission = mission + 1
+	Partie.etape = 0
+	etape = 0
+	Partie.sauvegarder()
+	_parler(tr("OBJECTIVE_REUSSI"), 2.5)
+	_objectif()
+
+func _fin_jeu(reussi):
+	fin = true
+	if son_moteur.is_playing():
+		son_moteur.stop()
+	if son_sirene.is_playing():
+		son_sirene.stop()
+	var vp = get_tree().get_viewport_size()
+	var overlay = CanvasLayer.new()
+	overlay.layer = 20
+	add_child(overlay)
+	var panneau = Panel.new()
+	panneau.position = Vector2((vp.x - 560.0) * 0.5, (vp.y - 300.0) * 0.5)
+	panneau.size = Vector2(560.0, 300.0)
+	overlay.add_child(panneau)
+	var titre = Label.new()
+	titre.text = tr("FIN_REUSSITE") if reussi else tr("VIE_PERDUE")
+	titre.font = load("res://actifs/fonts/Rajdhani-Bold.ttf")
+	titre.font_size = 34
+	titre.position = Vector2(40.0, 40.0)
+	titre.size = Vector2(480.0, 50.0)
+	panneau.add_child(titre)
+	var texte = Label.new()
+	texte.text = tr("ARGENT") + " : " + str(int(argent))
+	texte.font = load("res://actifs/fonts/Rajdhani-SemiBold.ttf")
+	texte.font_size = 24
+	texte.position = Vector2(40.0, 110.0)
+	texte.size = Vector2(480.0, 40.0)
+	panneau.add_child(texte)
+	var b_restart = Button.new()
+	b_restart.text = tr("RECOMMENCER")
+	b_restart.position = Vector2(60.0, 200.0)
+	b_restart.size = Vector2(200.0, 50.0)
+	b_restart.pressed.connect(_recommencer)
+	panneau.add_child(b_restart)
+	var b_menu = Button.new()
+	b_menu.text = tr("MENU")
+	b_menu.position = Vector2(300.0, 200.0)
+	b_menu.size = Vector2(200.0, 50.0)
+	b_menu.pressed.connect(_menu)
+	panneau.add_child(b_menu)
+
+func _recommencer():
+	get_tree().reload_current_scene()
+
+func _menu():
+	get_tree().change_scene_to_file("res://menu.scn")
+
+# ------------------------------------------------------------- circulation
+
+func _point_rue(ix, iz):
+	return Vector3(ville.xs[ix], 0.0, ville.zs[iz])
+
+func _ajouter_voiture(modele, pos):
+	var node = Node3D.new()
+	var mi = MeshInstance3D.new()
+	mi.mesh = load("res://actifs/voitures/" + modele + ".glb")
+	mi.scale = Vector3(1.4, 1.4, 1.4)
+	node.add_child(mi)
+	# Obstacle : le joueur ne traverse pas la voiture.
+	var corps = StaticBody3D.new()
+	corps.name = "Corps"
+	var forme = CollisionShape3D.new()
+	var boite = BoxShape3D.new()
+	boite.size = Vector3(2.2, 1.4, 4.8)
+	forme.shape = boite
+	forme.position = Vector3(0, 0.7, 0)
+	corps.add_child(forme)
+	node.add_child(corps)
+	node.position = pos
+	var etat = {"axis": 0, "dir": 1.0, "vitesse": 9.0, "change": 0.0}
+	if randi_range(0, 1) == 0:
+		etat["axis"] = 1
+	_orienter_voiture(node, etat)
+	add_child(node)
+	traffic.append({"node": node, "etat": etat})
+
+func _orienter_voiture(node, etat):
+	# La face de la voiture est +Z : rotation.y selon l'axe et le sens.
+	var axe = etat["axis"]
+	var dir = etat["dir"]
+	if axe == 0:
+		node.rotation = Vector3(0, -1.5708 if dir > 0.0 else 1.5708, 0)
+	else:
+		node.rotation = Vector3(0, 0.0 if dir > 0.0 else 3.1416, 0)
+
+# ----------------------------------------------------------- caméra & boucle
+
+func _process(delta):
+	if fin:
+		return
+	if Input.is_action_just_pressed("quitter"):
+		_menu()
+	_avancer_regarde(delta)
+	_mettre_a_jour_dialogue(delta)
+	_mettre_a_jour_caméra()
+	_mettre_a_jour_circulation(delta)
+	_mettre_a_jour_police(delta)
+	_mettre_a_jour_raider(delta)
+	_verifier_mission()
+	_mettre_a_jour_hud()
+
+func _mettre_a_jour_caméra():
+	var cible = _cible()
+	var hauteur = 2.4 if en_voiture else 2.2
+	pivot.position = cible.position + Vector3(0, hauteur, 0)
+	pivot.rotation = Vector3(pitch, yaw, 0)
+	ray_cam.target_position = cam.position
+	ray_cam.force_raycast_update()
+	if ray_cam.is_colliding():
+		var point_local = pivot.to_local(ray_cam.get_collision_point())
+		cam.position = point_local * 0.9
+	else:
+		cam.position = Vector3(0, 2.6, 7.0)
+	cam.look_at(Vector3(0, 0, 0))
+
+func _mettre_a_jour_circulation(delta):
+	var xs = ville.xs
+	var zs = ville.zs
+	for t in traffic:
+		var node = t.node
+		var etat = t.etat
+		var pos = node.position
+		var axe = etat["axis"]
+		var avance = etat["vitesse"] * etat["dir"] * delta
+		if axe == 0:
+			pos.x += avance
+			if pos.x > xs[8] - 6.0 or pos.x < xs[0] + 6.0:
+				etat["dir"] = -etat["dir"]
+				_orienter_voiture(node, etat)
+		else:
+			pos.z += avance
+			if pos.z > zs[5] - 6.0 or pos.z < zs[0] + 6.0:
+				etat["dir"] = -etat["dir"]
+				_orienter_voiture(node, etat)
+		node.position = pos
+		etat["change"] -= delta
+		if etat["change"] <= 0.0:
+			etat["change"] = randi_range(4, 12)
+			if randi_range(0, 2) == 0:
+				etat["axis"] = 1 - axe
+				_orienter_voiture(node, etat)
+
+# ----------------------------------------------------------------- police
+
+func _spawn_police():
+	var pos = ville.lieux["police_arrivee"]
+	for i in range(2):
+		var node = Node3D.new()
+		var mi = MeshInstance3D.new()
+		mi.mesh = load("res://actifs/voitures/police.glb")
+		mi.scale = Vector3(1.4, 1.4, 1.4)
+		node.add_child(mi)
+		node.position = Vector3(pos[0] + (i - 0.5) * 6.0, 0.0, pos[1] - 8.0)
+		add_child(node)
+		police.append({"node": node, "vivant": true})
+	son_sirene.play()
+
+func _mettre_a_jour_police(delta):
+	if mission != 2:
+		return
+	if police.size() == 0:
+		_spawn_police()
+	var cible = _cible()
+	var sirene = false
+	for p in police:
+		if not p["vivant"]:
+			continue
+		var node = p["node"]
+		var direction = (cible.position - node.position)
+		direction.y = 0.0
+		if direction.length() < 0.001:
+			continue
+		direction = direction.normalized()
+		node.rotation = Vector3(0, atan2(direction.x, direction.z), 0)
+		node.position = node.position + direction * 13.0 * delta
+		if (node.position - cible.position).length() < 6.0:
+			sirene = true
+			vie -= 18.0 * delta
+	if sirene:
+		son_sirene.position = cible.position
+	if not sirene and son_sirene.is_playing():
+		son_sirene.stop()
+	if vie <= 0.0:
+		_fin_jeu(false)
+
+# ---------------------------------------------------------------- missions
+
+func _verifier_mission():
+	var cible_position = _objectif_lieu()
+	interactif = false
+	if cible_position != null:
+		var cible = _cible()
+		var but = Vector3(cible_position[0], cible.position.y, cible_position[1])
+		var d = (cible.position - but).length()
+		if d < 7.0:
+			interactif = true
+			texte_indice.text = tr("INTERAGIR")
+		else:
+			texte_indice.text = ""
+	else:
+		texte_indice.text = ""
+
+	if not Input.is_action_just_pressed("entrer"):
+		_verifier_voiture()
+		return
+
+	if interactif:
+		if mission == 0:
+			if etape == 0:
+				_parler(tr("SAL_1"), 3.0)
+				etape = 1
+				Partie.etape = 1
+				Partie.sauvegarder()
+				_objectif()
+			elif etape == 1:
+				_terminer_mission(100)
+				etape = 0
+			return
+		if mission == 1:
+			if raider == null:
+				_spawn_raider()
+				_parler(tr("ARENE_DEFI"), 3.0)
+			return
+		if mission == 2:
+			_terminer_mission(150)
+			return
+		if mission == 3:
+			_terminer_mission(200)
+			_fin_jeu(true)
+			return
+	_verifier_voiture()
+
+func _verifier_voiture():
+	if en_voiture:
+		if Input.is_action_just_pressed("entrer"):
+			_sortir_voiture()
+		return
+	if Input.is_action_just_pressed("entrer"):
+		var proche = _voiture_proche(7.0)
+		if proche != null:
+			_entrer_voiture(proche)
+
+func _entrer_voiture(voiture_node):
+	en_voiture = true
+	joueur.en_voiture = true
+	joueur.visible = false
+	var skel = joueur.get_node_or_null("Squelette")
+	if skel != null:
+		skel.visible = false
+	# Retire la voiture de la circulation.
+	for t in traffic:
+		if t.node == voiture_node:
+			traffic.erase(t)
+			break
+	voiture = voiture_node
+	joueur.position = voiture_node.position + Vector3(0, 1.0, 0)
+	# Le corps de la voiture ne doit pas repousser le joueur qui la conduit.
+	var corps_voiture = voiture_node.get_node_or_null("Corps")
+	if corps_voiture != null:
+		joueur.add_collision_exception_with(corps_voiture)
+	_parler(tr("ENTREZ_VOITURE"), 1.0)
+
+func _sortir_voiture():
+	en_voiture = false
+	joueur.en_voiture = false
+	joueur.visible = true
+	var skel = joueur.get_node_or_null("Squelette")
+	if skel != null:
+		skel.visible = true
+	if voiture != null:
+		joueur.position = voiture.position + Vector3(0, 1.0, 3.5)
+		var corps_voiture = voiture.get_node_or_null("Corps")
+		if corps_voiture != null:
+			joueur.remove_collision_exception_with(corps_voiture)
+	joueur.vitesse = 0.0
+	if son_moteur.is_playing():
+		son_moteur.stop()
+	voiture = null
+	_parler(tr("SORTEZ_VOITURE"), 1.0)
+
+func _voiture_proche(rayon):
+	var meilleur = null
+	var best = rayon
+	for t in traffic:
+		var d = (t.node.position - joueur.position).length()
+		if d < best:
+			best = d
+			meilleur = t.node
+	return meilleur
+
+func _spawn_raider():
+	var pos = ville.lieux["arene"]
+	raider = Node3D.new()
+	var skel = Skeleton3D.new()
+	skel.source = "res://actifs/personnages/character-raider.glb"
+	skel.autoplay = "idle"
+	skel.scale = Vector3(2.6, 2.6, 2.6)
+	raider.add_child(skel)
+	var mesh = MeshInstance3D.new()
+	mesh.mesh = load("res://actifs/personnages/character-raider.glb")
+	skel.add_child(mesh)
+	raider.position = Vector3(pos[0], 0.0, pos[1])
+	add_child(raider)
+	raider_skel = skel
+
+func _mettre_a_jour_raider(delta):
+	if raider == null:
+		return
+	raider_cool = max(raider_cool - delta, 0.0)
+	var cible = _cible()
+	var d = (cible.position - raider.position).length()
+	if d < 5.0:
+		if Input.is_action_just_pressed("attaquer"):
+			raider_vie -= 34.0
+			son_coup.position = raider.position
+			son_coup.play()
+			joueur.attaquer()
+			if raider_vie <= 0.0:
+				_terminer_mission(150)
+				raider.queue_free()
+				raider = null
+				raider_skel = null
+				return
+		if raider_cool <= 0.0 and not en_voiture:
+			vie -= 12.0
+			raider_cool = 1.4
+			if raider_skel != null:
+				raider_skel.play("attack-melee-right")
+		var angle = atan2(cible.position.x - raider.position.x, cible.position.z - raider.position.z)
+		raider.rotation = Vector3(0, angle, 0)
+	if raider_skel != null:
+		if d < 5.0 and raider_cool > 1.0:
+			raider_skel.play("attack-melee-right")
+		else:
+			raider_skel.play("idle")
+
+# ------------------------------------------------------------------- HUD
+
+func _mettre_a_jour_dialogue(delta):
+	if dialogue_temps > 0.0:
+		dialogue_temps -= delta
+		if dialogue_temps <= 0.0:
+			texte_dialogue.visible = false
+			dialogue = ""
+
+func _avancer_regarde(delta):
+	# Regard au clavier / manette (Q / E2) et molette tactile.
+	var axe = Input.get_axis("regarder_gauche", "regarder_droite")
+	if abs(axe) > 0.001:
+		yaw = yaw - axe * 2.4 * delta
+
+func _mettre_a_jour_hud():
+	barre_vie.value = vie
+	texte_argent.text = tr("ARGENT") + " : " + str(int(argent))
+	minimap.queue_redraw()
+
+func _input(event):
+	if event is InputEventMouseMotion:
+		yaw = yaw - event.relative.x * sensibilite
+		pitch = clamp(pitch - event.relative.y * sensibilite, -0.7, 0.9)

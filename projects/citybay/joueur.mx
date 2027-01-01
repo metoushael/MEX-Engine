@@ -1,0 +1,93 @@
+extends CharacterBody3D
+# Joueur de City Bay : marche, court, saute, anime le personnage, et conduit la
+# voiture quand il en occupe une. La caméra (yaw / pitch) est propriété de monde.mx.
+
+var jeu = null
+var en_voiture = false
+var vitesse = 0.0
+var marche = 0.0
+var distance_pas = 0.0
+var roue_rotation = 0.0
+var squelette = null
+
+func _ready():
+	jeu = get_parent()
+	collision_layer = 2
+	collision_mask = 1
+	squelette = get_node_or_null("Squelette")
+
+func _physics_process(delta):
+	if squelette == null:
+		squelette = get_node_or_null("Squelette")
+	if jeu.fin:
+		return
+	if en_voiture:
+		_diriger_voiture(delta)
+	else:
+		_diriger_joueur(delta)
+
+func _diriger_joueur(delta):
+	var saisie = Input.get_vector("gauche", "droite", "avancer", "reculer")
+	var yaw = jeu.yaw
+	var avant = Vector3(-sin(yaw), 0, -cos(yaw))
+	var cote = Vector3(cos(yaw), 0, -sin(yaw))
+	var direction = cote * saisie.x - avant * saisie.y
+	if direction.length() > 0.001:
+		direction = direction.normalized()
+	var course = Input.is_action_pressed("courir") and saisie.y < -0.1
+	var allure = 11.0 if course else 6.5
+	velocity = Vector3(move_toward(velocity.x, direction.x * allure, 80.0 * delta),
+		move_toward(velocity.z, direction.z * allure, 80.0 * delta), velocity.y)
+	if not is_on_floor():
+		velocity.y -= jeu.gravite * delta
+	elif Input.is_action_just_pressed("sauter"):
+		velocity.y = 8.5
+	move_and_slide()
+
+	# Animation.
+	var horizontale = Vector3(velocity.x, 0, velocity.z).length()
+	if is_on_floor() and horizontale > 0.5:
+		marche += delta * horizontale * 1.1
+		distance_pas += delta * horizontale
+		if distance_pas > 3.2:
+			distance_pas = 0.0
+			jeu.son_pas.position = global_position
+			jeu.son_pas.play()
+		squelette.play("walk" if not course else "sprint")
+		squelette.rotation = Vector3(0, atan2(direction.x, direction.z), 0)
+	else:
+		squelette.play("idle")
+
+func _diriger_voiture(delta):
+	var avant = Input.is_action_pressed("avancer")
+	var recul = Input.is_action_pressed("reculer")
+	var braquage = Input.get_axis("gauche", "droite")
+	var cible = 26.0 if avant else (10.0 if recul else 0.0)
+	vitesse = move_toward(vitesse, cible, 40.0 * delta)
+	if braquage != 0.0 and abs(vitesse) > 0.5:
+		jeu.yaw = jeu.yaw - braquage * 1.8 * delta * clamp(abs(vitesse) / 20.0, 0.3, 1.0)
+	# La voiture va dans la même direction que le joueur à pied ; son modèle
+	# (face +Z) est tourné de yaw + pi pour présenter son avant dans ce sens.
+	var avant_vec = Vector3(-sin(jeu.yaw), 0, -cos(jeu.yaw))
+	velocity = Vector3(avant_vec.x * vitesse, 0.0, avant_vec.z * vitesse)
+	if not is_on_floor():
+		velocity.y -= jeu.gravite * delta
+	move_and_slide()
+	roue_rotation += abs(vitesse) * delta / 0.3
+	# La voiture (mesh) suit le corps.
+	if jeu.voiture != null:
+		jeu.voiture.position = global_position
+		jeu.voiture.rotation = Vector3(0, jeu.yaw + 3.141593, 0)
+	# Son du moteur.
+	if abs(vitesse) > 1.0:
+		jeu.son_moteur.position = global_position
+		jeu.son_moteur.pitch_scale = 0.8 + clamp(abs(vitesse) / 40.0, 0.0, 1.0)
+		jeu.son_moteur.volume_db = -14.0
+		if not jeu.son_moteur.is_playing():
+			jeu.son_moteur.play()
+	else:
+		if jeu.son_moteur.is_playing():
+			jeu.son_moteur.stop()
+
+func attaquer():
+	squelette.play("attack-melee-right")

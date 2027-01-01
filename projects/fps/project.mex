@@ -1,0 +1,47 @@
+[application]
+main_scene = "res://principal.scn"
+name = "La Crypte"
+
+[display]
+height = 720
+width = 1280
+
+[input]
+avancer = ["W", "Z", "Up", "JoyLeftY-"]
+camera_droite = ["Right", "JoyRightX+"]
+camera_gauche = ["Left", "JoyRightX-"]
+courir = ["Shift", "JoyLeftStick"]
+droite = ["D", "JoyLeftX+"]
+foudre = ["F8"]
+gauche = ["A", "Q", "JoyLeftX-"]
+quitter = ["Escape", "JoyBack"]
+recharger = ["R", "JoyX"]
+recommencer = ["Enter", "JoyStart"]
+reculer = ["S", "Down", "JoyLeftY+"]
+sauter = ["Space", "JoyA"]
+tirer = ["MouseLeft", "Ctrl", "JoyRightShoulder"]
+
+[mobile]
+orientation = "sensor_landscape"
+touch_controls/button_a/action = "tirer"
+touch_controls/button_a/enabled = true
+touch_controls/button_b/action = "sauter"
+touch_controls/button_b/enabled = true
+touch_controls/button_c/action = "recharger"
+touch_controls/button_c/enabled = true
+touch_controls/button_d/action = "courir"
+touch_controls/button_d/enabled = true
+touch_controls/left_stick/action_down = "reculer"
+touch_controls/left_stick/action_left = "gauche"
+touch_controls/left_stick/action_right = "droite"
+touch_controls/left_stick/action_up = "avancer"
+touch_controls/left_stick/enabled = true
+touch_controls/right_stick/enabled = true
+
+[physics]
+3d/gravity = 22.0
+
+[rendering]
+3d/shadow_distance = 60.0
+clear_color = Color(0.01, 0.015, 0.03, 1)
+

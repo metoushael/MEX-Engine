@@ -1,0 +1,19 @@
+# Dossiers de compilation
+build/
+build-*/
+*.o
+
+# Jeux exportés depuis l'éditeur
+export/
+*.pck
+# ... mais pas les essais des outils d'exportation, qui sont du code source.
+!/tests/export/
+
+# Fichiers produits par Python
+__pycache__/
+
+# Éditeurs de code
+.vs/
+.vscode/
+CMakeUserPresets.json
+.DS_Store

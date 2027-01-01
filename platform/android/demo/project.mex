@@ -1,0 +1,14 @@
+; Démo MEX embarquée dans le modèle Android (mex-jeu.apk).
+; Quand l'app MEX est installée et ouverte sur un téléphone, c'est ce jeu qui
+; démarre : il prouve que le moteur multiplateforme tourne sur mobile.
+
+[application]
+name = "MEX"
+main_scene = "res://scene.scn"
+
+[display]
+width = 960
+height = 540
+
+[rendering]
+clear_color = Color(0.08, 0.1, 0.14, 1)

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifeste du modèle d'export Android de MEX. À l'export, l'éditeur remplace dans ce fichier
+     (une fois compilé par aapt2) : l'identifiant « org.metoushela.mex.modele », le nom
+     « MEX-NOM-DU-JEU », la version « MEX-VERSION-DU-JEU » et le numéro de version (versionCode).
+     Ces repères doivent rester uniques dans le fichier. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+	package="org.metoushela.mex.modele"
+	android:versionCode="1"
+	android:versionName="MEX-VERSION-DU-JEU"
+	android:installLocation="auto">
+
+	<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+
+	<!-- OpenGL ES 2.0 -->
+	<uses-feature android:glEsVersion="0x00020000" android:required="true" />
+	<!-- Écran tactile, manette, clavier, souris : acceptés, jamais exigés. -->
+	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+	<uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+	<uses-feature android:name="android.hardware.gamepad" android:required="false" />
+	<uses-feature android:name="android.hardware.usb.host" android:required="false" />
+	<uses-feature android:name="android.hardware.type.pc" android:required="false" />
+	<!-- Vibrations des manettes et du téléphone. -->
+	<uses-permission android:name="android.permission.VIBRATE" />
+
+	<application
+		android:label="MEX-NOM-DU-JEU"
+		android:icon="@mipmap/ic_launcher"
+		android:allowBackup="true"
+		android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+		android:hardwareAccelerated="true"
+		android:extractNativeLibs="true"
+		android:isGame="true">
+		<activity
+			android:name="org.metoushela.mex.MexActivity"
+			android:alwaysRetainTaskState="true"
+			android:launchMode="singleInstance"
+			android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
+			android:preferMinimalPostProcessing="true"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>

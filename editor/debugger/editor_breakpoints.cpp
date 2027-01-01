@@ -1,0 +1,6 @@
+#include "editor/debugger/editor_breakpoints.h"
+#include "imgui.h"
+#include <algorithm>
+namespace mex::editor {
+void draw_breakpoints(BreakpointsState&s){if(!ImGui::Begin("Points d'arrêt###Breakpoints")){ImGui::End();return;}ImGui::TextDisabled("SOURCE BREAKPOINTS");ImGui::Separator();ImGui::InputTextWithHint("##bp_file","Fichier / chemin du script",s.file_buffer,sizeof(s.file_buffer));ImGui::SameLine();ImGui::SetNextItemWidth(70);ImGui::InputInt("##bp_line",&s.line_buffer);ImGui::SameLine();if(ImGui::Button("+ Ajouter")&&s.file_buffer[0]&&s.line_buffer>0){s.items.push_back({s.file_buffer,s.line_buffer,true});}ImGui::Separator();if(s.items.empty())ImGui::TextDisabled("Aucun point d'arrêt. Ajoutez un fichier et une ligne.");for(int i=0;i<(int)s.items.size();++i){ImGui::PushID(i);bool enabled=s.items[i].enabled;if(ImGui::Checkbox("##enabled",&enabled))s.items[i].enabled=enabled;ImGui::SameLine();if(ImGui::Selectable((s.items[i].file+":"+std::to_string(s.items[i].line)).c_str(),s.selected==i))s.selected=i;ImGui::SameLine();if(ImGui::SmallButton("×")){s.items.erase(s.items.begin()+i);ImGui::PopID();break;}ImGui::PopID();}ImGui::Separator();ImGui::TextDisabled("Les points d'arrêt sont conservés dans cette session de l'éditeur. Leur interception nécessite le raccordement du débogueur au runtime de scripts.");ImGui::End();}
+}

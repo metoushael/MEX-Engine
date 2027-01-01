@@ -1,0 +1,808 @@
+# Langue de l'éditeur MEX : English. Format décrit dans editor/langues/modele.txt.
+@code en
+@nom English
+
+Adresse	Address
+Afficher ou masquer la clé	Show or hide the key
+Aucun modèle choisi. Ouvrez « Connexion » : saisissez le nom du modèle ou utilisez « Lister ».	No model chosen. Open "Connection": type the model name or use "List".
+Aucune adresse de service. Ouvrez « Connexion » et saisissez l'adresse du service.	No service address. Open "Connection" and enter the service address.
+Aucune adresse de service. Saisissez l'adresse du service avant de lister ses modèles.	No service address. Enter the service address before listing its models.
+Clé d'API	API key
+Coché : chaque écriture de fichier et chaque réglage du projet attend votre accord.\nDécoché : MEX Agent écrit sans attendre.\nLe bouton « Annuler les changements » reste disponible.	Checked: every file write and every project setting waits for your approval.\nUnchecked: MEX Agent writes without waiting.\nThe "Undo changes" button remains available.
+Demander au service la liste des modèles de votre compte	Ask the service for the list of models of your account
+Demander avant de modifier	Ask before modifying
+Impossible d'écrire la requête dans	Cannot write the request to
+Impossible de lister les modèles	Cannot list the models
+Interrompu.	Interrupted.
+Jetons max.	Max tokens
+Laisser vide pour l'adresse officielle. À changer pour un relais ou un serveur local.\nServeur local : http://localhost:1234 (LM Studio) ou http://localhost:11434 (Ollama) suffit, « /v1 » est ajouté tout seul.	Leave empty for the official address. Change it for a relay or a local server.\nLocal server: http://localhost:1234 (LM Studio) or http://localhost:11434 (Ollama) is enough, "/v1" is added automatically.
+Longueur maximale d'une réponse du modèle (Claude). Trop bas, les longs fichiers sont coupés.	Maximum length of a model reply (Claude). Too low, long files are cut off.
+Longueur maximale d'une réponse, pour l'API d'Anthropic.\nLes autres services (OpenAI, LM Studio, Ollama...) appliquent leur propre limite :\nce réglage ne leur est pas envoyé.	Maximum length of a reply, for the Anthropic API.\nOther services (OpenAI, LM Studio, Ollama...) apply their own limit:\nthis setting is not sent to them.
+MEX Agent s'est arrêté après	MEX Agent stopped after
+Modèle	Model
+%s\n%s. Cliquer pour l'ouvrir.	%s\n%s. Click to open it.
+Aller à la fin de la conversation	Go to the end of the conversation
+Animations	Animations
+Apparition des messages, texte qui s'écrit, survols et défilement en douceur.	Messages fading in, text being typed, hover effects and smooth scrolling.
+Arrêter	Stop
+Autoriser	Allow
+Compétences	Skills
+Connexion	Connection
+copie	copy
+Envoyer (Entrée)	Send (Enter)
+Fiches que MEX Agent consulte selon la demande.\nAjoutez les vôtres : des fichiers .md dans le dossier « competences » du projet.	Sheets that MEX Agent consults depending on the request.\nAdd your own: .md files in the "competences" folder of the project.
+MEX Agent	
+Ne plus demander : MEX Agent modifie le projet sans attendre.\nSe règle d'un clic sous la zone de saisie.	Stop asking: MEX Agent modifies the project without waiting.\nCan be changed with one click under the input area.
+Refuser	Deny
+Remettre ces fichiers dans leur état d'avant cette conversation.	Put these files back to their state before this conversation.
+Service	Service
+Toujours autoriser	Always allow
+Tout annuler	Undo all
+%s  -  planche de %d x %d = %d image(s)	%s  -  sheet of %d x %d = %d image(s)
++ Animation	+ Animation
++ Clé	+ Key
+Ajouter	Add
+Animation	Animation
+Aperçu	Preview
+Arrêter l'aperçu	Stop preview
+Au démarrage	On startup
+Aucune piste. Choisissez un nœud et une propriété ci-dessus, puis « Ajouter ».	No track. Choose a node and a property above, then "Add".
+Boucle	Loop
+Cliquez sur une clé pour la modifier, glissez-la pour la déplacer. Cliquez sur la règle pour déplacer le curseur de temps.	Click a key to edit it, drag it to move it. Click the ruler to move the time cursor.
+Clé %d de « %s »   Temps	Key %d of "%s"   Time
+Crée la piste et pose une première clé à l'instant courant,\navec la valeur actuelle de la propriété.	Creates the track and sets a first key at the current time,\nwith the current value of the property.
+Créer	Create
+Créez une animation, puis ajoutez des pistes : chaque piste anime une propriété d'un nœud.	Create an animation, then add tracks: each track animates a property of a node.
+Dernière	Last
+Durée (s)	Duration (s)
+Début	Start
+Images/s	Frames/s
+key_value	
+Le découpage de la texture se règle dans l'inspecteur (Hframes, Vframes).\nLes images sont numérotées de gauche à droite puis de haut en bas, à partir de 0.	The texture slicing is set in the inspector (Hframes, Vframes).\nImages are numbered from left to right then top to bottom, starting at 0.
+Lire	Play
+Nom	Name
+Nom de l'animation	Animation name
+Nouvelle	New
+Nouvelle piste	New track
+Nœud introuvable : la piste est ignorée.	Node not found: the track is ignored.
+Pause	Pause
+Pendant l'aperçu, les propriétés animées prennent la valeur de l'animation.\nElles retrouvent leur valeur d'origine à la fin de l'aperçu (et ne sont jamais enregistrées ainsi).	During the preview, animated properties take the value of the animation.\nThey return to their original value when the preview ends (and are never saved that way).
+Pose une clé à l'instant courant avec la valeur actuelle de la propriété.	Sets a key at the current time with the current value of the property.
+Première	First
+Supprimer	Delete
+Supprimer la clé	Delete the key
+Supprimer la piste	Delete the track
+Sélectionnez un AnimationPlayer ou un AnimatedSprite2D pour modifier ses animations.	Select an AnimationPlayer or an AnimatedSprite2D to edit its animations.
+Temps	Time
+Terminer l'aperçu	End preview
+Valeur	Value
+Affichage	View
+Agrandir le texte	Enlarge text
+Aide	Help
+Aller	Go
+Aller à la ligne	Go to line
+Aller à la ligne (1 à %d)	Go to line (1 to %d)
+Alt+Haut / Bas : déplacer la ligne   Ctrl+/ : commenter	Alt+Up / Down: move the line   Ctrl+/: comment
+Annuler	Cancel
+Applique la correction proposée pour chaque problème.\nCtrl+Z annule tout d'un coup.	Applies the suggested fix for each problem.\nCtrl+Z undoes everything at once.
+Appliquer les corrections sûres	Apply safe fixes
+Appliquer toutes les corrections proposées	Apply all suggested fixes
+Aucun fichier ouvert.	No file open.
+Aucune correction proposée pour cette ligne.	No fix suggested for this line.
+Automatique (suit le thème de l'éditeur)	Automatic (follows the editor theme)
+Coller	Paste
+Commenter / décommenter	Comment / uncomment
+Complétion automatique	Auto-completion
+Copier	Copy
+Corriger	Fix
+Couper	Cut
+Ctrl+. ou clic droit : %s	Ctrl+. or right-click: %s
+Ctrl+D : mot suivant             Ctrl+clic : curseur de plus	Ctrl+D: next word                Ctrl+click: extra cursor
+Ctrl+Espace : propositions       Ctrl+. : corriger	Ctrl+Space: suggestions          Ctrl+.: fix
+Ctrl+molette : taille du texte   Maj+Alt+F : mettre en forme	Ctrl+wheel: text size            Shift+Alt+F: format
+Descendre la ligne	Move line down
+Double-cliquez sur un script dans le dock « Fichiers », ou faites un clic droit sur un nœud puis « Attacher un script ».	Double-click a script in the "Files" dock, or right-click a node then "Attach a script".
+Désindenter	Unindent
+Enregistrer	Save
+Espaces et tabulations visibles	Visible spaces and tabs
+Fermer	Close
+Fermer les autres	Close others
+Fermer les parenthèses et les guillemets	Close brackets and quotes
+Fichier	File
+Guide de MexScript	MexScript guide
+Indentation : espaces vers tabulations	Indentation: spaces to tabs
+Indentation : tabulations vers espaces	Indentation: tabs to spaces
+Indenter	Indent
+L'éditeur colore MexScript (.mx), Lua, JavaScript, Python, C#, JSON, Markdown et les shaders ; il complète le code, signale les erreurs pendant la saisie et propose leurs corrections.	The editor highlights MexScript (.mx), Lua, JavaScript, Python, C#, JSON, Markdown and shaders; it completes code, reports errors as you type and suggests fixes.
+Langages de script	Scripting languages
+Liste des problèmes	Problem list
+Lua, JavaScript, Python et C#	Lua, JavaScript, Python and C#
+Mettre en forme le document	Format document
+MexScript : indentation, espaces autour des opérateurs et après les virgules,\ncommentaires, lignes vides. JSON : réécrit avec une indentation régulière.\nAutres fichiers : espaces de fin de ligne retirés.	MexScript: indentation, spaces around operators and after commas,\ncomments, empty lines. JSON: rewritten with regular indentation.\nOther files: trailing spaces removed.
+Mini-carte	Minimap
+Mise en forme	Formatting
+Monter la ligne	Move line up
+Nettoyer les fins de ligne	Clean line endings
+Numéros de ligne	Line numbers
+Occurrence suivante	Next occurrence
+Pliage des blocs	Block folding
+Raccourcis utiles	Useful shortcuts
+Rechercher et remplacer	Find and replace
+Retirer les espaces de fin de ligne	Remove trailing spaces
+Retour à la ligne automatique	Word wrap
+Réduire le texte	Shrink text
+Référence des classes	Class reference
+Rétablir	Redo
+Script	Script
+Script non enregistré	Unsaved script
+Sélection en MAJUSCULES	Selection to UPPERCASE
+Sélection en minuscules	Selection to lowercase
+Sélectionner l'occurrence suivante du mot	Select the next occurrence of the word
+Taille du texte de l'interface	Interface text size
+Thème de couleurs	Color theme
+Tout enregistrer	Save all
+Tout sélectionner	Select all
+À l'enregistrement	On save
+Édition	Edit
+%s = %lld	
+%s\n%d occurrence(s)%s%s	%s\n%d occurrence(s)%s%s
+[image : %s]	[image: %s]
+Aucun résultat.	No results.
+Ces listes sont lues dans le moteur en cours d'exécution. Le manuel et le guide de MexScript, dans le sommaire à gauche, donnent les explications et les exemples.	These lists are read from the running engine. The manual and the MexScript guide, in the contents on the left, give explanations and examples.
+Cette classe n'ajoute aucun membre à ceux dont elle hérite.	This class adds no member to those it inherits.
+Citée dans	Mentioned in
+Classe de base ou singleton : elle ne se crée pas avec .new().	Base class or singleton: it cannot be created with .new().
+Classes	Classes
+Cliquez pour agrandir	Click to enlarge
+Copier ce code	Copy this code
+Copier le texte de la page	Copy the page text
+Documentation	Documentation
+Hérite de	Inherits
+Héritée par	Inherited by
+Page précédente de l'historique (Alt+Gauche)	Previous page in history (Alt+Left)
+Page suivante de l'historique (Alt+Droite)	Next page in history (Alt+Right)
+Pages	Pages
+Sommaire	Contents
+Sommaire de la documentation	Documentation contents
+%d erreur(s), %d avertissement(s)	%d error(s), %d warning(s)
+%lld	
+%s\nDouble-clic pour ouvrir le dossier	%s\nDouble-click to open the folder
+Actualiser	Refresh
+Actualiser la liste et les aperçus	Refresh the list and previews
+Afficher l'arborescence	Show the tree
+Afficher une grille de miniatures	Show a grid of thumbnails
+Ajouter un nœud enfant	Add a child node
+Ajouter un nœud enfant au nœud sélectionné	Add a child node to the selected node
+Appels	Calls
+Attacher un script	Attach a script
+Attacher un script (nouveau ou existant) : .mx, .lua, .js, .py ou .cs	Attach a script (new or existing): .mx, .lua, .js, .py or .cs
+Aucun fichier %s dans le projet.	No %s file in the project.
+Aucun fichier ne correspond.	No file matches.
+Aucune fonction de script appelée pour l'instant.	No script function called yet.
+Aussi enregistrées dans %sdiagnostic.txt	Also saved in %sdiagnostic.txt
+Autre nœud	Other node
+Ce dossier est vide.	This folder is empty.
+Cochez « Mesurer les scripts », puis lancez le jeu.	Check "Measure scripts", then run the game.
+Composants et licences	Components and licenses
+Contact du développeur	Developer contact
+Control	
+Copier ces informations	Copy this information
+Copier le chemin	Copy path
+Créer un nœud	Create a node
+Dans : %s	In: %s
+Dans un terminal : mex --licences (valable aussi pour un jeu exporté).	In a terminal: mex --licences (also valid for an exported game).
+Descendre	Move down
+Dossier parent	Parent folder
+Dupliquer	Duplicate
+Définir comme scène principale	Set as main scene
+Déplacer %s	Move %s
+Détacher le script	Detach the script
+Effacer	Clear
+Enregistrer la branche comme scène	Save branch as scene
+Fichiers	Files
+Filtrer les fichiers par nom	Filter files by name
+Fonction	Function
+Image	Image
+Importer depuis l'ordinateur	Import from the computer
+Importer des fichiers de l'ordinateur (images, sons, modèles 3D, polices...)\nOn peut aussi les glisser depuis l'explorateur de fichiers sur la fenêtre de MEX.	Import files from the computer (images, sounds, 3D models, fonts...)\nYou can also drag them from the file explorer onto the MEX window.
+Informations d'affichage	Display information
+Instancier	Instance
+Instancier dans la scène	Instance in the scene
+Instancier une scène	Instance a scene
+Instancier une scène enfant	Instance a child scene
+Instancier une scène enregistrée comme enfant du nœud sélectionné	Instance a saved scene as a child of the selected node
+Interface	Interface
+Jeu en cours	Game running
+La scène est vide. Choisissez un nœud racine	The scene is empty. Choose a root node
+Lancez le jeu pour obtenir des mesures	Run the game to get measurements
+Maillage 3D	3D mesh
+Mesurer les scripts	Measure scripts
+MEX_FILE	
+MEX_NODE	
+Modifier le script	Edit the script
+Monter	Move up
+Node	
+Nouveau dossier	New folder
+Nouveau script	New script
+Nœud	Node
+Nœud simple	Simple node
+Ouvrir	Open
+Ouvrir dans le navigateur	Open in the browser
+Profileur	Profiler
+Propre (ms)	Self (ms)
+Remettre à zéro	Reset
+Renommer	Rename
+Scène	Scene
+Scène 2D	2D scene
+Son	Sound
+Sortie	Output
+Supprimer le fichier	Delete the file
+Texte	Text
+Total (ms)	Total (ms)
+Valider	Confirm
+Version	Version
+À propos	About
+Champ vide : la valeur des paramètres du projet est prise (indiquée en gris dans le champ).	Empty field: the value from the project settings is used (shown in grey in the field).
+Champ vide : le paquet est signé avec la clé de mise au point de MEX, connue de tous. C'est suffisant pour essayer le jeu et le partager ; pour le publier, créez votre clé (hors du dossier du projet) et gardez-la. Le paquet s'installe sur Android 7.0 ou plus récent (téléphones ARM 32 et 64 bits, émulateurs x86-64). L'orientation et les commandes tactiles se règlent dans Projet > Paramètres du projet > Mobile.	Empty field: the package is signed with the MEX debug key, known to everyone. That is enough to try the game and share it; to publish it, create your own key (outside the project folder) and keep it. The package installs on Android 7.0 or newer (32 and 64-bit ARM phones, x86-64 emulators). Orientation and touch controls are set in Project > Project settings > Mobile.
+Choisir	Choose
+Clé de signature	Signing key
+Clé de signature (fichier .pem)	Signing key (.pem file)
+Cochée : un seul fichier .html, qui s'ouvre d'un double-clic.\nDécochée : la page, le moteur « .js » et l'archive « .pck » ; plus léger à télécharger,\nmais à placer sur un serveur web.	Checked: a single .html file, which opens with a double-click.\nUnchecked: the page, the ".js" engine and the ".pck" archive; lighter to download,\nbut must be placed on a web server.
+Cochée : un seul fichier à distribuer.\nDécochée : l'exécutable et une archive « .pck » du même nom, à garder ensemble.	Checked: a single file to distribute.\nUnchecked: the executable and a ".pck" archive with the same name, to keep together.
+Crée une clé RSA de 2048 bits et son certificat (valable 30 ans).\nLe calcul prend quelques secondes.	Creates a 2048-bit RSA key and its certificate (valid for 30 years).\nThe computation takes a few seconds.
+Créer une clé	Create a key
+Description du fichier	File description
+Droits d'auteur	Copyright
+Enregistrer la nouvelle clé de signature	Save the new signing key
+Exporter	Export
+Exporter le jeu	Export the game
+Exportez d'abord le jeu avec « Tout réunir dans la page » cochée.	First export the game with "Bundle everything into the page" checked.
+Exécutable à produire	Executable to produce
+Fichiers à exclure	Files to exclude
+Fichiers à inclure quand même	Files to include anyway
+Icône (image PNG ou JPEG, carrée de préférence)	Icon (PNG or JPEG image, preferably square)
+Icône du jeu exporté	Icon of the exported game
+Identifiant de l'application	Application identifier
+Identifiant du paquet	Bundle identifier
+Identifiant refusé par Android : %s.	Identifier rejected by Android: %s.
+Incorporer l'archive à l'exécutable	Embed the archive in the executable
+Installer un paquet de modèles	Install a template package
+introuvable : voir ci-dessous	not found: see below
+Jeux 2D et 3D (WebGL). Les scripts Lua, JavaScript, Python et C# ne fonctionnent pas dans le navigateur.	2D and 3D games (WebGL). Lua, JavaScript, Python and C# scripts do not work in the browser.
+Le paquet n'est pas signé : au premier lancement, clic droit > Ouvrir.	The package is not signed: on first launch, right-click > Open.
+Modèle personnalisé (exécutable mex-jeu du système visé)	Custom template (mex-jeu executable of the target system)
+Modèle personnalisé (fichier mex-jeu.apk)	Custom template (mex-jeu.apk file)
+Modèle personnalisé (fichier mex-jeu.js)	Custom template (mex-jeu.js file)
+Modèles	Templates
+Nom du jeu	Game name
+Nom, version et icône du jeu	Game name, version and icon
+Numéro de version (entier)	Version number (integer)
+Page à produire (.html)	Page to produce (.html)
+Paquet à produire (.apk)	Package to produce (.apk)
+Paquet à produire (.app)	Package to produce (.app)
+Préréglages	Presets
+Relatif au dossier du projet, ou chemin complet.	Relative to the project folder, or a full path.
+Société ou auteur	Company or author
+Système : %s	System: %s
+Tout exporter	Export all
+Tout le projet est exporté, sauf les fichiers et dossiers cachés, le dossier « export », les archives .pck et les dossiers qui contiennent un fichier « .mexignore ». Listes séparées par des virgules ; « * » remplace n'importe quelle suite de caractères.	The whole project is exported, except hidden files and folders, the "export" folder, .pck archives and folders that contain a ".mexignore" file. Comma-separated lists; "*" stands for any sequence of characters.
+Tout réunir dans la page	Bundle everything into the page
+Un préréglage décrit un export : système visé, fichier à produire, fichiers à inclure. Ajoutez-en un par système (Windows, Linux, macOS, Web, Android), puis « Exporter » ou « Tout exporter ».	A preset describes an export: target system, file to produce, files to include. Add one per system (Windows, Linux, macOS, Web, Android), then "Export" or "Export all".
+Unique à votre jeu et définitif : Android s'en sert pour reconnaître les mises à jour.	Unique to your game and permanent: Android uses it to recognise updates.
+Windows : l'icône, le nom, la version, la société et les droits sont inscrits dans le fichier .exe (Explorateur, barre des tâches, clic droit > Propriétés > Détails).	Windows: the icon, name, version, company and copyright are written into the .exe file (Explorer, taskbar, right-click > Properties > Details).
+À augmenter à chaque mise à jour : Android refuse d'installer un numéro plus petit\npar-dessus un jeu déjà installé.	Increase it with every update: Android refuses to install a smaller number\nover a game that is already installed.
+État des modèles d'exportation, installation d'un paquet « .tpz »	Status of the export templates, installation of a ".tpz" package
+Clé privée introuvable : il faut un bloc « -----BEGIN RSA PRIVATE KEY----- » ou « -----BEGIN PRIVATE KEY----- » (format PEM).	
+La clé est protégée par un mot de passe : enregistrez-la sans mot de passe (openssl rsa -in cle.pem -out cle-sans-mot-de-passe.pem).	
+Android	
+Linux	
+Mono (mcs et mono)	
+Web	
+Windows Desktop	
+Choisir le fichier mex-<version>-modeles-export.tpz	Choose the file mex-<version>-modeles-export.tpz
+En ligne de commande : mex --installer-modeles <paquet.tpz>	On the command line: mex --installer-modeles <paquet.tpz>
+Installer depuis un fichier	Install from a file
+Modèles d'exportation	Export templates
+Paquet de modèles d'exportation	Export template package
+Paquet installé : %s	Installed package: %s
+Supprimer les modèles installés	Remove installed templates
+Système	System
+Un modèle est l'exécutable « mex-jeu » d'un système : l'export y joint votre jeu. Le paquet « .tpz » d'une version de MEX les réunit tous ; il se télécharge avec l'éditeur, sur la page de la version.	A template is the "mex-jeu" executable of a system: the export attaches your game to it. The ".tpz" package of a MEX version gathers them all; it is downloaded with that version, from the same page as the editor.
+Version de l'éditeur : %s	Editor version: %s
+%d éléments sélectionnés	%d items selected
+Ajouter à la scène	Add to the scene
+Aperçu 3D	3D preview
+Aucun fichier de ce type dans ce dossier.	No file of this type in this folder.
+Ce modèle n'a pas d'animation.	This model has no animation.
+Chemin du dossier : on peut le coller ici, puis Entrée	Folder path: you can paste it here, then press Enter
+Choisir une image sur l'ordinateur	Choose an image on the computer
+Copier le nom de l'animation	Copy the animation name
+Crée un MeshInstance3D (ou un Skeleton3D et son maillage pour un modèle animé)\nsous le nœud sélectionné.	Creates a MeshInstance3D (or a Skeleton3D and its mesh for an animated model)\nunder the selected node.
+En boucle	Looping
+En script : $Squelette.play(\"%s\")	In a script: $Squelette.play(\"%s\")
+Glisser : tourner   ·   Molette : zoom	Drag: rotate   ·   Wheel: zoom
+Importer	Import
+Importer dans	Import into
+Os du squelette	Skeleton bones
+Propriétés	Properties
+Recadrer	Reframe
+Rotation automatique	Automatic rotation
+Un BoneAttachment3D suit un os (arme dans la main...).	A BoneAttachment3D follows a bone (weapon in the hand...).
+Utiliser	Use
+(fichier partagé)	(shared file)
+Ce nœud n'a aucun signal.	This node has no signal.
+Ce nœud n'appartient à aucun groupe.	This node belongs to no group.
+Charger	Load
+Charger un fichier	Load a file
+Choisir un fichier	Choose a file
+Connecter	Connect
+Connecter un signal	Connect a signal
+Déconnecter	Disconnect
+Enregistrer dans un fichier	Save to a file
+Enregistrer la ressource	Save the resource
+Exemples : [1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\nValider avec Entrée.	Examples: [1, 2, 3]   {\"cle\": 1}   Vector2(1, 2)\nConfirm with Enter.
+Groupes	Groups
+Inspecteur	Inspector
+Instance de %s	Instance of %s
+La fonction sera ajoutée à la fin du script cible.	The function will be added at the end of the target script.
+Le nœud cible n'a pas de script : attachez-en un contenant cette méthode.	The target node has no script: attach one that contains this method.
+Les groupes servent à retrouver des nœuds :\nget_tree().get_nodes_in_group(\"ennemis\")	Groups are used to find nodes:\nget_tree().get_nodes_in_group(\"ennemis\")
+Méthode	Method
+Nœud cible	Target node
+Rendre unique (copie)	Make unique (copy)
+Réinitialiser à la valeur par défaut	Reset to the default value
+Signal : %s(%s)	Signal: %s(%s)
+Signaux	Signals
+Sélectionnez un nœud pour modifier ses propriétés.	Select a node to edit its properties.
+Vider	Empty
+x, y, largeur, hauteur	x, y, width, height
+Émis par : %s	Emitted by: %s
+Après une installation, appuyez sur « Rechercher à nouveau ». Les scripts de ces langages sont vérifiés à chaque enregistrement ; pour C#, tous les fichiers .cs du projet sont compilés ensemble.	After an installation, press "Search again". Scripts in these languages are checked on every save; for C#, all the .cs files of the project are compiled together.
+compilateur : recherche automatique	compiler: automatic search
+Emplacement de l'outil, pour l'imposer	Tool location, to force it
+Guide des langages	Language guide
+Langage	Language
+MexScript (.mx) est intégré à MEX et n'a besoin de rien. Pour Lua, JavaScript, Python et C#, MEX lance les outils installés sur cet ordinateur : le jeu, une fois exporté, en a besoin aussi sur l'ordinateur du joueur.	MexScript (.mx) is built into MEX and needs nothing. For Lua, JavaScript, Python and C#, MEX runs the tools installed on this computer: once exported, the game needs them on the player's computer too.
+Outil trouvé	Tool found
+recherche automatique	automatic search
+Rechercher à nouveau	Search again
+À installer : %s. %s	To install: %s. %s
+Appels de dessin 3D	3D draw calls
+Arrêter ou reprendre le défilement des courbes	Stop or resume the scrolling of the curves
+Cadence d'affichage de l'éditeur (jeu compris quand il tourne)	Display rate of the editor (including the game when it runs)
+Durée d'une image	Frame time
+Envoi des dessins du jeu à la carte graphique	Sending the game's drawing to the graphics card
+Figer	Freeze
+Images par seconde	Frames per second
+Jeu : rendu	Game: rendering
+Jeu : simulation	Game: simulation
+Jeu en cours : les mesures « Jeu » sont actives.	Game running: the "Game" measurements are active.
+Lancez le jeu (F5) pour mesurer sa simulation et son rendu.	Run the game (F5) to measure its simulation and rendering.
+Le jeu tourne dans sa propre fenêtre : pour le mesurer ici, lancez-le dans le panneau « Jeu » (Éditeur > Préférences).	The game runs in its own window: to measure it here, run it in the "Game" panel (Editor > Preferences).
+Lots envoyés à la carte graphique pour la dernière vue 3D rendue	Batches sent to the graphics card for the last rendered 3D view
+Moniteur	Monitor
+Nœuds	Nodes
+Nœuds du jeu en cours, sinon de la scène éditée	Nodes of the running game, otherwise of the edited scene
+Nœuds et ressources vivants : une valeur qui monte sans cesse signale une fuite	Live nodes and resources: a value that keeps rising indicates a leak
+Objets en mémoire	Objects in memory
+Reprendre	Resume
+Scripts, physique et animations du jeu en cours	Scripts, physics and animations of the running game
+Sprites, textes, formes : vue d'édition et jeu	Sprites, texts, shapes: editing view and game
+Temps total entre deux images	Total time between two frames
+Triangles 3D	3D triangles
+Triangles de la dernière vue 3D rendue	Triangles of the last rendered 3D view
+Éléments 2D dessinés	2D items drawn
+Actualiser les fichiers	Refresh files
+Agent	
+Aimanter à la grille	Snap to grid
+Arrêter le jeu (F8)	Stop the game (F8)
+Aucune scène principale	No main scene
+Automatique (%d %%)	Automatic (%d %%)
+Dupliquer le nœud	Duplicate the node
+Définir la scène courante comme scène principale	Set the current scene as the main scene
+Enregistrer la scène	Save the \nscene
+Enregistrer la scène avant de la lancer	Save the scene before running it
+Enregistrer la scène sous	Save scene as
+Formes de collision	Collision shapes
+Grille	Grid
+Importer des fichiers	Import files
+Jeu	Game
+Lancer la scène ouverte (F6)	Run the open scene (F6)
+Lancer le projet (F5)	Run the project (F5)
+Langue	Language
+Le jeu en cours d'exécution	The running game
+Manuel	Manual
+Menu	Menu
+Mettre en pause	Pause
+MexDockSpace	
+Mobile et commandes tactiles	Mobile and touch controls
+Mode Agent : décrivez votre jeu, MEX Agent le construit (Ctrl+Maj+A)	Agent mode: describe your game, MEX Agent builds it (Ctrl+Shift+A)
+Modifications non enregistrées	Unsaved changes
+Moniteur de performances	Performance monitor
+Ne pas enregistrer	Don't save
+Nouvelle scène	New scene
+Ouvrir le dossier du projet	Open the project folder
+Ouvrir une scène	Open a scene
+Paramètres du projet	Project settings
+Projet	Project
+Préférences	Preferences
+Quitter	Quit
+Recentrer la vue	Recenter the view
+Retourner à la liste des projets	Back to the project list
+Réglages personnalisés	Custom settings
+Réinitialiser la disposition	Reset the layout
+Supprimer le nœud	Delete the node
+Thème	Theme
+Tutoriel : votre premier jeu	Tutorial: your first game
+Vue 2D	2D view
+Vue 2D : canvas, sprites, interface	2D view: canvas, sprites, interface
+Vue 3D : maillages, lumières, caméras	3D view: meshes, lights, cameras
+À propos de MEX	About MEX
+Échelle de l'interface	Interface scale
+Écran de démarrage	Boot splash
+Éditeur	Editor
+Éditeur de script	Script editor
+Glissez pour faire tourner l'aperçu	Drag to rotate the preview
+%d projet  ·  MEX %s	%d project  ·  MEX %s
+%d projets  ·  MEX %s	%d projects  ·  MEX %s
+Afficher le dossier	Show the folder
+Afficher le dossier du projet	Show the project folder
+Ajouter aux favoris (affiché en tête de liste)	Add to favourites (shown at the top of the list)
+Ajouter à la liste un projet présent sur ce poste	Add to the list a project that is on this computer
+Apparence	Appearance
+Apparence : thème, échelle de l'interface, taille du texte, barre de titre	Appearance: theme, interface scale, text size, title bar
+Aucun projet ne correspond au filtre	No project matches the filter
+Aucun projet pour l'instant	No project yet
+Aucune scène : vous partez d'une page blanche.	No scene: you start from a blank page.
+Ce dossier ne contient aucun sous-dossier.	This folder contains no subfolders.
+Chemin	Path
+Chercher tous les projets d'un dossier et de ses sous-dossiers	Search for all the projects in a folder and its subfolders
+Choisir ce dossier	Choose this folder
+Créer un nouveau projet	Create a new project
+Créer un projet	Create a project
+Créez votre premier projet, ou importez un dossier contenant un fichier project.mex.	Create your first project, or import a folder that contains a project.mex file.
+Dernière ouverture	Last opened
+Documentation : tutoriel, manuel, guide de MexScript, référence des classes (F1)	Documentation: tutorial, manual, MexScript guide, class reference (F1)
+Dossier du projet	Project folder
+Dossier du projet à importer	Folder of the project to import
+Dossier où créer le projet	Folder in which to create the project
+Dossier personnel	Home folder
+Dossier à parcourir à la recherche de projets	Folder to scan for projects
+Définition : %d x %d	Resolution: %d x %d
+Emplacement	Location
+Exécuter	Run
+Exécuter : ouvrir le projet et lancer sa scène principale	Run: open the project and launch its main scene
+Importer un projet	Import a project
+Indiquez le dossier du projet (celui qui contient le fichier %s).	Give the project folder (the one that contains the file %s).
+Jeu 2D	2D game
+Jeu 3D	3D game
+Le projet sera créé dans : %s	The project will be created in: %s
+Modifier	Edit
+Modifier : ouvrir le projet dans l'éditeur (double-clic sur la ligne)	Edit: open the project in the editor (double-click the row)
+Modifiez ou effacez le texte du champ de recherche.	Change or clear the text of the search field.
+Modèle de départ	Starting template
+Nom du projet	Project name
+Nouveau nom	New name
+Parcourir	Browse
+projet MEX	MEX project
+Projet vide	Empty project
+Renommer le projet	Rename the project
+Retirer de la liste	Remove from the list
+Retirer des favoris	Remove from favourites
+Retirer le projet de la liste	Remove the project from the list
+Retirer le projet de la liste (ses fichiers sont conservés)	Remove the project from the list (its files are kept)
+Scanner	Scan
+Scène principale : %s	Main scene: %s
+Seul le nom affiché change : le dossier du projet garde le sien.	Only the displayed name changes: the project folder keeps its own.
+Trier par	Sort by
+Un sol, un cube, une caméra, un soleil et un ciel.	A floor, a cube, a camera, a sun and a sky.
+Une scène 2D avec une caméra et un titre.	A 2D scene with a camera and a title.
+(en dessous, le stick est ignoré)	(below this, the stick is ignored)
++ Manette	+ Gamepad
++ Souris	+ Mouse
++ Touche	+ Key
+0 : pas de limite (la synchronisation verticale suffit en général)	0: no limit (vertical sync is usually enough)
+Afficher les formes de collision en jeu	Show collision shapes in the game
+Agrandie au démarrage	Maximized at startup
+Ajouter l'action	Add the action
+Application	Application
+Appuyez sur une touche... (Échap)	Press a key... (Esc)
+Aucune touche assignée.	No key assigned.
+Barre de titre de la fenêtre du jeu en version sombre (Windows 10 et 11, GNOME et environnements proches)	Dark title bar for the game window (Windows 10 and 11, GNOME and similar environments)
+Barre de titre sombre	Dark title bar
+Bouton droit	Right button
+Bouton du milieu	Middle button
+Bouton gauche	Left button
+Chargement automatique	Autoload
+Choisir dans le projet	Choose from the project
+Choisit une image sur l'ordinateur (logo du jeu), la copie dans le projet\net en fait l'icône du jeu. Une image carrée de 256 pixels ou plus convient.	Chooses an image on the computer (game logo), copies it into the project\nand makes it the game icon. A square image of 256 pixels or more is suitable.
+Contrôles	Controls
+Couleur de fond	Background color
+Description	Description
+Démarrage	Startup
+Fenêtre du jeu sans barre de titre ni cadre	Game window without title bar or frame
+Fenêtre redimensionnable	Resizable window
+Filtre des textures	Texture filter
+Gravité (px/s²)	Gravity (px/s²)
+Général	General
+Hauteur	Height
+Hauteur minimale	Minimum height
+Icône du jeu	Game icon
+Image du projet, par exemple res://icon.png : logo dans le gestionnaire de projets\net icône de la fenêtre du jeu. Vide : icône de MEX.	Project image, for example res://icon.png: logo in the project manager\nand icon of the game window. Empty: MEX icon.
+Images par seconde au plus	Maximum frames per second
+Importer de l'ordinateur	Import from the computer
+Largeur	Width
+Largeur minimale	Minimum width
+Le clic gauche agit comme un doigt : pour essayer sur un ordinateur les\ncommandes tactiles (TouchScreenButton, VirtualJoystick). À décocher avant de publier.	The left click acts like a finger: to try the touch controls\n(TouchScreenButton, VirtualJoystick) on a computer. Uncheck before publishing.
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette hauteur (0 : pas de limite)	The player cannot shrink the game window below this height (0: no limit)
+Le joueur ne peut pas réduire la fenêtre du jeu en dessous de cette largeur (0 : pas de limite)	The player cannot shrink the game window below this width (0: no limit)
+Les actions s'utilisent dans les scripts : Input.is_action_pressed(\"sauter\"), Input.get_axis(\"gauche\", \"droite\")	Actions are used in scripts: Input.is_action_pressed(\"sauter\"), Input.get_axis(\"gauche\", \"droite\")
+Lissé (linear)	Smooth (linear)
+Manette : A (croix sur PlayStation)	Gamepad: A (cross on PlayStation)
+Manette : B (rond)	Gamepad: B (circle)
+Manette : Back / Select	Gamepad: Back / Select
+Manette : bouton central	Gamepad: centre button
+Manette : clic du stick droit	Gamepad: right stick click
+Manette : clic du stick gauche	Gamepad: left stick click
+Manette : croix bas	Gamepad: D-pad down
+Manette : croix droite	Gamepad: D-pad right
+Manette : croix gauche	Gamepad: D-pad left
+Manette : croix haut	Gamepad: D-pad up
+Manette : gâchette droite (RT)	Gamepad: right trigger (RT)
+Manette : gâchette gauche (LT)	Gamepad: left trigger (LT)
+Manette : gâchette haute droite (RB)	Gamepad: right shoulder button (RB)
+Manette : gâchette haute gauche (LB)	Gamepad: left shoulder button (LB)
+Manette : Start	Gamepad: Start
+Manette : stick droit vers la droite	Gamepad: right stick to the right
+Manette : stick droit vers la gauche	Gamepad: right stick to the left
+Manette : stick droit vers le bas	Gamepad: right stick down
+Manette : stick droit vers le haut	Gamepad: right stick up
+Manette : stick gauche vers la droite	Gamepad: left stick to the right
+Manette : stick gauche vers la gauche	Gamepad: left stick to the left
+Manette : stick gauche vers le bas	Gamepad: left stick down
+Manette : stick gauche vers le haut	Gamepad: left stick up
+Manette : X (carré)	Gamepad: X (square)
+Manette : Y (triangle)	Gamepad: Y (triangle)
+Mobile	Mobile
+Nom affiché dans les propriétés du jeu exporté.	Name shown in the properties of the exported game.
+Par exemple : © 2026 Mon Studio	For example: © 2026 My Studio
+Pas de physique par seconde	Physics steps per second
+Personnalisés	Custom
+Physique	Physics
+Pixels nets (nearest)	Sharp pixels (nearest)
+Plein écran	Fullscreen
+Rendu	Rendering
+Retirer ce chargement automatique (le fichier n'est pas supprimé)	Remove this autoload (the file is not deleted)
+Sans bordure	Borderless
+Scène lancée par F5 et au démarrage du jeu	Scene launched by F5 and when the game starts
+Scène principale	Main scene
+Simuler l'écran tactile avec la souris	Simulate the touch screen with the mouse
+Studio ou auteur	Studio or author
+Sur un écran tactile, les boutons de l'interface répondent au doigt.	On a touch screen, interface buttons respond to the finger.
+Synchronisation verticale	Vertical sync
+Toujours au premier plan	Always on top
+Un script ou une scène chargé au lancement du jeu et gardé d'une scène à l'autre (score, musique, sauvegarde). Tous les scripts l'appellent par son nom : Partie.score += 1	A script or a scene loaded when the game starts and kept from one scene to the next (score, music, save). All scripts call it by its name: Partie.score += 1
+Un toucher agit aussi comme un clic	A touch also acts as a click
+Version du jeu, par exemple 1.0.0. Lisible en script :\nProjectSettings.get_setting(\"application/version\")	Game version, for example 1.0.0. Readable in a script:\nProjectSettings.get_setting(\"application/version\")
+Zone morte	Dead zone
+« Pixels nets » convient au pixel art.\nS'applique aux textures chargées ensuite.	"Sharp pixels" suits pixel art.\nApplies to textures loaded afterwards.
+Écran tactile	Touch screen
+(désactivée)	(disabled)
+<aucune>	<none>
+Action déclenchée	Triggered action
+Action vers la droite	Action to the right
+Action vers la gauche	Action to the left
+Action vers le bas	Action downwards
+Action vers le haut	Action upwards
+Active la manette gauche (déplacement) et le bouton A.	Enables the left stick (movement) and the A button.
+Activée	Enabled
+Afficher l'écran de démarrage	Show the boot splash
+Aucun réglage personnalisé pour l'instant.	No custom setting yet.
+Bouton A	Button A
+Bouton B	Button B
+Bouton C	Button C
+Bouton D	Button D
+Commande	Control
+Commandes tactiles à l'écran	On-screen touch controls
+Copier le code qui lit ce réglage	Copy the code that reads this setting
+Couleur	Color
+Couleur du fond	Background color
+Depuis l'éditeur : Éditeur > Préférences > Fenêtre du jeu permet de le passer pendant le travail.	From the editor: Editor > Preferences > Game window lets you skip it while working.
+Des manettes et des boutons dessinés par-dessus le jeu, sans rien ajouter aux scènes. Chacun déclenche une action du projet (onglet Contrôles) : le même script sert au clavier, à la manette et au tactile.	Sticks and buttons drawn over the game, without adding anything to the scenes. Each one triggers a project action (Controls tab): the same script works with keyboard, gamepad and touch.
+Diamètre, en fraction de la hauteur de l'écran.	Diameter, as a fraction of the screen height.
+Disposition (glissez une commande pour la placer)	Layout (drag a control to place it)
+Durée d'affichage	Display time
+Décoché : le jeu ouvre directement sa première scène.	Unchecked: the game opens its first scene directly.
+Déplacement (quatre actions)	Movement (four actions)
+Déplacement : la manette appuie sur quatre actions, avec leur intensité (Input.get_vector).\nRegard : elle déplace la souris, comme pour tourner la caméra d'un jeu en vue subjective.	Movement: the stick presses four actions, with their strength (Input.get_vector).\nLook: it moves the mouse, as when turning the camera of a first-person game.
+En script : ProjectSettings.get_setting(\"jeu/vies\", 3)	In a script: ProjectSettings.get_setting(\"jeu/vies\", 3)
+Garder l'écran allumé	Keep the screen on
+Image affichée au centre de l'écran, par exemple res://demarrage.png.\nVide : le logo de MEX.	Image shown in the centre of the screen, for example res://demarrage.png.\nEmpty: the MEX logo.
+Image de l'écran de démarrage	Boot splash image
+Jamais	Never
+Jeu de plateforme : manette + saut	Platformer: stick + jump
+L'appareil ne se met pas en veille pendant le jeu.	The device does not go to sleep during the game.
+L'écran de démarrage s'affiche un instant au lancement du jeu, avant la première scène : le logo de MEX, ou votre image.	The boot splash is shown for a moment when the game starts, before the first scene: the MEX logo, or your image.
+Logo de MEX	MEX logo
+Manette droite	Right stick
+Manette gauche	Left stick
+Manette gauche pour avancer, manette droite pour regarder, boutons A et B.	Left stick to move, right stick to look, A and B buttons.
+Masque la barre d'état et les boutons du système (Android).	Hides the status bar and the system buttons (Android).
+Nombre décimal	Decimal number
+Nombre entier	Integer
+Opacité	Opacity
+Orientation	Orientation
+Oui / Non	Yes / No
+Paysage	Landscape
+Paysage, dans les deux sens	Landscape, both ways
+Plein écran immersif	Immersive fullscreen
+Portrait	Portrait
+Portrait, dans les deux sens	Portrait, both ways
+Pour essayer les commandes tactiles sur un ordinateur : le clic gauche agit comme un doigt.	To try the touch controls on a computer: the left click acts like a finger.
+Pour essayer sur l'ordinateur : Affichage « Toujours », puis F5.	To try on the computer: Display "Always", then F5.
+Regard (comme la souris)	Look (like the mouse)
+Rôle	Role
+Sens de l'écran sur téléphone et tablette (export Android).	Screen orientation on phone and tablet (Android export).
+Sensibilité	Sensitivity
+Suit la position de l'appareil	Follows the position of the device
+Supprimer ce réglage	Delete this setting
+Sur écran tactile seulement	On touch screens only
+Taille	Size
+Temps pendant lequel l'écran reste affiché (en millisecondes).\nLe jeu se charge pendant ce temps.	Time during which the screen stays displayed (in milliseconds).\nThe game loads during that time.
+Texte du bouton	Button text
+Toujours (aussi sur ordinateur)	Always (also on computers)
+Vos propres réglages, enregistrés dans project.mex et lus par les scripts : nombre de vies, vitesse, mode de difficulté, adresse d'un serveur	Your own settings, saved in project.mex and read by scripts: number of lives, speed, difficulty mode, server address
+Vue subjective : deux manettes	First person: two sticks
+Écran	Screen
+(clair)	(light)
+(sombre)	(dark)
+Affichage du code	Code display
+Agrandie	Maximized
+Aide à la saisie	Typing help
+Aperçus des fichiers	File previews
+Ardoise bleue	Blue slate
+Arrondi des angles	Corner rounding
+Assistant	Assistant
+Au centre de l'écran	In the centre of the screen
+Aurore	Dawn
+Automatique	Automatic
+Avant de lancer le jeu	Before launching the game
+Barre de titre du système et pilote de rendu le plus sûr.\nÀ utiliser si l'image est décalée, coupée, lente ou scintille.	System title bar and safest rendering driver.\nUse it if the picture is shifted, cut off, slow or flickering.
+Barre de titre intégrée	Integrated title bar
+Button	
+Celle du projet	The project's
+Celle du système	The system's
+Clair	Light
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée (par défaut sous Windows) : barre de titre du système, sombre avec un thème sombre.\n\nAttention : avec certaines cartes graphiques Intel, la barre intégrée décale l'image et les clics\nne tombent plus au bon endroit. Si cela arrive, lancez « mex-sans-echec.bat » puis décochez cette case.	Checked: the Minimize, Maximize and Close buttons are in the top bar of the editor.\nUnchecked (default on Windows): system title bar, dark with a dark theme.\n\nWarning: with some Intel graphics cards, the integrated bar shifts the picture and clicks\nno longer land in the right place. If that happens, run "mex-sans-echec.bat" then uncheck this box.
+Cochée : les boutons Réduire, Agrandir et Fermer sont dans la barre du haut de l'éditeur.\nDécochée : barre de titre du système, sombre avec un thème sombre.	Checked: the Minimize, Maximize and Close buttons are in the top bar of the editor.\nUnchecked: system title bar, dark with a dark theme.
+Comme l'interface	Same as the interface
+Container	
+Contraste élevé	High contrast
+Couleur d'accent	Accent color
+Couleur d'accent personnalisée	Custom accent color
+Dans le panneau « Jeu » de l'éditeur	In the "Game" panel of the editor
+Dans sa propre fenêtre	In its own window
+Dans sa propre fenêtre : le jeu tourne comme une fois exporté, à côté de l'éditeur.\nDans le panneau « Jeu » : il est affiché dans l'éditeur (pause, moniteur, MEX Agent).	In its own window: the game runs as it will once exported, next to the editor.\nIn the "Game" panel: it is shown inside the editor (pause, monitor, MEX Agent).
+Direct3D 11 (sans 3D)	Direct3D 11 (no 3D)
+Direct3D 9 (le plus compatible, sans 3D)	Direct3D 9 (most compatible, no 3D)
+Décoché : le jeu lancé depuis l'éditeur démarre tout de suite.\nLe jeu exporté suit le réglage du projet (Projet > Paramètres du projet > Démarrage).	Unchecked: the game launched from the editor starts right away.\nThe exported game follows the project setting (Project > Project settings > Startup).
+Décoché : le jeu se lance avec les fichiers tels qu'ils sont sur le disque.	Unchecked: the game is launched with the files as they are on disk.
+En haut à gauche	Top left
+Enregistrer la scène et le script	Save the scene and the script
+Espaces visibles	Visible spaces
+Fenêtre	Window
+Fenêtre du jeu	Game window
+Fenêtrée	Windowed
+Fermer parenthèses et guillemets	Close brackets and quotes
+Fond clair, pièces lumineuses	Light background, bright rooms
+Forêt	Forest
+Fournisseur, clé d'API et modèle	Provider, API key and model
+Graphite	
+Gris neutre, couleurs fidèles	Neutral grey, faithful colours
+Gris-bleu doux, façon Godot	Soft blue-grey, Godot style
+Indigo et orange	Indigo and orange
+Label	
+Langue de l'interface	Interface language
+Largeur d'une tabulation	Tab width
+Le jeu se lance	The game launches
+Le vider à chaque lancement	Clear it on each launch
+Les textes non traduits restent en français.\nAjouter une langue : un fichier <code>.txt dans le dossier « langues » à côté de l'éditeur\n(modèle : editor/langues/modele.txt, voir le manuel).	Untranslated texts stay in French.\nAdd a language: a <code>.txt file in the "langues" folder next to the editor\n(template: editor/langues/modele.txt, see the manual).
+Liste des problèmes sous le code	Problem list below the code
+Logiciel (lent, sans 3D)	Software (slow, no 3D)
+MEX Nuit	MEX Night
+MEX Vert	MEX Green
+MexScript : deux-points oublié, point-virgule en trop, « function » au lieu de « func »...\nLes corrections qui pourraient changer le sens du code ne sont jamais automatiques.	MexScript: missing colon, extra semicolon, "function" instead of "func"...\nFixes that could change the meaning of the code are never automatic.
+MexScript : indentation, espaces autour des opérateurs, lignes vides entre les fonctions.	MexScript: indentation, spaces around operators, empty lines between functions.
+Minuit	Midnight
+Mode	Mode
+Mode de compatibilité	Compatibility mode
+Noir et vert du logo	Black and green of the logo
+Noir profond et bleu vif	Deep black and bright blue
+Noir, blanc, bordures marquées	Black, white, strong borders
+OpenGL (3D, shaders, lumières 2D)	OpenGL (3D, shaders, 2D lights)
+Ouvre le panneau MEX Agent sur ses réglages de connexion.\nLes clés sont enregistrées sur cet ordinateur, jamais dans le projet.	Opens the MEX Agent panel on its connection settings.\nKeys are saved on this computer, never in the project.
+Panel	
+Panneau « Sortie »	"Output" panel
+Personnalisé	Custom
+Personnalisée	Custom
+Pilote de rendu	Rendering driver
+Position	Position
+Préférences de l'éditeur	Editor preferences
+Retire les espaces en fin de ligne et termine le fichier par une seule ligne vide.	Removes trailing spaces and ends the file with a single empty line.
+Rétablir les réglages d'origine	Restore the original settings
+Script et jeu	Script and game
+Taille des miniatures	Thumbnail size
+Taille du texte	Text size
+Taille du texte du code	Code text size
+Thème du code	Code theme
+Timer	
+Toujours au-dessus des autres fenêtres	Always on top of other windows
+Utilisé en ce moment : %s%s. Un autre choix est pris en compte au prochain démarrage de MEX. « Automatique » prend OpenGL si le pilote de la carte graphique est fiable.	Currently in use: %s%s. Another choice takes effect the next time MEX starts. "Automatic" picks OpenGL if the graphics driver is reliable.
+Vert sombre	Dark green
+Violet et rose	Purple and pink
+Vos couleurs de fond et d'accent	Your own background and accent colours
+X, Y en pixels	X, Y in pixels
+« Automatique » suit la densité de l'écran et réduit l'interface (jusqu'à 75 %%) quand la fenêtre ou l'écran sont petits. Le texte et les icônes sont vectoriels : ils restent nets à toutes les échelles.	"Automatic" follows the screen density and shrinks the interface (down to 75 %%) when the window or the screen is small. Text and icons are vector-based: they stay sharp at every scale.
+%s   %.0f i/s   %d éléments dessinés	%s   %.0f fps   %d items drawn
+Arrêter (F8)	Stop (F8)
+Aucune texture : tuiles de couleur. Assignez une image d'atlas à la propriété « texture ».	No texture: coloured tiles. Assign an atlas image to the "texture" property.
+Centrer	Center
+Centrer la vue sur la sélection (F)	Center the view on the selection (F)
+Déplacer	Move
+Effacer les tuiles	Erase tiles
+Gauche : poser\nDroit : effacer\nMolette : zoom\nMilieu : déplacer la vue	Left: place\nRight: erase\nWheel: zoom\nMiddle: move the view
+Lancer la scène courante (F6)	Run the current scene (F6)
+Le jeu n'est pas lancé.	The game is not running.
+Le jeu tourne dans sa propre fenêtre.	The game is running in its own window.
+Pas de la grille	Grid step
+Peindre les tuiles	Paint tiles
+Pivoter	Rotate
+Relancer	Restart
+Tout effacer	Erase all
+Tuile %d	Tile %d
+Tuile %d  (%d x %d px)	Tile %d  (%d x %d px)
+Tuiles	Tiles
+Vue 3D	3D view
+Zoom 100 %%	Zoom 100 %%
+Échelle	Scale
+Éditeur > Préférences : taille, position et mode de la fenêtre du jeu.	Editor > Preferences: size, position and mode of the game window.
+Activer OpenGL	Enable OpenGL
+Arrière	Back
+Clic : vue arrière (-Z)	Click: back view (-Z)
+Clic : vue de dessous (-Y)	Click: bottom view (-Y)
+Clic : vue de dessus (+Y)	Click: top view (+Y)
+Clic : vue de droite (+X)	Click: right view (+X)
+Clic : vue de face (+Z)	Click: front view (+Z)
+Clic : vue de gauche (-X)	Click: left view (-X)
+Clic droit : orbite   Maj + clic droit : déplacer   Molette : zoom	Right-click: orbit   Shift + right-click: pan   Wheel: zoom
+Dessous	Bottom
+Dessus	Top
+Droite	Right
+Enregistre le pilote de rendu OpenGL dans les préférences.\nIl est pris en compte au prochain démarrage de MEX.	Saves the OpenGL rendering driver in the preferences.\nIt takes effect the next time MEX starts.
+Face	Front
+Gauche	Left
+Glisser : tourner la vue	Drag: rotate the view
+Glisser : tourner la vue   Clic sur un axe : vue alignée sur cet axe	Drag: rotate the view   Click an axis: view aligned with that axis
+Local	Local
+Orthogonale	Orthogonal
+Pas de l'aimant	Snap step
+Perspective	Perspective
+Projection et vues prédéfinies	Projection and preset views
+Repère d'orientation	Orientation gizmo
+Si l'image devient mauvaise avec OpenGL : Éditeur > Préférences > Mode de compatibilité, ou lancez MEX avec l'option --sans-echec.	If the picture goes bad with OpenGL: Editor > Preferences > Compatibility mode, or start MEX with the --sans-echec option.
+Vue	View
+Agrandir	Maximize
+du système	
+Image décalée, coupée, lente ou qui scintille : passez en mode de compatibilité (barre de titre du système, rendu le plus sûr).	Picture shifted, cut off, slow or flickering: switch to compatibility mode (system title bar, safest rendering).
+intégrée	
+L'affichage est-il correct ?	Is the display correct?
+La barre de titre du système est en place.	The system title bar is in place.
+La vue 3D, les shaders et les lumières 2D ont besoin d'OpenGL : ils restent désactivés dans ce mode. Tout se règle dans Éditeur > Préférences.	The 3D view, shaders and 2D lights need OpenGL: they stay disabled in this mode. Everything can be set in Editor > Preferences.
+Le pilote de rendu le plus sûr sera utilisé au prochain démarrage : fermez MEX puis relancez-le.	The safest rendering driver will be used at the next start: close MEX then start it again.
+Oui, tout va bien	Yes, everything is fine
+Plus tard	Later
+Préférences : pilote de rendu «	
+Quitter MEX	Quit MEX
+Restaurer	Restore
+Réduire	Minimize
+», barre de titre	
